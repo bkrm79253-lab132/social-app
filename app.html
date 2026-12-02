@@ -239,6 +239,16 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
         </div>
 
+        <h3 class="set-h">الإشعارات</h3>
+        <div class="filter-row">
+          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">🔔 الصوت: شغال</button>
+          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">📳 الاهتزاز: شغال</button>
+        </div>
+        <div class="filter-row">
+          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">🌙 عدم الإزعاج: مش شغال</button>
+        </div>
+        <p class="sub">وضع "عدم الإزعاج" بيمنع المكالمات الجاية تماماً، واللي بيكلمك بيشوف رسالة إنك مش متاح.</p>
+
         <h3 class="set-h">الأمان والخصوصية</h3>
         <p class="sub">• الدخول إما برابط سحري على إيميلك أو بإيميل وباسورد. مفيش حد يقدر يدخل حسابك من غير إيميلك.</p>
         <p class="sub">• بنخزن اسمك المعروض ونوعك وحالة الاتصال ورصيدك التجريبي بس. الرصيد للتجربة فقط، مش فلوس حقيقية ومفيش أي مدفوعات في التطبيق.</p>
@@ -303,7 +313,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   <script>
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CHANNEL = "test-room";
-let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null;
+let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
 let toastRoom = null;
@@ -323,9 +333,9 @@ async function init() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
-  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd").eq("id", me.id).maybeSingle();
   if (!p || !p.gender) { showSetup(); return; }
-  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight;
+  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
   $("home-name").textContent = myName;
   $("acc-name").textContent = myName;
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
@@ -351,9 +361,11 @@ function joinPresence() {
     .on("presence", { event: "sync" }, renderPeople)
     .on("broadcast", { event: "invite" }, ({ payload }) => {
       if (payload.to === me.id && !client) {
+        if (myDnd) return;
         partner = payload.from; callMode = payload.mode; callId = payload.call_id || null; iAmCaller = false;
         say("invite-text", payload.from.name + (payload.mode === "video" ? " عايز مكالمة فيديو" : " عايز مكالمة صوت"));
         $("invite-modal").hidden = false;
+        startRing();
       }
     })
     .on("broadcast", { event: "accept" }, async ({ payload }) => {
@@ -374,7 +386,7 @@ function joinPresence() {
       if (payload.to === me.id && client) { await endCall(false); say("call-status", "الطرف التاني قفل"); }
     })
     .subscribe(async (s) => {
-      if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: false });
+      if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: false });
     });
 }
 
@@ -406,7 +418,8 @@ function renderPeople() {
   if (!count) box.innerHTML = '<p class="sub">مفيش حد متاح دلوقتي.</p>';
 }
 
-function invite(p, mode) {
+async function invite(p, mode) {
+  if (p.dnd) { showView("calls"); say("call-status", p.name + " مش متاح دلوقتي (وضع عدم الإزعاج)"); return; }
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
   say("call-status", "بنكلم " + p.name + "...");
@@ -415,6 +428,7 @@ function invite(p, mode) {
 }
 
 $("accept").addEventListener("click", () => {
+  stopRing();
   $("invite-modal").hidden = true;
   presence.send({ type: "broadcast", event: "accept", payload: { to: partner.id } });
   showView("calls");
@@ -422,6 +436,7 @@ $("accept").addEventListener("click", () => {
   say("call-status", "المكالمة بتبدأ...");
 });
 $("decline").addEventListener("click", () => {
+  stopRing();
   $("invite-modal").hidden = true;
   presence.send({ type: "broadcast", event: "decline", payload: { to: partner.id } });
   partner = null;
@@ -448,7 +463,7 @@ async function startCall(chan) {
   $("videos").hidden = callMode !== "video";
   say("call-title", callMode === "video" ? "مكالمة فيديو" : "مكالمة صوت");
   say("call-status", "بيتصل...");
-  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: true });
+  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: true });
   client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
   client.on("user-published", async (u, mt) => {
     await client.subscribe(u, mt);
@@ -472,7 +487,7 @@ async function endCall(notify) {
     localTracks.forEach((t) => t.close()); localTracks = [];
     await client.leave(); client = null;
   }
-  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: false });
+  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: false });
   resetCallUi();
 }
 
@@ -547,6 +562,7 @@ function watchIncomingMessages() {
         toastRoom = m.room;
         $("toast-text").textContent = "رسالة جديدة من " + (m.sender_name || "مستخدم");
         $("toast-modal").hidden = false;
+        messagePing();
       }
     })
     .subscribe();
@@ -596,8 +612,47 @@ $("ep-save").addEventListener("click", async () => {
   $("home-name").textContent = myName; $("acc-name").textContent = myName;
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("ep-msg").textContent = "اتحفظ ✅";
-  if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: !!client }); } catch (e) {} }
+  if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
   showView("account");
+});
+
+// ring + message sound/vibration
+let ringTimer = null, audioCtx = null;
+function prefs(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v === "1"; } catch (e) { return d; } }
+function beep(dur, freq) {
+  if (prefs("muteSound", false)) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq || 880;
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function startRing() {
+  stopRing();
+  const tick = () => { beep(0.6, 880); if (!prefs("muteVibrate", false) && navigator.vibrate) navigator.vibrate([500, 300, 500]); };
+  tick(); ringTimer = setInterval(tick, 2500);
+}
+function stopRing() { if (ringTimer) { clearInterval(ringTimer); ringTimer = null; } if (navigator.vibrate) navigator.vibrate(0); }
+function messagePing() { beep(0.25, 660); if (!prefs("muteVibrate", false) && navigator.vibrate) navigator.vibrate(200); }
+
+// notification toggles
+function syncToggle(id, on, labelOn, labelOff) { const b = $(id); b.setAttribute("aria-checked", on ? "true" : "false"); b.textContent = on ? labelOn : labelOff; }
+function initNotifToggles() {
+  syncToggle("tg-sound", !prefs("muteSound", false), "🔔 الصوت: شغال", "🔕 الصوت: مكتوم");
+  syncToggle("tg-vibrate", !prefs("muteVibrate", false), "📳 الاهتزاز: شغال", "📴 الاهتزاز: مكتوم");
+  syncToggle("tg-dnd", myDnd, "🌙 عدم الإزعاج: شغال", "🌙 عدم الإزعاج: مش شغال");
+}
+initNotifToggles();
+$("tg-sound").addEventListener("click", () => { try { localStorage.setItem("muteSound", prefs("muteSound", false) ? "0" : "1"); } catch (e) {} initNotifToggles(); });
+$("tg-vibrate").addEventListener("click", () => { try { localStorage.setItem("muteVibrate", prefs("muteVibrate", false) ? "0" : "1"); } catch (e) {} initNotifToggles(); });
+$("tg-dnd").addEventListener("click", async () => {
+  myDnd = !myDnd; initNotifToggles();
+  await sb.from("profiles").update({ dnd: myDnd }).eq("id", me.id);
+  if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
 });
 
 // settings: theme + beauty filters
