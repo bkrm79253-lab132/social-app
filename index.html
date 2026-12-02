@@ -112,6 +112,11 @@ footer.composer button { padding: .7rem 1.1rem; }
     </label>
     <button id="login" class="full">دخول</button>
     <button id="signup" class="full secondary">إنشاء حساب جديد</button>
+    <hr style="width:100%; border-color:var(--card-border); margin:1rem 0;" />
+    <h2 style="font-size:1rem; margin:0;">دخول من غير كلمة سر</h2>
+    <p class="sub">اكتب إيميلك وهنبعتلك لينك. افتح الإيميل واضغط على اللينك وهيدخلك على طول.</p>
+    <input id="ml-email" type="email" placeholder="الإيميل" aria-label="الإيميل للدخول برابط" />
+    <button id="magic" class="full secondary">ابعتلي لينك الدخول</button>
     <div id="msg" class="status" role="status" aria-live="polite"></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -133,6 +138,18 @@ document.getElementById("login").addEventListener("click", async () => {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) return say(error.message);
   window.location.href = "app.html";
+});
+
+document.getElementById("magic").addEventListener("click", async () => {
+  const email = document.getElementById("ml-email").value.trim();
+  if (!email) return say("اكتب إيميلك الأول");
+  say("بنبعت اللينك...");
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, emailRedirectTo: new URL("app.html", window.location.href).href },
+  });
+  if (error) return say("مشكلة: " + error.message);
+  say("اتبعت اللينك على إيميلك. افتح الإيميل واضغط على اللينك وهيدخلك.");
 });
 
 document.getElementById("signup").addEventListener("click", async () => {
