@@ -201,6 +201,12 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
         <button class="full secondary" data-go="settings">⚙️ الإعدادات</button>
+        <h3 class="set-h">المحظورين</h3>
+        <div id="blocked-list"><p class="sub">مفيش حد محظور.</p></div>
+        <div id="admin-reports-card" hidden>
+          <h3 class="set-h">بلاغات المستخدمين</h3>
+          <div id="reports-list"></div>
+        </div>
         <button id="logout" class="danger full">تسجيل خروج</button>
       </div>
     </section>
@@ -255,10 +261,11 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p class="sub">• بنخزن اسمك المعروض ونوعك وحالة الاتصال ورصيدك التجريبي بس. الرصيد للتجربة فقط، مش فلوس حقيقية ومفيش أي مدفوعات في التطبيق.</p>
         <p class="sub">• الرسايل محفوظة عشان التطبيق يشتغل، وفي فلتر بيمنع أرقام التليفونات وأسماء التطبيقات التانية والكلام البذيء.</p>
         <p class="sub">• مكالمات الصوت والفيديو مش بنسجلها. بنخزن بس مدتها عشان حساب الرصيد.</p>
-        <p class="sub">• عايز تمسح حسابك أو تبلغ عن حد؟ ابعتلنا من إيميلك على الإيميل اللي سجلت بيه وهنرد عليك.</p>
+        <p class="sub">• تقدر تحظر أو تبلغ عن أي حد من قائمة النشطين. المحظور مش يقدر يكلمك أو يشوفك، والبلاغ بيوصل للإدارة.</p>
 
         <h3 class="set-h">الحساب</h3>
         <button id="logout2" class="danger full">تسجيل خروج</button>
+        <button id="delete-account" class="danger full" aria-label="حذف حسابي نهائيا">حذف حسابي نهائيًا</button>
       </div>
     </section>
   </main>
@@ -295,6 +302,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <input id="s-adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
         <span>أؤكد إن عمري 18 سنة أو أكتر</span>
       </label>
+      <p class="sub">بالتسجيل أنت موافق إن الكوينز والفاصوليا عملة افتراضية للتجربة، ملهاش قيمة نقدية، ومفيش أي مدفوعات حقيقية في التطبيق.</p>
       <button id="s-save" class="full">حفظ وبدء الاستخدام</button>
       <div id="s-msg" class="status" role="status"></div>
     </div>
@@ -317,6 +325,7 @@ const CHANNEL = "test-room";
 let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
+let myRole = "user", myBlocks = new Set();
 let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
 
@@ -344,10 +353,67 @@ async function init() {
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
   await refreshBalance();
+  try {
+    const { data: roleData } = await sb.rpc("get_my_role");
+    myRole = roleData || "user";
+    if (myRole === "admin") $("admin-reports-card").hidden = false;
+    await refreshBlocks();
+    renderReports();
+  } catch (e) {}
   joinRoom("lobby", "الغرفة العامة");
   joinPresence();
   watchIncomingMessages();
 }
+
+async function refreshBlocks() {
+  const { data } = await sb.rpc("get_my_blocks");
+  myBlocks = new Set(data || []);
+  renderBlockedList();
+}
+
+async function renderBlockedList() {
+  const box = $("blocked-list");
+  if (!box) return;
+  if (!myBlocks.size) { box.innerHTML = '<p class="sub">مفيش حد محظور.</p>'; return; }
+  const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", [...myBlocks]);
+  box.innerHTML = "";
+  for (const pr of (profs || [])) {
+    const row = document.createElement("div");
+    row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = pr.display_name || "مستخدم";
+    const bu = document.createElement("button"); bu.textContent = "إلغاء الحظر"; bu.className = "secondary";
+    bu.setAttribute("aria-label", "إلغاء حظر " + (pr.display_name || "مستخدم"));
+    bu.addEventListener("click", async () => { await sb.rpc("unblock_user", { p_target: pr.id }); await refreshBlocks(); });
+    row.append(nm, bu);
+    box.appendChild(row);
+  }
+}
+
+async function renderReports() {
+  if (myRole !== "admin") return;
+  const box = $("reports-list");
+  if (!box) return;
+  const { data: reps, error } = await sb.rpc("admin_get_reports", { p_limit: 50 });
+  if (error || !reps || !reps.length) { box.innerHTML = '<p class="sub">مفيش بلاغات.</p>'; return; }
+  const ids = [...new Set(reps.flatMap((r) => [r.reporter, r.reported]))];
+  const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", ids);
+  const nm2 = (id) => { const p = (profs || []).find((x) => x.id === id); return p ? p.display_name : "مستخدم"; };
+  box.innerHTML = "";
+  for (const r of reps) {
+    const row = document.createElement("div");
+    row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm";
+    nm.textContent = nm2(r.reporter) + " بلّغ عن " + nm2(r.reported) + (r.reason ? ": " + r.reason : "") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + (r.status === "reviewed" ? " ✅" : "");
+    row.appendChild(nm);
+    if (r.status !== "reviewed") {
+      const bd = document.createElement("button"); bd.textContent = "تمت المراجعة"; bd.className = "secondary";
+      bd.addEventListener("click", async () => { await sb.rpc("admin_mark_report", { p_id: r.id, p_status: "reviewed" }); renderReports(); });
+      row.appendChild(bd);
+    }
+    box.appendChild(row);
+  }
+}
+document.querySelector('[data-go="account"]').addEventListener("click", () => { renderReports(); });
 
 async function refreshBalance() {
   const { data } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
@@ -365,6 +431,7 @@ function joinPresence() {
     .on("broadcast", { event: "invite" }, ({ payload }) => {
       if (payload.to === me.id && !client) {
         if (myDnd) return;
+        if (payload.from && myBlocks.has(payload.from.id)) return;
         partner = payload.from; callMode = payload.mode; callId = payload.call_id || null; iAmCaller = false;
         say("invite-text", payload.from.name + (payload.mode === "video" ? " عايز مكالمة فيديو" : " عايز مكالمة صوت"));
         $("invite-modal").hidden = false;
@@ -402,7 +469,7 @@ function renderPeople() {
   let count = 0;
   for (const key of Object.keys(state)) {
     for (const p of state[key]) {
-      if (p.id === me.id || p.busy) continue;
+      if (p.id === me.id || p.busy || myBlocks.has(p.id)) continue;
       count++;
       const row = document.createElement("div");
       row.className = "person";
@@ -416,7 +483,22 @@ function renderPeople() {
       bv.addEventListener("click", () => invite(p, "voice"));
       const bvd = document.createElement("button"); bvd.textContent = "فيديو"; bvd.className = "secondary";
       bvd.addEventListener("click", () => invite(p, "video"));
-      row.append(av, nm, bm, bv, bvd);
+      const bblk = document.createElement("button"); bblk.textContent = "🚫"; bblk.className = "secondary";
+      bblk.setAttribute("aria-label", "حظر " + (p.name || "مستخدم"));
+      bblk.addEventListener("click", async () => {
+        if (!confirm("تحظر " + (p.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
+        await sb.rpc("block_user", { p_target: p.id });
+        await refreshBlocks(); renderPeople();
+      });
+      const brp = document.createElement("button"); brp.textContent = "⚠️"; brp.className = "secondary";
+      brp.setAttribute("aria-label", "إبلاغ عن " + (p.name || "مستخدم"));
+      brp.addEventListener("click", async () => {
+        const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+        if (reason === null) return;
+        await sb.rpc("report_user", { p_target: p.id, p_reason: reason });
+        alert("وصل البلاغ للإدارة. شكرًا.");
+      });
+      row.append(av, nm, bm, bv, bvd, bblk, brp);
       box.appendChild(row);
     }
   }
@@ -614,7 +696,7 @@ function watchIncomingMessages() {
   dmChan = sb.channel("dm-watch")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => {
       const m = p.new;
-      if (m.room !== room && m.room.startsWith("dm_") && m.room.includes(me.id) && m.sender !== me.id) {
+      if (m.room !== room && m.room.startsWith("dm_") && m.room.includes(me.id) && m.sender !== me.id && !myBlocks.has(m.sender)) {
         toastRoom = m.room;
         $("toast-text").textContent = "رسالة جديدة من " + (m.sender_name || "مستخدم");
         $("toast-modal").hidden = false;
@@ -632,6 +714,14 @@ $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true
 
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+$("delete-account").addEventListener("click", async () => {
+  if (!confirm("متأكد إنك عايز تمسح حسابك نهائيًا؟ مفيش رجوع.")) return;
+  if (!confirm("تأكيد أخير: هيتمسح حسابك وبياناتك ورصيدك التجريبي بالكامل.")) return;
+  const { error } = await sb.rpc("delete_my_account");
+  if (error) { alert("حصلت مشكلة: " + error.message); return; }
+  await sb.auth.signOut();
+  window.location.href = "index.html";
+});
 
 // edit profile page
 const AVATAR_CHOICES = ["🙂","😎","🧔","👩","🧕","👱‍♀️","🧑‍🦱","🌙","⭐","🌸","🎩","🐎"];
@@ -740,7 +830,7 @@ $("s-save").addEventListener("click", async () => {
   if (!g) return say("s-msg", "اختار النوع");
   if (!$("s-adult").checked) return say("s-msg", "لازم تؤكد إن عمرك 18 سنة أو أكتر");
   say("s-msg", "...");
-  const { error } = await sb.from("profiles").insert({ id: me.id, display_name: nm, gender: g });
+  const { error } = await sb.from("profiles").insert({ id: me.id, display_name: nm, gender: g, is_adult_confirmed: true });
   if (error) return say("s-msg", "مشكلة في الحفظ: " + error.message);
   window.location.reload();
 });
