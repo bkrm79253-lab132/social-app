@@ -48,7 +48,9 @@ nav.tabs button .ico { font-size:1.2rem; }
 .row-actions { display:flex; gap:.5rem; margin-top:.5rem; }
 .row-actions button { flex:1; }
 a { color:#a5b4fc; }
-  </style>
+  .check-row { display:flex; align-items:center; gap:.5rem; margin-top:.75rem; font-size:.95rem; color:var(--muted); }
+.check-row input { width:auto; margin:0; }
+</style>
 </head>
 <body>
   <header class="bar">
@@ -141,6 +143,25 @@ a { color:#a5b4fc; }
     </div>
   </div>
 
+  <section id="view-setup" hidden>
+    <div class="card">
+      <h1>أكمل حسابك</h1>
+      <p class="sub">أول مرة تدخل. محتاجين اسمك ونوعك عشان الناس تلاقيك.</p>
+      <input id="s-name" type="text" placeholder="الاسم" aria-label="الاسم" />
+      <select id="s-gender" aria-label="النوع">
+        <option value="">اختار النوع</option>
+        <option value="male">ذكر</option>
+        <option value="female">أنثى</option>
+      </select>
+      <label class="check-row">
+        <input id="s-adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
+        <span>أؤكد إن عمري 18 سنة أو أكتر</span>
+      </label>
+      <button id="s-save" class="full">حفظ وبدء الاستخدام</button>
+      <div id="s-msg" class="status" role="status"></div>
+    </div>
+  </section>
+
   <nav class="tabs" aria-label="التنقل">
     <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
     <button data-go="messages"><span class="ico">💬</span>الرسايل</button>
@@ -164,7 +185,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account"]) {
+  for (const v of ["home","messages","calls","people","account","setup"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -176,7 +197,8 @@ async function init() {
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
   const { data: p } = await sb.from("profiles").select("display_name, gender").eq("id", me.id).maybeSingle();
-  if (p) { myName = p.display_name || "مستخدم"; myGender = p.gender || ""; }
+  if (!p || !p.gender) { showSetup(); return; }
+  myName = p.display_name || "مستخدم"; myGender = p.gender || "";
   $("home-name").textContent = myName;
   $("acc-name").textContent = myName;
   $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
@@ -407,6 +429,22 @@ $("toast-open").addEventListener("click", async () => {
 $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true));
 
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+
+function showSetup() {
+  showView("setup");
+  document.querySelector("nav.tabs").style.display = "none";
+}
+$("s-save").addEventListener("click", async () => {
+  const nm = $("s-name").value.trim();
+  const g = $("s-gender").value;
+  if (!nm) return say("s-msg", "اكتب اسمك");
+  if (!g) return say("s-msg", "اختار النوع");
+  if (!$("s-adult").checked) return say("s-msg", "لازم تؤكد إن عمرك 18 سنة أو أكتر");
+  say("s-msg", "...");
+  const { error } = await sb.from("profiles").insert({ id: me.id, display_name: nm, gender: g });
+  if (error) return say("s-msg", "مشكلة في الحفظ: " + error.message);
+  window.location.reload();
+});
 
 init();
   </script>
