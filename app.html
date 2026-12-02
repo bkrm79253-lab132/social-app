@@ -41,6 +41,13 @@ nav.tabs button .ico { font-size:1.2rem; }
 .videos { display:flex; flex-direction:column; gap:.6rem; margin-top:.5rem; }
 .video-box { position:relative; width:100%; aspect-ratio:3/4; max-height:38vh; background:#000; border-radius:1rem; overflow:hidden; border:1px solid var(--card-border); }
 .video-box > div { width:100%; height:100%; }
+.video-box.f-soft > div { filter:blur(1.5px) brightness(1.05) saturate(.9); }
+.video-box.f-bright > div { filter:brightness(1.2) contrast(1.05) saturate(1.1); }
+.video-box.f-warm > div { filter:sepia(.35) brightness(1.08) saturate(1.15); }
+.set-h { margin:1.1rem 0 .4rem; color:var(--accent2); font-size:1.05rem; }
+.filter-row { display:flex; gap:.5rem; flex-wrap:wrap; margin:.3rem 0; }
+.filter-btn { flex:1; min-width:4.5rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); padding:.55rem .3rem; border-radius:.7rem; font-family:inherit; font-size:.95rem; cursor:pointer; }
+.filter-btn[aria-checked="true"] { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
 .video-box .tag { position:absolute; bottom:.5rem; inset-inline-start:.5rem; z-index:2; background:rgba(0,0,0,.55); padding:.15rem .6rem; border-radius:.5rem; font-size:.8rem; }
 .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:20; padding:1rem; }
 .modal[hidden] { display:none; }
@@ -191,6 +198,34 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <button id="logout" class="danger full">تسجيل خروج</button>
       </div>
     </section>
+
+    <section id="view-settings" hidden>
+      <div class="card">
+        <h2>الإعدادات</h2>
+
+        <h3 class="set-h">المظهر</h3>
+        <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">تبديل الوضع الفاتح / الداكن</button>
+
+        <h3 class="set-h">فلاتر تجميل الفيديو</h3>
+        <p class="sub">تأثيرات بسيطة بتتطبق على صورتك في مكالمات الفيديو. الاختيار بيتحفظ على جهازك.</p>
+        <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
+          <button class="filter-btn" data-filter="none" role="radio" aria-checked="true">بدون</button>
+          <button class="filter-btn" data-filter="soft" role="radio" aria-checked="false">ناعم</button>
+          <button class="filter-btn" data-filter="bright" role="radio" aria-checked="false">مشرق</button>
+          <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
+        </div>
+
+        <h3 class="set-h">الأمان والخصوصية</h3>
+        <p class="sub">• الدخول إما برابط سحري على إيميلك أو بإيميل وباسورد. مفيش حد يقدر يدخل حسابك من غير إيميلك.</p>
+        <p class="sub">• بنخزن اسمك المعروض ونوعك وحالة الاتصال ورصيدك التجريبي بس. الرصيد للتجربة فقط، مش فلوس حقيقية ومفيش أي مدفوعات في التطبيق.</p>
+        <p class="sub">• الرسايل محفوظة عشان التطبيق يشتغل، وفي فلتر بيمنع أرقام التليفونات وأسماء التطبيقات التانية والكلام البذيء.</p>
+        <p class="sub">• مكالمات الصوت والفيديو مش بنسجلها. بنخزن بس مدتها عشان حساب الرصيد.</p>
+        <p class="sub">• عايز تمسح حسابك أو تبلغ عن حد؟ ابعتلنا من إيميلك على الإيميل اللي سجلت بيه وهنرد عليك.</p>
+
+        <h3 class="set-h">الحساب</h3>
+        <button id="logout2" class="danger full">تسجيل خروج</button>
+      </div>
+    </section>
   </main>
 
   <div class="modal" id="invite-modal" hidden>
@@ -236,6 +271,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
     <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
     <button data-go="account"><span class="ico">👤</span>حسابي</button>
+    <button data-go="settings"><span class="ico">⚙️</span>الإعدادات</button>
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -253,7 +289,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","setup"]) {
+  for (const v of ["home","messages","calls","people","account","settings","setup"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -498,6 +534,25 @@ $("toast-open").addEventListener("click", async () => {
 $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true));
 
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+$("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+
+// settings: theme + beauty filters
+$("settings-theme").addEventListener("click", () => {
+  const d = document.documentElement;
+  d.classList.toggle("light");
+  try { localStorage.setItem("theme", d.classList.contains("light") ? "light" : "dark"); } catch (e) {}
+  const tt = document.getElementById("theme-toggle");
+  if (tt) tt.textContent = d.classList.contains("light") ? "🌙" : "☀️";
+});
+const filterClasses = ["f-soft","f-bright","f-warm"];
+function applyBeautyFilter(name) {
+  const local = $("local") && $("local").closest(".video-box");
+  if (local) { filterClasses.forEach(c => local.classList.remove(c)); if (name && name !== "none") local.classList.add("f-" + name); }
+  document.querySelectorAll(".filter-btn").forEach(b => b.setAttribute("aria-checked", b.dataset.filter === name ? "true" : "false"));
+  try { localStorage.setItem("beautyFilter", name || "none"); } catch (e) {}
+}
+document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => applyBeautyFilter(b.dataset.filter)));
+try { applyBeautyFilter(localStorage.getItem("beautyFilter") || "none"); } catch (e) {}
 
 function showSetup() {
   showView("setup");
