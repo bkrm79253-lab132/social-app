@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1c130b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet" />
+  <title>تواصل — دخول</title>
+  <style>
+:root {
+  --bg:#1c130b; --bg2:#2a1c10;
+  --card:rgba(255,240,220,.08); --card-border:rgba(217,164,65,.35);
+  --accent:#c1440e; --accent2:#d4a017;
+  --text:#f7ead7; --muted:#d9c39a;
+}
+* { box-sizing:border-box; }
+body { font-family:"Cairo",system-ui,sans-serif; background:linear-gradient(160deg,var(--bg),var(--bg2)); background-attachment:fixed; color:var(--text); margin:0; min-height:100vh; }
+.center-page { display:flex; align-items:center; justify-content:center; min-height:100vh; padding:1rem; }
+.card { background:var(--card); border:1px solid var(--card-border); border-radius:1.25rem; padding:1.75rem; width:100%; max-width:24rem; text-align:center; }
+.logo { font-family:"Aref Ruqaa",serif; font-size:2rem; color:var(--accent2); margin:0 0 .5rem; }
+.sub { color:var(--muted); font-size:.95rem; margin:0 0 1.25rem; }
+button { display:block; width:100%; padding:1rem; border:0; border-radius:.75rem; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:1.15rem; font-weight:700; font-family:inherit; cursor:pointer; }
+.status { min-height:1.4rem; margin:.75rem 0 0; color:var(--accent2); font-size:.95rem; }
+.err { color:#e05252; }
+  </style>
+</head>
+<body>
+  <div class="center-page">
+    <div class="card">
+      <h1 class="logo">🏮 تواصل</h1>
+      <p class="sub">دوس الزرار عشان تدخل حسابك مباشرة</p>
+      <button id="enter" aria-label="ادخل التطبيق">ادخل</button>
+      <p id="status" class="status" role="status"></p>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const params = new URLSearchParams(location.search);
+const tokenHash = params.get("t");
+const status = (t, err) => { const s = document.getElementById("status"); s.textContent = t; s.className = "status" + (err ? " err" : ""); };
+if (!tokenHash) status("اللينك ده ناقص. اطلب لينك جديد.", true);
+document.getElementById("enter").addEventListener("click", async () => {
+  if (!tokenHash) return;
+  status("بنفتح حسابك...");
+  try {
+    const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+    if (error) { status("اللينك ده اتستخدم أو خلص. اطلب لينك جديد.", true); return; }
+    window.location.href = "app.html";
+  } catch (e) {
+    status("حصل خطأ في الاتصال. جرب تاني.", true);
+  }
+});
+  </script>
+</body>
+</html>
