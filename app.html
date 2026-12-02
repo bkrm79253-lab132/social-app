@@ -470,7 +470,7 @@ async function getJoinArgs(chan) {
     headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
     body: JSON.stringify({ call_id: id }),
   });
-  if (!r.ok) return { appId: AGORA_APP_ID, channel: chan || "test-room", token: (typeof AGORA_TOKEN !== "undefined" ? AGORA_TOKEN : null), uid: null };
+  if (!r.ok) throw new Error("token-server-" + r.status);
   const j = await r.json();
   return { appId: AGORA_APP_ID, channel: j.channel, token: j.token, uid: j.uid };
 }
@@ -495,8 +495,14 @@ async function startCall(chan) {
     if (dropTimer) clearTimeout(dropTimer);
     dropTimer = setTimeout(async () => { dropTimer = null; await endCall(false); say("call-status", "الطرف التاني قفل"); }, 20000);
   });
-  const joinArgs = await getJoinArgs(chan);
-  await client.join(joinArgs.appId, joinArgs.channel, joinArgs.token, joinArgs.uid);
+  let joinArgs;
+  try {
+    joinArgs = await getJoinArgs(chan);
+    await client.join(joinArgs.appId, joinArgs.channel, joinArgs.token, joinArgs.uid);
+  } catch (e) {
+    say("call-status", "حصلت مشكلة في الاتصال، جرب تاني");
+    return;
+  }
   client.on("token-privilege-will-expire", async () => {
     try { const t = await getJoinArgs(chan); await client.renewToken(t.token); } catch (e) {}
   });
