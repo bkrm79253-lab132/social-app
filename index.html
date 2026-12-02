@@ -123,7 +123,7 @@ const msgEl = document.getElementById("msg");
 const say = (t) => (msgEl.textContent = t);
 
 sb.auth.getSession().then(({ data }) => {
-  if (data.session) window.location.href = "chat.html";
+  if (data.session) window.location.href = "app.html";
 });
 
 document.getElementById("login").addEventListener("click", async () => {
@@ -132,7 +132,7 @@ document.getElementById("login").addEventListener("click", async () => {
   const password = document.getElementById("password").value;
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) return say(error.message);
-  window.location.href = "chat.html";
+  window.location.href = "app.html";
 });
 
 document.getElementById("signup").addEventListener("click", async () => {
@@ -157,7 +157,7 @@ document.getElementById("signup").addEventListener("click", async () => {
   }
   const { error: loginError } = await sb.auth.signInWithPassword({ email, password });
   if (loginError) return say(loginError.message);
-  window.location.href = "chat.html";
+  window.location.href = "app.html";
 });
 
 </script>
