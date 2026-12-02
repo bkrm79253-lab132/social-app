@@ -91,10 +91,19 @@ footer.composer button { padding: .7rem 1.1rem; }
 .row-actions { display: flex; gap: .5rem; margin-top: .75rem; }
 .row-actions button { flex: 1; }
 
+
+html.light { --bg:#eef2ff; --bg2:#e0e7ff; --card:#ffffff; --card-border:#d1d5db; --text:#111827; --muted:#4b5563; }
+html.light nav.tabs { background:#ffffff; }
+html.light input, html.light select { background:#f3f4f6; }
+html.light .m { background:rgba(0,0,0,.06); }
+html.light header.bar { background:rgba(255,255,255,.8); }
+#theme-toggle { position:fixed; top:.7rem; inset-inline-end:.7rem; z-index:50; padding:.5rem .7rem; font-size:1rem; }
 </style>
   <title>تواصل — تسجيل الدخول</title>
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 </head>
 <body class="center-page">
+  <button id="theme-toggle" aria-label="تبديل بين الوضع الفاتح والداكن">☀️</button>
   <div class="card">
     <h1>تواصل</h1>
     <p class="sub">مكالمات ورسايل مع ناس جديدة</p>
@@ -179,5 +188,14 @@ document.getElementById("signup").addEventListener("click", async () => {
 
 </script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+<script>
+(function(){
+  const t=document.getElementById("theme-toggle");
+  if(!t) return;
+  const sync=()=>{t.textContent=document.documentElement.classList.contains("light")?"🌙":"☀️";};
+  t.addEventListener("click",()=>{const d=document.documentElement;d.classList.toggle("light");try{localStorage.setItem("theme",d.classList.contains("light")?"light":"dark");}catch(e){}sync();});
+  sync();
+})();
+</script>
 </body>
 </html>
