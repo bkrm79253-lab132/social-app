@@ -38,6 +38,9 @@ nav.tabs button .ico { font-size:1.2rem; }
 .m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
 .composer { display:flex; gap:.5rem; }
 .composer input { flex:1; margin:0; }
+.subtabs { display:flex; gap:.4rem; margin:.4rem 0 .8rem; }
+.subtabs [role="tab"] { flex:1; padding:.5rem .2rem; font-size:.95rem; }
+.subtabs [role="tab"][aria-selected="true"] { outline:2px solid var(--gold,#c9a227); font-weight:bold; }
 .videos { display:flex; flex-direction:column; gap:.6rem; margin-top:.5rem; }
 .video-box { position:relative; width:100%; aspect-ratio:3/4; max-height:38vh; background:#000; border-radius:1rem; overflow:hidden; border:1px solid var(--card-border); }
 .video-box > div { width:100%; height:100%; }
@@ -149,13 +152,30 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-messages" hidden>
       <div class="card">
         <h2>الرسايل</h2>
-        <p class="sub" id="room-label">الغرفة العامة</p>
-        <div id="list" aria-live="polite"></div>
-        <div class="composer">
-          <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
-          <button id="send">إرسال</button>
+        <div class="subtabs" role="tablist" aria-label="أقسام الرسايل والمكالمات">
+          <button role="tab" id="stab-msgs" aria-selected="true" aria-controls="panel-msgs">الرسايل</button>
+          <button role="tab" id="stab-calls" aria-selected="false" aria-controls="panel-calls">المكالمات</button>
+          <button role="tab" id="stab-follows" aria-selected="false" aria-controls="panel-follows">المتابعين</button>
         </div>
-        <div id="chat-status" class="status" role="status"></div>
+        <div id="panel-msgs" role="tabpanel" aria-labelledby="stab-msgs">
+          <div id="convo-list"></div>
+          <div id="chat-box" hidden>
+            <button id="chat-back" class="secondary" aria-label="رجوع لقايمة الرسايل">⬅ رجوع للرسايل</button>
+            <p class="sub" id="room-label">الغرفة العامة</p>
+            <div id="list" aria-live="polite"></div>
+            <div class="composer">
+              <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
+              <button id="send">إرسال</button>
+            </div>
+            <div id="chat-status" class="status" role="status"></div>
+          </div>
+        </div>
+        <div id="panel-calls" role="tabpanel" aria-labelledby="stab-calls" hidden>
+          <div id="call-history-list"></div>
+        </div>
+        <div id="panel-follows" role="tabpanel" aria-labelledby="stab-follows" hidden>
+          <div id="follows-list"></div>
+        </div>
       </div>
     </section>
 
@@ -325,7 +345,7 @@ const CHANNEL = "test-room";
 let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
-let myRole = "user", myBlocks = new Set();
+let myRole = "user", myBlocks = new Set(), myFollowing = new Set();
 let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
 
@@ -337,7 +357,19 @@ function showView(name) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
+  if (name === "messages") { showSubTab("msgs"); }
 }
+function showSubTab(name) {
+  for (const t of ["msgs","calls","follows"]) {
+    $("stab-" + t).setAttribute("aria-selected", t === name ? "true" : "false");
+    $("panel-" + t).hidden = t !== name;
+  }
+  if (name === "msgs") { $("convo-list").hidden = false; $("chat-box").hidden = true; renderConvos(); }
+  if (name === "calls") renderCallHistory();
+  if (name === "follows") renderFollows();
+}
+["msgs","calls","follows"].forEach((t) => $("stab-" + t).addEventListener("click", () => showSubTab(t)));
+$("chat-back").addEventListener("click", () => { $("chat-box").hidden = true; $("convo-list").hidden = false; renderConvos(); });
 document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.go)));
 
 async function init() {
@@ -358,6 +390,7 @@ async function init() {
     myRole = roleData || "user";
     if (myRole === "admin") $("admin-reports-card").hidden = false;
     await refreshBlocks();
+    await refreshFollowing();
     renderReports();
   } catch (e) {}
   joinRoom("lobby", "الغرفة العامة");
@@ -371,6 +404,103 @@ async function refreshBlocks() {
   renderBlockedList();
 }
 
+async function refreshFollowing() {
+  const { data } = await sb.from("follows").select("followed").eq("follower", me.id);
+  myFollowing = new Set((data || []).map((f) => f.followed));
+}
+async function renderConvos() {
+  const box = $("convo-list"); box.innerHTML = "";
+  const lobbyBtn = document.createElement("button");
+  lobbyBtn.className = "person"; lobbyBtn.style.width = "100%";
+  lobbyBtn.setAttribute("aria-label", "افتح الغرفة العامة");
+  lobbyBtn.textContent = "🌍 الغرفة العامة";
+  lobbyBtn.addEventListener("click", async () => { $("convo-list").hidden = true; $("chat-box").hidden = false; await joinRoom("lobby", "الغرفة العامة"); });
+  box.appendChild(lobbyBtn);
+  const { data: msgs } = await sb.from("messages").select("room, sender, sender_name, body, created_at").like("room", "dm\\_%").order("created_at", { ascending: false }).limit(300);
+  const { data: hides } = await sb.from("conversation_hides").select("room");
+  const hidden = new Set((hides || []).map((h) => h.room));
+  const seen = new Map();
+  for (const m of (msgs || [])) {
+    if (!m.room.includes(me.id) || hidden.has(m.room)) continue;
+    if (!seen.has(m.room)) seen.set(m.room, m);
+  }
+  if (seen.size === 0) {
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "مفيش محادثات خاصة لسه.";
+    box.appendChild(p); return;
+  }
+  const otherIds = [...seen.keys()].map((r) => r.slice(3).split("_").find((x) => x !== me.id)).filter(Boolean);
+  const { data: profs } = await sb.from("profiles").select("id, display_name, gender").in("id", otherIds);
+  const pmap = new Map((profs || []).map((p) => [p.id, p]));
+  for (const [rm, m] of seen) {
+    const otherId = rm.slice(3).split("_").find((x) => x !== me.id);
+    const pr = pmap.get(otherId) || {};
+    const otherName = m.sender === me.id ? (pr.display_name || "مستخدم") : (m.sender_name || pr.display_name || "مستخدم");
+    const row = document.createElement("div"); row.className = "person";
+    const nm = document.createElement("b"); nm.textContent = otherName;
+    const pv = document.createElement("span"); pv.className = "sub"; pv.style.flex = "1";
+    pv.textContent = (m.sender === me.id ? "إنت: " : "") + (m.body || "").slice(0, 40);
+    const bopen = document.createElement("button"); bopen.textContent = "فتح"; bopen.className = "secondary";
+    bopen.setAttribute("aria-label", "افتح المحادثة مع " + otherName);
+    bopen.addEventListener("click", async () => { $("convo-list").hidden = true; $("chat-box").hidden = false; await joinRoom(rm, "محادثة مع " + otherName); });
+    const bdel = document.createElement("button"); bdel.textContent = "🗑"; bdel.className = "secondary";
+    bdel.setAttribute("aria-label", "امسح المحادثة مع " + otherName);
+    bdel.addEventListener("click", async () => {
+      if (!confirm("تمسح المحادثة دي من عندك؟")) return;
+      await sb.rpc("hide_conversation", { p_room: rm });
+      renderConvos();
+    });
+    row.append(nm, pv, bopen, bdel);
+    box.appendChild(row);
+  }
+}
+async function renderCallHistory() {
+  const box = $("call-history-list"); box.innerHTML = "";
+  const { data: calls } = await sb.from("calls").select("caller, callee, mode, started_at, seconds, charged").order("started_at", { ascending: false }).limit(50);
+  if (!calls || calls.length === 0) {
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "مفيش مكالمات لسه.";
+    box.appendChild(p); return;
+  }
+  const ids = [...new Set(calls.flatMap((c) => [c.caller, c.callee]).filter((x) => x && x !== me.id))];
+  const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", ids.length ? ids : [me.id]);
+  const pmap = new Map((profs || []).map((p) => [p.id, p.display_name]));
+  for (const c of calls) {
+    const otherId = c.caller === me.id ? c.callee : c.caller;
+    const row = document.createElement("div"); row.className = "person";
+    const ic = document.createElement("span"); ic.textContent = c.mode === "video" ? "📹" : "📞";
+    const nm = document.createElement("b"); nm.textContent = pmap.get(otherId) || "مستخدم";
+    const dt = document.createElement("span"); dt.className = "sub"; dt.style.flex = "1";
+    const d = new Date(c.started_at);
+    const mins = Math.ceil((c.seconds || 0) / 60);
+    dt.textContent = d.toLocaleDateString("ar-EG") + " " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + " — " + mins + " د";
+    row.append(ic, nm, dt);
+    box.appendChild(row);
+  }
+}
+async function renderFollows() {
+  const box = $("follows-list"); box.innerHTML = "";
+  const { data: frows } = await sb.from("follows").select("follower").eq("followed", me.id);
+  const ids = (frows || []).map((f) => f.follower);
+  if (ids.length === 0) {
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لسه محدش بيتابعك. شارك التطبيق مع صحابك!";
+    box.appendChild(p); return;
+  }
+  const { data: profs } = await sb.from("profiles").select("id, display_name, gender").in("id", ids);
+  for (const pr of (profs || [])) {
+    const bfol = document.createElement("button"); bfol.className = "secondary";
+    const isF = myFollowing.has(pr.id);
+    bfol.textContent = isF ? "إلغاء المتابعة" : "تابع";
+    bfol.setAttribute("aria-label", (isF ? "إلغاء متابعة " : "تابع ") + (pr.display_name || "مستخدم"));
+    bfol.addEventListener("click", async () => {
+      if (myFollowing.has(pr.id)) { await sb.rpc("unfollow_user", { p_target: pr.id }); }
+      else { await sb.rpc("follow_user", { p_target: pr.id }); }
+      await refreshFollowing(); renderFollows();
+    });
+    const row = document.createElement("div"); row.className = "person";
+    const nm = document.createElement("b"); nm.textContent = pr.display_name || "مستخدم";
+    row.append(nm, bfol);
+    box.appendChild(row);
+  }
+}
 async function renderBlockedList() {
   const box = $("blocked-list");
   if (!box) return;
@@ -498,7 +628,16 @@ function renderPeople() {
         await sb.rpc("report_user", { p_target: p.id, p_reason: reason });
         alert("وصل البلاغ للإدارة. شكرًا.");
       });
-      row.append(av, nm, bm, bv, bvd, bblk, brp);
+      const bfol2 = document.createElement("button"); bfol2.className = "secondary";
+      const isF2 = myFollowing.has(p.id);
+      bfol2.textContent = isF2 ? "✓ متابع" : "➕ تابع";
+      bfol2.setAttribute("aria-label", (isF2 ? "إلغاء متابعة " : "تابع ") + (p.name || "مستخدم"));
+      bfol2.addEventListener("click", async () => {
+        if (myFollowing.has(p.id)) { await sb.rpc("unfollow_user", { p_target: p.id }); }
+        else { await sb.rpc("follow_user", { p_target: p.id }); }
+        await refreshFollowing(); renderPeople();
+      });
+      row.append(av, nm, bm, bv, bvd, bfol2, bblk, brp);
       box.appendChild(row);
     }
   }
@@ -670,6 +809,7 @@ function addMessage(m) {
 
 async function joinRoom(name, label) {
   room = name; roomLabel = label || name;
+  if ($("convo-list")) { $("convo-list").hidden = true; $("chat-box").hidden = false; }
   $("room-label").textContent = roomLabel;
   if (roomChan) await sb.removeChannel(roomChan);
   $("list").innerHTML = "";
