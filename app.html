@@ -191,6 +191,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       <div class="card" id="call-active" hidden>
         <h2 id="call-title">مكالمة</h2>
         <div id="call-status" class="status" role="status">بيتصل...</div>
+        <div id="call-timer" class="sub" role="status"></div>
+        <div id="call-balance-warn" class="status" role="alert" hidden></div>
         <div class="videos" id="videos" hidden>
           <div class="video-box"><div id="remote"></div><span class="tag">الطرف التاني</span></div>
           <div class="video-box"><div id="local"></div><span class="tag">إنت</span></div>
@@ -359,7 +361,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 
   <nav class="tabs" aria-label="التنقل">
     <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
-    <button data-go="messages"><span class="ico">💬</span>الرسايل</button>
+    <button data-go="messages"><span class="ico">💬</span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
     <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
     <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
     <button data-go="account"><span class="ico">👤</span>حسابي</button>
@@ -373,7 +375,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CHANNEL = "test-room";
 let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
-let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
+let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false, callTimer = null;
 let myRole = "user", myBlocks = new Set(), myFollowing = new Set();
 let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
@@ -454,11 +456,22 @@ async function renderConvos() {
   const { data: msgs } = await sb.from("messages").select("room, sender, sender_name, body, created_at").like("room", "dm\\_%").order("created_at", { ascending: false }).limit(300);
   const { data: hides } = await sb.from("conversation_hides").select("room");
   const hidden = new Set((hides || []).map((h) => h.room));
+  const { data: reads } = await sb.from("dm_reads").select("room, last_read_at");
+  const readAt = new Map((reads || []).map((r) => [r.room, new Date(r.last_read_at)]));
+  const unread = new Map();
   const seen = new Map();
   for (const m of (msgs || [])) {
     if (!m.room.includes(me.id) || hidden.has(m.room)) continue;
     if (!seen.has(m.room)) seen.set(m.room, m);
+    if (m.sender !== me.id) {
+      const lr = readAt.get(m.room);
+      if (!lr || new Date(m.created_at) > lr) unread.set(m.room, (unread.get(m.room) || 0) + 1);
+    }
   }
+  let totalUnread = 0;
+  for (const v of unread.values()) totalUnread += v;
+  const mb = $("msgs-badge");
+  if (mb) { if (totalUnread > 0) { mb.hidden = false; mb.textContent = totalUnread; } else { mb.hidden = true; } }
   if (seen.size === 0) {
     const p = document.createElement("p"); p.className = "sub"; p.textContent = "مفيش محادثات خاصة لسه.";
     box.appendChild(p); return;
@@ -472,6 +485,7 @@ async function renderConvos() {
     const otherName = m.sender === me.id ? (pr.display_name || "مستخدم") : (m.sender_name || pr.display_name || "مستخدم");
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("b"); nm.textContent = otherName;
+    if (unread.get(rm)) { const ub = document.createElement("span"); ub.className = "badge"; ub.textContent = unread.get(rm); nm.appendChild(document.createTextNode(" ")); nm.appendChild(ub); }
     const pv = document.createElement("span"); pv.className = "sub"; pv.style.flex = "1";
     pv.textContent = (m.sender === me.id ? "إنت: " : "") + (m.body || "").slice(0, 40);
     const bopen = document.createElement("button"); bopen.textContent = "فتح"; bopen.className = "secondary";
@@ -901,6 +915,23 @@ async function startCall(chan) {
     say("call-status", "حصلت مشكلة في الاتصال، جرب تاني");
     return;
   }
+  if (callTimer) clearInterval(callTimer);
+  const t0 = Date.now();
+  let nextBalCheck = 30;
+  callTimer = setInterval(async () => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    const el = $("call-timer");
+    if (el) el.textContent = "مدة المكالمة: " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    if (s >= nextBalCheck) {
+      nextBalCheck = s + 30;
+      const { data: b } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
+      const el2 = $("call-balance-warn");
+      if (el2) {
+        if (b && b.credits !== null && b.credits < 60 && myGender === "male") { el2.textContent = "⚠️ رصيدك قرب يخلص"; el2.hidden = false; }
+        else { el2.hidden = true; }
+      }
+    }
+  }, 1000);
   client.on("token-privilege-will-expire", async () => {
     try { const t = await getJoinArgs(chan); await client.renewToken(t.token); } catch (e) {}
   });
@@ -934,6 +965,9 @@ window.addEventListener("pagehide", () => {
 
 async function endCall(notify) {
   if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+  if (callTimer) { clearInterval(callTimer); callTimer = null; }
+  const elw = $("call-balance-warn"); if (elw) elw.hidden = true;
+  const elt = $("call-timer"); if (elt) elt.textContent = "";
   if (dropTimer) { clearTimeout(dropTimer); dropTimer = null; }
   if (callId) { await sb.rpc("end_call", { p_call: callId }); await refreshBalance(); }
   if (notify && partner) presence.send({ type: "broadcast", event: "hangup", payload: { to: partner.id } });
@@ -990,6 +1024,9 @@ async function joinRoom(name, label) {
   $("room-label").textContent = roomLabel;
   if (roomChan) await sb.removeChannel(roomChan);
   $("list").innerHTML = "";
+  if (name.startsWith("dm_")) {
+    sb.from("dm_reads").upsert({ user_id: me.id, room: name, last_read_at: new Date().toISOString() }).then(() => {});
+  }
   const { data: history } = await sb.from("messages").select("*").eq("room", room).order("created_at", { ascending: true }).limit(100);
   (history || []).forEach(addMessage);
   roomChan = sb.channel("room-" + room)
@@ -1015,6 +1052,7 @@ function watchIncomingMessages() {
       const m = p.new;
       if (m.room !== room && m.room.startsWith("dm_") && m.room.includes(me.id) && m.sender !== me.id && !myBlocks.has(m.sender)) {
         toastRoom = m.room;
+        if (!$("view-messages").hidden && $("chat-box").hidden) { renderConvos(); }
         $("toast-text").textContent = "رسالة جديدة من " + (m.sender_name || "مستخدم");
         $("toast-modal").hidden = false;
         messagePing();
