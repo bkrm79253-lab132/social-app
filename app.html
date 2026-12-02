@@ -463,6 +463,18 @@ $("join-voice").addEventListener("click", async () => {
   await startCall($("channel").value.trim() || CHANNEL);
 });
 
+async function getJoinArgs(chan) {
+  const id = callId || "lobby-voice";
+  const r = await fetch(SUPABASE_URL + "/functions/v1/agora-token", {
+    method: "POST",
+    headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ call_id: id }),
+  });
+  if (!r.ok) throw new Error("token request failed");
+  const j = await r.json();
+  return { appId: AGORA_APP_ID, channel: j.channel, token: j.token, uid: j.uid };
+}
+
 async function startCall(chan) {
   showView("calls");
   $("call-idle").hidden = true; $("call-active").hidden = false;
@@ -483,8 +495,11 @@ async function startCall(chan) {
     if (dropTimer) clearTimeout(dropTimer);
     dropTimer = setTimeout(async () => { dropTimer = null; await endCall(false); say("call-status", "الطرف التاني قفل"); }, 20000);
   });
-  const token = typeof AGORA_TOKEN !== "undefined" && AGORA_TOKEN ? AGORA_TOKEN : null;
-  await client.join(AGORA_APP_ID, chan || CHANNEL, token, null);
+  const joinArgs = await getJoinArgs(chan);
+  await client.join(joinArgs.appId, joinArgs.channel, joinArgs.token, joinArgs.uid);
+  client.on("token-privilege-will-expire", async () => {
+    try { const t = await getJoinArgs(chan); await client.renewToken(t.token); } catch (e) {}
+  });
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
