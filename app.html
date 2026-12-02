@@ -54,6 +54,7 @@ nav.tabs button .ico { font-size:1.2rem; }
 .modal .card { max-width:20rem; text-align:center; }
 .row-actions { display:flex; gap:.5rem; margin-top:.5rem; }
 .row-actions button { flex:1; }
+.invite-btn { font-size:1.2rem !important; padding:1rem .5rem !important; }
 a { color:#a5b4fc; }
   .check-row { display:flex; align-items:center; gap:.5rem; margin-top:.75rem; font-size:.95rem; color:var(--muted); }
 .check-row input { width:auto; margin:0; }
@@ -266,8 +267,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <div class="card">
       <h2 id="invite-text">مكالمة جاية</h2>
       <div class="row-actions">
-        <button id="accept">قبول</button>
-        <button id="decline" class="secondary">رفض</button>
+        <button id="accept" class="invite-btn" aria-label="رد على المكالمة">📞 رد</button>
+        <button id="decline" class="secondary invite-btn" aria-label="رفض المكالمة">✖️ رفض</button>
       </div>
     </div>
   </div>
