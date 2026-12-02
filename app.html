@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet" />
+  <title>تواصل</title>
+  <style>
+:root { --bg:#0f0c29; --bg2:#1e1b4b; --card:rgba(255,255,255,.07); --card-border:rgba(255,255,255,.12); --accent:#8b5cf6; --accent2:#6366f1; --text:#f1f5f9; --muted:#a5b4cb; --danger:#f43f5e; }
+* { box-sizing:border-box; }
+body { font-family:"Cairo",system-ui,sans-serif; background:linear-gradient(160deg,var(--bg),var(--bg2)); background-attachment:fixed; color:var(--text); margin:0; min-height:100vh; }
+header.bar { display:flex; align-items:center; gap:.6rem; padding:.7rem 1rem; background:rgba(0,0,0,.3); border-bottom:1px solid var(--card-border); position:sticky; top:0; z-index:5; }
+.badge { background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:999px; padding:.25rem .8rem; font-size:.85rem; font-weight:700; }
+main { padding:1rem; padding-bottom:5rem; max-width:34rem; margin:0 auto; }
+.card { background:var(--card); border:1px solid var(--card-border); border-radius:1.25rem; padding:1.25rem; backdrop-filter:blur(8px); margin-bottom:1rem; }
+h1 { margin:0 0 .25rem; font-size:1.35rem; }
+h2 { font-size:1.1rem; margin:0 0 .5rem; }
+.sub { color:var(--muted); font-size:.9rem; margin:0 0 .75rem; }
+input, select { width:100%; padding:.8rem; margin:.35rem 0; border-radius:.75rem; border:1px solid var(--card-border); background:rgba(0,0,0,.25); color:var(--text); font-size:1rem; font-family:inherit; }
+button, .btn { display:inline-block; padding:.7rem 1rem; border:0; border-radius:.75rem; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:.95rem; font-family:inherit; cursor:pointer; }
+button.secondary { background:rgba(255,255,255,.12); }
+button.danger { background:var(--danger); }
+button:disabled { opacity:.45; cursor:default; }
+.full { width:100%; margin-top:.5rem; }
+.status { min-height:1.4rem; margin:.5rem 0 .25rem; color:#fbbf24; font-size:.95rem; }
+nav.tabs { position:fixed; bottom:0; left:0; right:0; display:flex; background:rgba(10,8,30,.97); border-top:1px solid var(--card-border); z-index:10; }
+nav.tabs button { flex:1; background:none; border:0; color:var(--muted); padding:.6rem .2rem; font-size:.8rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; }
+nav.tabs button.active { color:#fff; }
+nav.tabs button .ico { font-size:1.2rem; }
+.person { display:flex; align-items:center; gap:.5rem; padding:.6rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; }
+.person .nm { flex:1; min-width:6rem; }
+.person button { padding:.4rem .7rem; font-size:.85rem; }
+#list { display:flex; flex-direction:column; gap:.5rem; margin:.5rem 0; max-height:45vh; overflow-y:auto; }
+.m { max-width:82%; padding:.55rem .85rem; border-radius:1rem; background:rgba(255,255,255,.1); }
+.m.mine { align-self:flex-start; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+.m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
+.composer { display:flex; gap:.5rem; }
+.composer input { flex:1; margin:0; }
+.videos { display:flex; flex-direction:column; gap:.6rem; margin-top:.5rem; }
+.video-box { position:relative; width:100%; aspect-ratio:3/4; max-height:38vh; background:#000; border-radius:1rem; overflow:hidden; border:1px solid var(--card-border); }
+.video-box > div { width:100%; height:100%; }
+.video-box .tag { position:absolute; bottom:.5rem; inset-inline-start:.5rem; z-index:2; background:rgba(0,0,0,.55); padding:.15rem .6rem; border-radius:.5rem; font-size:.8rem; }
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:20; padding:1rem; }
+.modal .card { max-width:20rem; text-align:center; }
+.row-actions { display:flex; gap:.5rem; margin-top:.5rem; }
+.row-actions button { flex:1; }
+a { color:#a5b4fc; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <span class="badge">تواصل</span>
+    <span style="flex:1"></span>
+    <span class="sub" style="margin:0">رصيد تجريبي: <b id="balance">...</b></span>
+  </header>
+
+  <main>
+    <section id="view-home">
+      <div class="card">
+        <h1>أهلاً <span id="home-name"></span></h1>
+        <p class="sub">مكالمات ورسايل مع ناس جديدة — الرصيد اللي هنا للتجربة بس، مش فلوس حقيقية.</p>
+        <button class="full" data-go="people">شوف الأشخاص النشطين</button>
+        <button class="full secondary" data-go="messages">الرسايل</button>
+        <button class="full secondary" data-go="calls">المكالمات</button>
+      </div>
+    </section>
+
+    <section id="view-messages" hidden>
+      <div class="card">
+        <h2>الرسايل</h2>
+        <p class="sub" id="room-label">الغرفة العامة</p>
+        <div id="list" aria-live="polite"></div>
+        <div class="composer">
+          <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
+          <button id="send">إرسال</button>
+        </div>
+        <div id="chat-status" class="status" role="status"></div>
+      </div>
+    </section>
+
+    <section id="view-calls" hidden>
+      <div class="card" id="call-idle">
+        <h2>المكالمات</h2>
+        <p class="sub">مكالمة صوت بالقناة، أو فيديو عشوائي مع حد متاح.</p>
+        <input id="channel" value="test-room" aria-label="اسم القناة" />
+        <button id="join-voice" class="full">بدء مكالمة صوت</button>
+        <button id="random-video" class="full secondary">مكالمة فيديو عشوائية</button>
+      </div>
+      <div class="card" id="call-active" hidden>
+        <h2 id="call-title">مكالمة</h2>
+        <div id="call-status" class="status" role="status">بيتصل...</div>
+        <div class="videos" id="videos" hidden>
+          <div class="video-box"><div id="remote"></div><span class="tag">الطرف التاني</span></div>
+          <div class="video-box"><div id="local"></div><span class="tag">إنت</span></div>
+        </div>
+        <div class="row-actions">
+          <button id="mute" class="secondary">كتم</button>
+          <button id="report" class="secondary">إبلاغ وحظر</button>
+          <button id="end" class="danger">إنهاء</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-people" hidden>
+      <div class="card">
+        <h2>الأشخاص النشطين</h2>
+        <p class="sub">كل حد أونلاين دلوقتي. اختار مراسلة أو مكالمة.</p>
+        <div id="people"></div>
+      </div>
+    </section>
+
+    <section id="view-account" hidden>
+      <div class="card">
+        <h2>حسابي</h2>
+        <p class="sub">الاسم: <b id="acc-name"></b></p>
+        <p class="sub">النوع: <b id="acc-gender"></b></p>
+        <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
+        <button id="logout" class="danger full">تسجيل خروج</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="invite-modal" hidden>
+    <div class="card">
+      <h2 id="invite-text">مكالمة جاية</h2>
+      <div class="row-actions">
+        <button id="accept">قبول</button>
+        <button id="decline" class="secondary">رفض</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="toast-modal" hidden>
+    <div class="card">
+      <p id="toast-text" class="sub"></p>
+      <button id="toast-open" class="full">فتح</button>
+      <button id="toast-close" class="full secondary">إغلاق</button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="التنقل">
+    <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
+    <button data-go="messages"><span class="ico">💬</span>الرسايل</button>
+    <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
+    <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
+    <button data-go="account"><span class="ico">👤</span>حسابي</button>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
+  <script src="config.js"></script>
+  <script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const CHANNEL = "test-room";
+let me = null, myName = "", myGender = "";
+let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
+let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
+let toastRoom = null;
+
+const $ = (id) => document.getElementById(id);
+const say = (id, t) => ($(id).textContent = t);
+
+function showView(name) {
+  for (const v of ["home","messages","calls","people","account"]) {
+    $("view-" + v).hidden = v !== name;
+  }
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
+}
+document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.go)));
+
+async function init() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { window.location.href = "index.html"; return; }
+  me = data.session.user;
+  const { data: p } = await sb.from("profiles").select("display_name, gender").eq("id", me.id).maybeSingle();
+  if (p) { myName = p.display_name || "مستخدم"; myGender = p.gender || ""; }
+  $("home-name").textContent = myName;
+  $("acc-name").textContent = myName;
+  $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
+  await refreshBalance();
+  joinRoom("lobby", "الغرفة العامة");
+  joinPresence();
+  watchIncomingMessages();
+}
+
+async function refreshBalance() {
+  const { data } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
+  const c = data ? data.credits : 100;
+  $("balance").textContent = c;
+  $("acc-balance").textContent = c;
+}
+
+// ---------- presence + people ----------
+function joinPresence() {
+  presence = sb.channel("match-lobby", { config: { presence: { key: me.id } } });
+  presence
+    .on("presence", { event: "sync" }, renderPeople)
+    .on("broadcast", { event: "invite" }, ({ payload }) => {
+      if (payload.to === me.id && !client) {
+        partner = payload.from; callMode = payload.mode; callId = payload.call_id || null; iAmCaller = false;
+        say("invite-text", payload.from.name + (payload.mode === "video" ? " عايز مكالمة فيديو" : " عايز مكالمة صوت"));
+        $("invite-modal").hidden = false;
+      }
+    })
+    .on("broadcast", { event: "accept" }, async ({ payload }) => {
+      if (payload.to !== me.id || !iAmCaller || client) return;
+      const { data: cid, error } = await sb.rpc("start_call", { p_callee: partner.id });
+      if (error) { say("call-status", "معذرة: " + error.message); resetCallUi(); return; }
+      callId = cid;
+      presence.send({ type: "broadcast", event: "start", payload: { to: partner.id, call_id: cid, mode: callMode } });
+      startCall();
+    })
+    .on("broadcast", { event: "decline" }, ({ payload }) => {
+      if (payload.to === me.id) { say("call-status", "الطرف التاني رفض"); partner = null; resetCallUi(); }
+    })
+    .on("broadcast", { event: "start" }, async ({ payload }) => {
+      if (payload.to === me.id && !client) { callId = payload.call_id; callMode = payload.mode; startCall(); }
+    })
+    .on("broadcast", { event: "hangup" }, async ({ payload }) => {
+      if (payload.to === me.id && client) { await endCall(false); say("call-status", "الطرف التاني قفل"); }
+    })
+    .subscribe(async (s) => {
+      if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, busy: false });
+    });
+}
+
+function renderPeople() {
+  const state = presence.presenceState();
+  const box = $("people");
+  box.innerHTML = "";
+  let count = 0;
+  for (const key of Object.keys(state)) {
+    for (const p of state[key]) {
+      if (p.id === me.id || p.busy) continue;
+      count++;
+      const row = document.createElement("div");
+      row.className = "person";
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = (p.name || "مستخدم") + " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")";
+      const bm = document.createElement("button"); bm.textContent = "مراسلة";
+      bm.addEventListener("click", () => openDm(p.id, p.name));
+      const bv = document.createElement("button"); bv.textContent = "صوت"; bv.className = "secondary";
+      bv.addEventListener("click", () => invite(p, "voice"));
+      const bvd = document.createElement("button"); bvd.textContent = "فيديو"; bvd.className = "secondary";
+      bvd.addEventListener("click", () => invite(p, "video"));
+      row.append(nm, bm, bv, bvd);
+      box.appendChild(row);
+    }
+  }
+  if (!count) box.innerHTML = '<p class="sub">مفيش حد متاح دلوقتي.</p>';
+}
+
+function invite(p, mode) {
+  partner = p; callMode = mode; iAmCaller = true;
+  showView("calls");
+  say("call-status", "بنكلم " + p.name + "...");
+  $("call-idle").hidden = true; $("call-active").hidden = false;
+  presence.send({ type: "broadcast", event: "invite", payload: { to: p.id, from: { id: me.id, name: myName, gender: myGender }, mode } });
+}
+
+$("accept").addEventListener("click", () => {
+  $("invite-modal").hidden = true;
+  presence.send({ type: "broadcast", event: "accept", payload: { to: partner.id } });
+  showView("calls");
+  $("call-idle").hidden = true; $("call-active").hidden = false;
+  say("call-status", "المكالمة بتبدأ...");
+});
+$("decline").addEventListener("click", () => {
+  $("invite-modal").hidden = true;
+  presence.send({ type: "broadcast", event: "decline", payload: { to: partner.id } });
+  partner = null;
+});
+
+$("random-video").addEventListener("click", () => {
+  const state = presence.presenceState();
+  const users = [];
+  for (const key of Object.keys(state)) for (const p of state[key]) if (p.id !== me.id && !p.busy) users.push(p);
+  if (!users.length) return say("chat-status", ""), say("call-status", ""), alert("مفيش حد متاح دلوقتي");
+  invite(users[Math.floor(Math.random() * users.length)], "video");
+});
+
+// ---------- calls ----------
+$("join-voice").addEventListener("click", async () => {
+  callMode = "voice"; partner = null; callId = null; iAmCaller = false;
+  $("call-idle").hidden = true; $("call-active").hidden = false;
+  await startCall($("channel").value.trim() || CHANNEL);
+});
+
+async function startCall(chan) {
+  showView("calls");
+  $("call-idle").hidden = true; $("call-active").hidden = false;
+  $("videos").hidden = callMode !== "video";
+  say("call-title", callMode === "video" ? "مكالمة فيديو" : "مكالمة صوت");
+  say("call-status", "بيتصل...");
+  await presence.track({ id: me.id, name: myName, gender: myGender, busy: true });
+  client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+  client.on("user-published", async (u, mt) => {
+    await client.subscribe(u, mt);
+    if (mt === "video") u.videoTrack.play($("remote"));
+    if (mt === "audio") u.audioTrack.play();
+    say("call-status", "الطرف التاني متصل");
+  });
+  client.on("user-left", async () => { await endCall(false); say("call-status", "الطرف التاني قفل"); });
+  const token = typeof AGORA_TOKEN !== "undefined" && AGORA_TOKEN ? AGORA_TOKEN : null;
+  await client.join(AGORA_APP_ID, chan || CHANNEL, token, null);
+  localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
+  if (callMode === "video") localTracks[1].play($("local"));
+  await client.publish(localTracks);
+  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم رصيد تجريبي كل دقيقة." : "متصل. مستني الطرف التاني...");
+}
+
+async function endCall(notify) {
+  if (callId) { await sb.rpc("end_call", { p_call: callId }); await refreshBalance(); }
+  if (notify && partner) presence.send({ type: "broadcast", event: "hangup", payload: { to: partner.id } });
+  if (client) {
+    localTracks.forEach((t) => t.close()); localTracks = [];
+    await client.leave(); client = null;
+  }
+  await presence.track({ id: me.id, name: myName, gender: myGender, busy: false });
+  resetCallUi();
+}
+
+function resetCallUi() {
+  $("call-active").hidden = true; $("call-idle").hidden = false;
+  callId = null; iAmCaller = false; muted = false;
+  $("mute").textContent = "كتم";
+}
+
+$("end").addEventListener("click", () => endCall(true));
+$("mute").addEventListener("click", async () => {
+  if (!localTracks[0]) return;
+  muted = !muted;
+  await localTracks[0].setMuted(muted);
+  $("mute").textContent = muted ? "إلغاء الكتم" : "كتم";
+});
+$("report").addEventListener("click", async () => {
+  if (!partner) return say("call-status", "مفيش طرف للإبلاغ عنه");
+  await sb.from("reports").insert({ reporter: me.id, reported: partner.id, reason: "بلاغ من مكالمة" });
+  await sb.from("blocks").insert({ blocker: me.id, blocked: partner.id });
+  await endCall(true);
+  say("call-status", "تم الإبلاغ والحظر");
+});
+
+// ---------- messages ----------
+function dmRoom(a, b) { return "dm_" + [a, b].sort().join("_"); }
+
+async function openDm(otherId, otherName) {
+  showView("messages");
+  await joinRoom(dmRoom(me.id, otherId), "محادثة مع " + (otherName || "مستخدم"));
+}
+
+function addMessage(m) {
+  const div = document.createElement("div");
+  div.className = "m" + (m.sender === me.id ? " mine" : "");
+  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
+  const text = document.createElement("span"); text.textContent = m.body;
+  div.append(who, text);
+  $("list").appendChild(div);
+  $("list").scrollTop = $("list").scrollHeight;
+}
+
+async function joinRoom(name, label) {
+  room = name; roomLabel = label || name;
+  $("room-label").textContent = roomLabel;
+  if (roomChan) await sb.removeChannel(roomChan);
+  $("list").innerHTML = "";
+  const { data: history } = await sb.from("messages").select("*").eq("room", room).order("created_at", { ascending: true }).limit(100);
+  (history || []).forEach(addMessage);
+  roomChan = sb.channel("room-" + room)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq." + room }, (p) => addMessage(p.new))
+    .subscribe();
+}
+
+$("send").addEventListener("click", sendMsg);
+$("body").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
+async function sendMsg() {
+  const body = $("body").value.trim();
+  if (!body) return;
+  $("body").value = "";
+  const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName });
+  if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
+  else say("chat-status", "");
+}
+
+// incoming DM notice
+function watchIncomingMessages() {
+  dmChan = sb.channel("dm-watch")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => {
+      const m = p.new;
+      if (m.room !== room && m.room.startsWith("dm_") && m.room.includes(me.id) && m.sender !== me.id) {
+        toastRoom = m.room;
+        $("toast-text").textContent = "رسالة جديدة من " + (m.sender_name || "مستخدم");
+        $("toast-modal").hidden = false;
+      }
+    })
+    .subscribe();
+}
+$("toast-open").addEventListener("click", async () => {
+  $("toast-modal").hidden = true;
+  showView("messages");
+  await joinRoom(toastRoom, "محادثة خاصة");
+});
+$("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true));
+
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+
+init();
+  </script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
