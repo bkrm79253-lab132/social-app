@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>تواصل — مكالمة عشوائية</title>
+</head>
+<body class="center-page">
+  <div class="card">
+    <h1>مكالمة عشوائية</h1>
+    <p class="sub">
+      رصيدك التجريبي: <span id="balance" class="badge">...</span>
+      — الرصيد ده للتجربة بس، مش فلوس حقيقية.
+    </p>
+    <div id="status" class="status" role="status" aria-live="polite">جاهز</div>
+
+    <div id="idle-box">
+      <button id="find" class="full">ابحث عن مكالمة فيديو</button>
+    </div>
+
+    <div id="invite-box" class="row-actions" hidden>
+      <button id="accept">قبول</button>
+      <button id="decline" class="secondary">رفض</button>
+    </div>
+
+    <div id="call-box" hidden>
+      <div class="videos">
+        <div class="video-box"><div id="remote"></div><span class="tag">الطرف التاني</span></div>
+        <div class="video-box"><div id="local"></div><span class="tag">إنت</span></div>
+      </div>
+      <div class="row-actions">
+        <button id="mute" class="secondary">كتم</button>
+        <button id="report" class="secondary">إبلاغ وحظر</button>
+        <button id="end" class="danger">إنهاء المكالمة</button>
+      </div>
+    </div>
+
+    <p><a href="chat.html">رجوع للرسايل</a></p>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
+  <script src="config.js"></script>
+  <script src="match.js"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
