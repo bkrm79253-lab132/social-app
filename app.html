@@ -192,10 +192,33 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-account" hidden>
       <div class="card">
         <h2>حسابي</h2>
-        <p class="sub">الاسم: <b id="acc-name"></b></p>
+        <button id="edit-profile-open" class="secondary" style="display:flex; align-items:center; gap:.6rem; margin:0 0 .8rem; padding:.5rem .8rem" aria-label="تعديل الملف الشخصي">
+          <span class="avatar" id="acc-avatar" style="margin:0">؟</span>
+          <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
+          <span aria-hidden="true">✏️</span>
+        </button>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
         <button id="logout" class="danger full">تسجيل خروج</button>
+      </div>
+    </section>
+
+    <section id="view-edit-profile" hidden>
+      <div class="card">
+        <h2>تعديل الملف الشخصي</h2>
+        <p class="sub">الاسم المعروض</p>
+        <input id="ep-name" aria-label="الاسم المعروض" />
+        <p class="sub">الصورة الرمزية</p>
+        <div class="filter-row" id="ep-avatars" role="radiogroup" aria-label="اختيار الصورة الرمزية"></div>
+        <p class="sub">الطول بالسنتيمتر (اختياري)</p>
+        <input id="ep-height" inputmode="numeric" aria-label="الطول، اختياري" />
+        <p class="sub">الوزن بالكيلو (اختياري)</p>
+        <input id="ep-weight" inputmode="numeric" aria-label="الوزن، اختياري" />
+        <p class="sub">المنطقة / المحافظة (اختياري، بتظهر للناس بس لو كتبتها)</p>
+        <input id="ep-region" aria-label="المنطقة، اختياري" placeholder="مثال: القاهرة" />
+        <p id="ep-msg" class="sub" role="status"></p>
+        <button id="ep-save" class="full">حفظ</button>
+        <button class="full secondary" data-go="account">رجوع</button>
       </div>
     </section>
 
@@ -280,7 +303,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   <script>
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CHANNEL = "test-room";
-let me = null, myName = "", myGender = "";
+let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
 let toastRoom = null;
@@ -289,7 +312,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","setup"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -300,11 +323,12 @@ async function init() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
-  const { data: p } = await sb.from("profiles").select("display_name, gender").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight").eq("id", me.id).maybeSingle();
   if (!p || !p.gender) { showSetup(); return; }
-  myName = p.display_name || "مستخدم"; myGender = p.gender || "";
+  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight;
   $("home-name").textContent = myName;
   $("acc-name").textContent = myName;
+  $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
   await refreshBalance();
   joinRoom("lobby", "الغرفة العامة");
@@ -315,8 +339,9 @@ async function init() {
 async function refreshBalance() {
   const { data } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
   const c = data ? data.credits : 10000;
-  $("balance").textContent = c;
-  $("acc-balance").textContent = c;
+  const unit = myGender === "male" ? "كوينز" : "فاصوليا";
+  $("balance").textContent = c + " " + unit;
+  $("acc-balance").textContent = c + " " + unit;
 }
 
 // ---------- presence + people ----------
@@ -349,7 +374,7 @@ function joinPresence() {
       if (payload.to === me.id && client) { await endCall(false); say("call-status", "الطرف التاني قفل"); }
     })
     .subscribe(async (s) => {
-      if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, busy: false });
+      if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: false });
     });
 }
 
@@ -364,10 +389,10 @@ function renderPeople() {
       count++;
       const row = document.createElement("div");
       row.className = "person";
-      const av = document.createElement("div"); av.className = "avatar"; av.textContent = (p.name || "؟").slice(0, 1);
+      const av = document.createElement("div"); av.className = "avatar"; av.textContent = p.avatar || (p.name || "؟").slice(0, 1);
       const nm = document.createElement("span");
       nm.className = "nm";
-      nm.textContent = (p.name || "مستخدم") + " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")";
+      nm.textContent = (p.name || "مستخدم") + " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")" + (p.region ? " - " + p.region : "");
       const bm = document.createElement("button"); bm.textContent = "مراسلة";
       bm.addEventListener("click", () => openDm(p.id, p.name));
       const bv = document.createElement("button"); bv.textContent = "صوت"; bv.className = "secondary";
@@ -423,7 +448,7 @@ async function startCall(chan) {
   $("videos").hidden = callMode !== "video";
   say("call-title", callMode === "video" ? "مكالمة فيديو" : "مكالمة صوت");
   say("call-status", "بيتصل...");
-  await presence.track({ id: me.id, name: myName, gender: myGender, busy: true });
+  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: true });
   client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
   client.on("user-published", async (u, mt) => {
     await client.subscribe(u, mt);
@@ -437,7 +462,7 @@ async function startCall(chan) {
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
-  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم رصيد تجريبي كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
+  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم كوينز تجريبية كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
 }
 
 async function endCall(notify) {
@@ -447,7 +472,7 @@ async function endCall(notify) {
     localTracks.forEach((t) => t.close()); localTracks = [];
     await client.leave(); client = null;
   }
-  await presence.track({ id: me.id, name: myName, gender: myGender, busy: false });
+  await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: false });
   resetCallUi();
 }
 
@@ -535,6 +560,45 @@ $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true
 
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+
+// edit profile page
+const AVATAR_CHOICES = ["🙂","😎","🧔","👩","🧕","👱‍♀️","🧑‍🦱","🌙","⭐","🌸","🎩","🐎"];
+let epAvatar = "";
+function renderAvatarChoices() {
+  const box = $("ep-avatars"); box.innerHTML = "";
+  for (const a of AVATAR_CHOICES) {
+    const b = document.createElement("button");
+    b.className = "filter-btn"; b.textContent = a; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", epAvatar === a ? "true" : "false");
+    b.setAttribute("aria-label", "صورة رمزية " + a);
+    b.addEventListener("click", () => { epAvatar = a; renderAvatarChoices(); });
+    box.appendChild(b);
+  }
+}
+$("edit-profile-open").addEventListener("click", () => {
+  $("ep-name").value = myName; epAvatar = myAvatar; renderAvatarChoices();
+  $("ep-height").value = myHeight || ""; $("ep-weight").value = myWeight || ""; $("ep-region").value = myRegion || "";
+  $("ep-msg").textContent = "";
+  showView("edit-profile");
+});
+$("ep-save").addEventListener("click", async () => {
+  const nm = $("ep-name").value.trim();
+  if (!nm) { $("ep-msg").textContent = "اكتب اسمك الأول"; return; }
+  const h = parseInt($("ep-height").value, 10), w = parseInt($("ep-weight").value, 10), rg = $("ep-region").value.trim();
+  const { error } = await sb.from("profiles").update({
+    display_name: nm, avatar: epAvatar || null,
+    height: Number.isFinite(h) && h > 0 ? h : null,
+    weight: Number.isFinite(w) && w > 0 ? w : null,
+    region: rg || null,
+  }).eq("id", me.id);
+  if (error) { $("ep-msg").textContent = "حصل خطأ في الحفظ: " + error.message; return; }
+  myName = nm; myAvatar = epAvatar || ""; myRegion = rg;
+  $("home-name").textContent = myName; $("acc-name").textContent = myName;
+  $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
+  $("ep-msg").textContent = "اتحفظ ✅";
+  if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, busy: !!client }); } catch (e) {} }
+  showView("account");
+});
 
 // settings: theme + beauty filters
 $("settings-theme").addEventListener("click", () => {
