@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>تواصل — تسجيل الدخول</title>
+</head>
+<body class="center-page">
+  <div class="card">
+    <h1>تواصل</h1>
+    <p class="sub">مكالمات ورسايل مع ناس جديدة</p>
+    <input id="name" type="text" placeholder="الاسم (لحساب جديد)" aria-label="الاسم" />
+    <input id="email" type="email" placeholder="الإيميل" aria-label="الإيميل" />
+    <input id="password" type="password" placeholder="كلمة السر (٦ حروف أو أكتر)" aria-label="كلمة السر" />
+    <select id="gender" aria-label="النوع">
+      <option value="">اختار النوع</option>
+      <option value="male">ذكر</option>
+      <option value="female">أنثى</option>
+    </select>
+    <label class="check-row">
+      <input id="adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
+      <span>أؤكد إن عمري 18 سنة أو أكتر</span>
+    </label>
+    <button id="login" class="full">دخول</button>
+    <button id="signup" class="full secondary">إنشاء حساب جديد</button>
+    <div id="msg" class="status" role="status" aria-live="polite"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
