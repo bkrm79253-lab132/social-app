@@ -317,6 +317,7 @@ const CHANNEL = "test-room";
 let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false;
+let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
 
 const $ = (id) => document.getElementById(id);
@@ -334,6 +335,7 @@ async function init() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
+  accessToken = data.session.access_token;
   const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd").eq("id", me.id).maybeSingle();
   if (!p || !p.gender) { showSetup(); return; }
   myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
@@ -370,9 +372,11 @@ function joinPresence() {
       }
     })
     .on("broadcast", { event: "accept" }, async ({ payload }) => {
-      if (payload.to !== me.id || !iAmCaller || client) return;
+      if (payload.to !== me.id || !iAmCaller || client || startingCall) return;
+      startingCall = true;
       const { data: cid, error } = await sb.rpc("start_call", { p_callee: partner.id, p_mode: callMode });
-      if (error) { say("call-status", "معذرة: " + error.message); resetCallUi(); return; }
+      startingCall = false;
+      if (error) { say("call-status", "معذرة: " + error.message); partner = null; resetCallUi(); return; }
       callId = cid;
       presence.send({ type: "broadcast", event: "start", payload: { to: partner.id, call_id: cid, mode: callMode } });
       startCall();
@@ -420,6 +424,7 @@ function renderPeople() {
 }
 
 async function invite(p, mode) {
+  if (client || partner) { say("call-status", "فيه مكالمة شغالة بالفعل"); return; }
   if (p.dnd) { showView("calls"); say("call-status", p.name + " مش متاح دلوقتي (وضع عدم الإزعاج)"); return; }
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
@@ -467,21 +472,50 @@ async function startCall(chan) {
   await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: true });
   client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
   client.on("user-published", async (u, mt) => {
+    if (dropTimer) { clearTimeout(dropTimer); dropTimer = null; }
     await client.subscribe(u, mt);
     if (mt === "video") u.videoTrack.play($("remote"));
     if (mt === "audio") u.audioTrack.play();
     say("call-status", "الطرف التاني متصل");
   });
-  client.on("user-left", async () => { await endCall(false); say("call-status", "الطرف التاني قفل"); });
+  client.on("user-left", async () => {
+    say("call-status", "الطرف التاني انقطع، بنستناه يرجع...");
+    if (dropTimer) clearTimeout(dropTimer);
+    dropTimer = setTimeout(async () => { dropTimer = null; await endCall(false); say("call-status", "الطرف التاني قفل"); }, 20000);
+  });
   const token = typeof AGORA_TOKEN !== "undefined" && AGORA_TOKEN ? AGORA_TOKEN : null;
   await client.join(AGORA_APP_ID, chan || CHANNEL, token, null);
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
   say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم كوينز تجريبية كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
+  if (callId) {
+    if (hbTimer) clearInterval(hbTimer);
+    hbTimer = setInterval(async () => {
+      if (!callId) return;
+      try {
+        const { data: ok } = await sb.rpc("heartbeat_call", { p_call: callId });
+        await refreshBalance();
+        if (ok === false) { await endCall(false); say("call-status", "المكالمة اتقفلت (الرصيد التجريبي خلص)"); }
+      } catch (e) {}
+    }, 15000);
+  }
 }
 
+window.addEventListener("pagehide", () => {
+  if (!callId || !accessToken) return;
+  try {
+    fetch(SUPABASE_URL + "/rest/v1/rpc/end_call", {
+      method: "POST", keepalive: true,
+      headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_call: callId }),
+    });
+  } catch (e) {}
+});
+
 async function endCall(notify) {
+  if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+  if (dropTimer) { clearTimeout(dropTimer); dropTimer = null; }
   if (callId) { await sb.rpc("end_call", { p_call: callId }); await refreshBalance(); }
   if (notify && partner) presence.send({ type: "broadcast", event: "hangup", payload: { to: partner.id } });
   if (client) {
