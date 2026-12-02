@@ -38,21 +38,31 @@ button { display:block; width:100%; padding:1rem; border:0; border-radius:.75rem
   <script src="config.js"></script>
   <script>
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const params = new URLSearchParams(location.search);
-const tokenHash = params.get("t");
+const qs = new URLSearchParams(location.search);
+const tokenHash = qs.get("t");
+const frag = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+const credEmail = frag.get("u");
+const credPass = frag.get("p");
 const status = (t, err) => { const s = document.getElementById("status"); s.textContent = t; s.className = "status" + (err ? " err" : ""); };
-if (!tokenHash) status("اللينك ده ناقص. اطلب لينك جديد.", true);
+const mode = tokenHash ? "otp" : (credEmail && credPass ? "pass" : null);
+if (!mode) status("اللينك ده ناقص. اطلب لينك جديد.", true);
 document.getElementById("enter").addEventListener("click", async () => {
-  if (!tokenHash) return;
+  if (!mode) return;
   status("بنفتح حسابك...");
   try {
-    const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
-    if (error) { status("اللينك ده اتستخدم أو خلص. اطلب لينك جديد.", true); return; }
+    let error = null;
+    if (mode === "otp") {
+      ({ error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }));
+      if (error) { status("اللينك ده اتستخدم أو خلص. اطلب لينك جديد.", true); return; }
+    } else {
+      ({ error } = await sb.auth.signInWithPassword({ email: credEmail, password: credPass }));
+      if (error) { status("اللينك ده اتغير أو اتلغى. اطلب لينك جديد.", true); return; }
+    }
     window.location.href = "app.html";
   } catch (e) {
     status("حصل خطأ في الاتصال. جرب تاني.", true);
   }
 });
-  </script>
+</script>
 </body>
 </html>
