@@ -147,6 +147,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   <header class="bar">
     <span class="badge">تواصل</span>
     <span style="flex:1"></span>
+    <button id="notif-bell" class="secondary" aria-label="الإشعارات" style="padding:.3rem .7rem">🔔<span id="notif-badge" hidden style="background:var(--danger); border-radius:999px; padding:0 .4rem; font-size:.75rem; margin-inline-start:.2rem">0</span></button>
     <span class="sub" style="margin:0">رصيد تجريبي: <b id="balance">...</b></span>
   </header>
 
@@ -203,8 +204,22 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p id="room-info" class="room-info"></p>
         <div id="seats-grid" class="seats" aria-live="polite"></div>
         <p id="room-listeners" class="sub" aria-live="polite"></p>
+        <h2 class="set-h">شات الغرفة</h2>
+        <div id="room-chat-list" style="max-height:30vh; overflow-y:auto; display:flex; flex-direction:column; gap:.4rem" aria-live="polite"></div>
+        <div class="composer">
+          <input id="room-chat-input" placeholder="اكتب رسالة..." aria-label="اكتب رسالة في شات الغرفة" maxlength="300" />
+          <button id="room-chat-send" aria-label="ابعت الرسالة">ابعت</button>
+        </div>
         <button id="seat-leave" class="full secondary" hidden>⬇️ انزل من المقعد</button>
         <button id="room-leave" class="full secondary">🚪 اخرج من الغرفة</button>
+      </div>
+    </section>
+
+    <section id="view-notifications" hidden>
+      <div class="card">
+        <h2>🔔 الإشعارات</h2>
+        <button id="notif-read-all" class="full secondary">علّم الكل كمقروء</button>
+        <div id="notif-list" aria-live="polite"></div>
       </div>
     </section>
 
@@ -480,7 +495,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room","profile"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room","profile","notifications"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -488,6 +503,7 @@ function showView(name) {
   if (name === "posts") renderPosts();
   if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
+  if (name === "notifications") renderNotifications();
   if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); }
 }
 function showSubTab(name) {
@@ -533,6 +549,7 @@ async function init() {
   joinRoom("lobby", "الغرفة العامة");
   joinPresence();
   watchIncomingMessages();
+  watchNotifications();
 }
 
 async function refreshBlocks() {
@@ -1073,6 +1090,50 @@ $("album-back").addEventListener("click", () => showView("people"));
 window.addEventListener("offline", () => { $("offline-banner").hidden = false; });
 window.addEventListener("online", () => { $("offline-banner").hidden = true; });
 
+// ---------- notifications ----------
+async function refreshNotifBadge() {
+  try {
+    const { count } = await sb.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", me.id).eq("read", false);
+    const b = $("notif-badge");
+    if (count && count > 0) {
+      b.textContent = count > 99 ? "99+" : String(count); b.hidden = false;
+      $("notif-bell").setAttribute("aria-label", "الإشعارات — عندك " + count + " إشعار جديد");
+    } else {
+      b.hidden = true;
+      $("notif-bell").setAttribute("aria-label", "الإشعارات");
+    }
+  } catch (e) {}
+}
+async function renderNotifications() {
+  const box = $("notif-list"); box.innerHTML = '<p class="sub">بنحمّل الإشعارات...</p>';
+  const { data } = await sb.from("notifications").select("id, kind, body, read, created_at").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
+  box.innerHTML = "";
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش إشعارات لسه.</p>'; return; }
+  for (const n of data) {
+    const row = document.createElement("div"); row.className = "person";
+    if (!n.read) row.style.fontWeight = "700";
+    const ic = document.createElement("span");
+    ic.textContent = n.kind === "follow" ? "➕" : n.kind === "dm" ? "💬" : "🔔";
+    const tx = document.createElement("span"); tx.className = "nm"; tx.style.flex = "1";
+    tx.textContent = n.body + " — " + new Date(n.created_at).toLocaleString("ar-EG");
+    row.append(ic, tx); box.appendChild(row);
+  }
+}
+$("notif-bell").addEventListener("click", () => showView("notifications"));
+$("notif-read-all").addEventListener("click", async () => {
+  await sb.from("notifications").update({ read: true }).eq("user_id", me.id).eq("read", false);
+  await refreshNotifBadge(); renderNotifications();
+});
+function watchNotifications() {
+  sb.channel("notif-" + me.id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + me.id }, () => {
+      refreshNotifBadge();
+      if (!$("view-notifications").hidden) renderNotifications();
+    })
+    .subscribe();
+  refreshNotifBadge();
+}
+
 // ---------- voice rooms ----------
 let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false, roomClient = null, roomMic = null;
 let roomSeats = new Map(), roomMods = new Set(), roomProfiles = new Map(), roomBans = new Set();
@@ -1142,6 +1203,9 @@ async function enterRoom(r) {
       if (row && row.user_id === me.id && eventType === "INSERT") { alert("اتحظرت من الغرفة دي"); await forceLeaveRoom(); }
       else refreshRoomBans();
     })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq.rm_" + r.id }, ({ new: m }) => {
+      appendRoomChat(m);
+    })
     .on("broadcast", { event: "seat-invite" }, async ({ payload }) => {
       if (!currentRoom || payload.to !== me.id) return;
       if (!confirm((payload.name || "المشرف") + " بيدعوك تقعد على مقعد، توافق؟")) return;
@@ -1152,6 +1216,7 @@ async function enterRoom(r) {
       if (st === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar });
     });
   await refreshRoomMods(); await refreshRoomBans(); await refreshRoomSeats();
+  loadRoomChat(r.id);
   try {
     const t = await getRoomToken(r.id);
     roomClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -1344,6 +1409,32 @@ $("seat-menu-report").addEventListener("click", async () => {
   alert("وصل البلاغ للإدارة. شكرًا.");
   menu.hidden = true;
 });
+function appendRoomChat(m) {
+  const box = $("room-chat-list"); if (!box || !currentRoom) return;
+  if (box.dataset.loaded !== "1") return;
+  const d = document.createElement("div"); d.className = "m" + (m.sender === me.id ? " mine" : "");
+  const sm = document.createElement("small"); sm.textContent = m.sender_name || "مستخدم";
+  d.appendChild(sm);
+  d.appendChild(document.createTextNode(m.body || ""));
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+async function loadRoomChat(roomId) {
+  const box = $("room-chat-list"); box.innerHTML = ""; box.dataset.loaded = "";
+  const { data } = await sb.from("messages").select("sender, sender_name, body, created_at").eq("room", "rm_" + roomId).order("created_at", { ascending: false }).limit(50);
+  box.dataset.loaded = "1";
+  for (const m of (data || []).reverse()) appendRoomChat(m);
+}
+$("room-chat-send").addEventListener("click", async () => {
+  const inp = $("room-chat-input");
+  const body = inp.value.trim();
+  if (!body || !currentRoom) return;
+  inp.value = "";
+  const { error } = await sb.from("messages").insert({ room: "rm_" + currentRoom.id, sender: me.id, sender_name: myName, body: body.slice(0, 300) });
+  if (error) alert(error.message);
+});
+$("room-chat-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("room-chat-send").click(); });
+
 async function leaveSeatAudio() {
   if (roomMic && roomClient) { try { await roomClient.unpublish([roomMic]); roomMic.close(); } catch (e) {} roomMic = null; }
 }
@@ -1978,4 +2069,4 @@ init();
 })();
 </script>
 </body>
-</html>
+      </html>
