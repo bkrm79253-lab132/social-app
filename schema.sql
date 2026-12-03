@@ -1711,3 +1711,107 @@ select * from (values
   ('host','سلطان الطرب','🎻','#b84a1a',4,null,0,true,true)
 ) as v(kind,name,badge,color,rank,metric,threshold,perk_frame,perk_highlight)
 where not exists (select 1 from levels);
+
+
+-- ---------- agency & host centers (v9) ----------
+alter table public.agencies add column if not exists kind text not null default 'hosting';
+alter table public.agencies drop constraint if exists agencies_kind_check;
+alter table public.agencies add constraint agencies_kind_check check (kind in ('hosting','charging'));
+alter table public.agencies add column if not exists agent_id uuid references auth.users(id) on delete set null;
+alter table public.agencies add column if not exists details text not null default '';
+create unique index if not exists agencies_one_per_agent on public.agencies(agent_id) where agent_id is not null;
+
+create or replace function public.admin_create_agency_kind(p_name text, p_kind text, p_details text default '') returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_kind not in ('hosting','charging') then raise exception 'نوع الوكالة غلط'; end if;
+  if p_name is null or length(trim(p_name)) < 2 then raise exception 'bad name'; end if;
+  insert into agencies (name, kind, details) values (trim(p_name), p_kind, left(coalesce(p_details,''), 500)) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.admin_update_agency(p_agency uuid, p_name text, p_details text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_name is null or length(trim(p_name)) < 2 then raise exception 'bad name'; end if;
+  update agencies set name = trim(p_name), details = left(coalesce(p_details,''), 500) where id = p_agency;
+end $$;
+
+create or replace function public.admin_set_agency_agent(p_agency uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_user is not null and exists (select 1 from agencies where agent_id = p_user and id <> p_agency) then raise exception 'المستخدم ده وكيل في وكالة تانية'; end if;
+  update agencies set agent_id = p_user where id = p_agency;
+end $$;
+
+create or replace function public.admin_assign_agency(p_user uuid, p_agency uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_agency is not null and not exists (select 1 from agencies where id = p_agency) then raise exception 'bad agency'; end if;
+  if p_agency is not null and exists (select 1 from agencies where id = p_agency and kind = 'charging') then raise exception 'وكالات الشحن مفيهاش مضيفين'; end if;
+  update profiles set agency_id = p_agency where id = p_user;
+end $$;
+
+create or replace function public.admin_list_agencies2()
+returns table (id uuid, name text, kind text, details text, suspended boolean, agent_id uuid, agent_name text, created_at timestamptz, members json)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select a.id, a.name, a.kind, a.details, coalesce(a.suspended,false), a.agent_id,
+    (select p.display_name from profiles p where p.id = a.agent_id), a.created_at,
+    coalesce((select json_agg(json_build_object('id', p.id, 'display_name', p.display_name)) from profiles p where p.agency_id = a.id), '[]'::json)
+    from agencies a order by a.created_at desc;
+end $$;
+
+create or replace function public.agency_center(p_agency uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int;
+begin
+  if p_agency is null then
+    select * into a from agencies where agent_id = auth.uid();
+  else
+    if not is_admin() then raise exception 'not admin'; end if;
+    select * into a from agencies where id = p_agency;
+  end if;
+  if not found then return null; end if;
+  res := jsonb_build_object('id', a.id, 'name', a.name, 'kind', a.kind, 'details', a.details,
+    'suspended', coalesce(a.suspended,false), 'created_at', a.created_at,
+    'agent_name', (select p.display_name from profiles p where p.id = a.agent_id));
+  if a.kind = 'hosting' then
+    select count(*)::int into tot from agencies where kind = 'hosting';
+    select r into rk from (
+      select ag.id, row_number() over (order by
+        (select count(*) from profiles p where p.agency_id = ag.id) desc,
+        (select coalesce(sum(c.seconds),0) from calls c join profiles p on p.id in (c.caller, c.callee) where p.agency_id = ag.id) desc,
+        ag.created_at) as r
+      from agencies ag where ag.kind = 'hosting') x where x.id = a.id;
+    select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar', p.avatar, 'gender', p.gender,
+        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'))
+        order by p.display_name), '[]'::jsonb) into hosts from profiles p where p.agency_id = a.id;
+    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int
+      into hc, tm, tf from profiles p where p.agency_id = a.id;
+    res := res || jsonb_build_object('rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'hosts', hosts);
+  end if;
+  return res;
+end $$;
+
+create or replace function public.host_center() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare p profiles%rowtype; a agencies%rowtype;
+begin
+  select * into p from profiles where id = auth.uid();
+  if not found or p.gender is distinct from 'female' or p.agency_id is null then return null; end if;
+  select * into a from agencies where id = p.agency_id and kind = 'hosting';
+  if not found then return null; end if;
+  return jsonb_build_object('display_name', p.display_name, 'avatar', p.avatar, 'joined', p.created_at,
+    'agency_name', a.name, 'agency_suspended', coalesce(a.suspended,false),
+    'call_minutes', user_metric(p.id,'call_minutes'),
+    'calls_count', (select count(*)::int from calls c where c.caller = p.id or c.callee = p.id),
+    'room_minutes', user_metric(p.id,'room_minutes'),
+    'followers', user_metric(p.id,'followers'));
+end $$;
