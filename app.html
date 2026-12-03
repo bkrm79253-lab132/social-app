@@ -2814,9 +2814,11 @@ function watchIncomingMessages() {
 let toastTimer = null;
 // ---------- in-app dialogs (بديل prompt/confirm/alert) ----------
 let dlgResolve = null;
+let dlgReturn = null;
 function uiDialog(o) {
   return new Promise((resolve) => {
     dlgResolve = resolve;
+    dlgReturn = document.activeElement;
     $("dlg-title").textContent = o.title || "تأكيد";
     $("dlg-text").textContent = o.text || "";
     const inp = $("dlg-input");
@@ -2835,6 +2837,8 @@ function dlgFinish(ok) {
   const v = $("dlg-input").value;
   $("dlg-modal").hidden = true;
   const r = dlgResolve; dlgResolve = null;
+  const back = dlgReturn; dlgReturn = null;
+  if (back && back.focus && back !== document.body) { try { back.focus(); } catch (e) {} }
   if (r) r(ok ? { ok: true, value: v } : null);
 }
 window.uiConfirm = (text, o) => uiDialog(Object.assign({ text }, o || {})).then((r) => !!(r && r.ok));
