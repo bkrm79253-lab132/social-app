@@ -403,6 +403,18 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     </section>
   </main>
 
+  <div class="modal" id="seat-menu" hidden>
+    <div class="card">
+      <h2 id="seat-menu-title">خيارات المقعد</h2>
+      <button id="seat-menu-mute" class="full secondary">🔇 كتم</button>
+      <button id="seat-menu-kick" class="full secondary">⬇️ انزله من المقعد</button>
+      <button id="seat-menu-ban" class="full secondary">🚪 اطرده من الغرفة</button>
+      <button id="seat-menu-mod" class="full secondary">⭐ عيّنه مشرف</button>
+      <button id="seat-menu-report" class="full secondary">⚠️ إبلاغ</button>
+      <button id="seat-menu-close" class="full">قفل</button>
+    </div>
+  </div>
+
   <div class="modal" id="invite-modal" hidden>
     <div class="card">
       <h2 id="invite-text">مكالمة جاية</h2>
@@ -1063,10 +1075,11 @@ window.addEventListener("online", () => { $("offline-banner").hidden = true; });
 
 // ---------- voice rooms ----------
 let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false, roomClient = null, roomMic = null;
+let roomSeats = new Map(), roomMods = new Set(), roomProfiles = new Map(), roomBans = new Set();
 
 async function loadRooms() {
   const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
-  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, password_hash").order("created_at");
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, password_hash, owner").order("created_at");
   box.innerHTML = "";
   if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
   for (const r of rooms) {
@@ -1108,16 +1121,37 @@ async function getRoomToken(roomId) {
   return { appId: AGORA_APP_ID, channel: j.channel, token: j.token, uid: j.uid };
 }
 
+function amRoomMod() {
+  if (!currentRoom) return false;
+  return myRole === "admin" || currentRoom.owner === me.id || roomMods.has(me.id);
+}
+
 async function enterRoom(r) {
   currentRoom = r; mySeat = null; seatMuted = false;
+  roomSeats = new Map(); roomMods = new Set(); roomBans = new Set(); roomProfiles = new Map();
   $("room-title").textContent = "🎙 " + r.name;
   $("room-info").textContent = r.info || "";
   $("seat-leave").hidden = true;
   showView("room");
   roomChan2 = sb.channel("voice-room-" + r.id, { config: { presence: { key: me.id } } });
-  roomChan2.on("presence", { event: "sync" }, renderSeats).subscribe(async (s) => {
-    if (s === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: null, muted: false });
-  });
+  roomChan2
+    .on("presence", { event: "sync" }, renderSeats)
+    .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: "room_id=eq." + r.id }, refreshRoomSeats)
+    .on("postgres_changes", { event: "*", schema: "public", table: "room_mods", filter: "room_id=eq." + r.id }, refreshRoomMods)
+    .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: "room_id=eq." + r.id }, async ({ eventType, new: row }) => {
+      if (row && row.user_id === me.id && eventType === "INSERT") { alert("اتحظرت من الغرفة دي"); await forceLeaveRoom(); }
+      else refreshRoomBans();
+    })
+    .on("broadcast", { event: "seat-invite" }, async ({ payload }) => {
+      if (!currentRoom || payload.to !== me.id) return;
+      if (!confirm((payload.name || "المشرف") + " بيدعوك تقعد على مقعد، توافق؟")) return;
+      for (let i = 0; i < currentRoom.seats; i++) if (!roomSeats.has(i)) { takeSeat(i); return; }
+      alert("مفيش مقاعد فاضية دلوقتي");
+    })
+    .subscribe(async (st) => {
+      if (st === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar });
+    });
+  await refreshRoomMods(); await refreshRoomBans(); await refreshRoomSeats();
   try {
     const t = await getRoomToken(r.id);
     roomClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -1132,30 +1166,70 @@ async function enterRoom(r) {
   } catch (e) { roomClient = null; }
 }
 
+async function refreshRoomMods() {
+  if (!currentRoom) return;
+  const { data } = await sb.from("room_mods").select("user_id").eq("room_id", currentRoom.id);
+  roomMods = new Set((data || []).map((m) => m.user_id));
+  renderSeats();
+}
+async function refreshRoomBans() {
+  if (!currentRoom) return;
+  const { data } = await sb.from("room_bans").select("user_id").eq("room_id", currentRoom.id);
+  roomBans = new Set((data || []).map((b) => b.user_id));
+  renderSeats();
+}
+async function refreshRoomSeats() {
+  if (!currentRoom) return;
+  const { data } = await sb.from("room_seats").select("seat, user_id, muted").eq("room_id", currentRoom.id);
+  const prevSeat = mySeat;
+  roomSeats = new Map();
+  const ids = [];
+  for (const row of (data || [])) { roomSeats.set(row.seat, row); ids.push(row.user_id); }
+  const missing = ids.filter((id) => !roomProfiles.has(id));
+  if (missing.length) {
+    const { data: profs } = await sb.from("profiles").select("id, display_name, avatar").in("id", missing);
+    for (const p of (profs || [])) roomProfiles.set(p.id, p);
+  }
+  let mine = null;
+  for (const [seat, row] of roomSeats) if (row.user_id === me.id) mine = row;
+  if (mine) {
+    mySeat = mine.seat;
+    if (mine.muted !== seatMuted) {
+      seatMuted = mine.muted;
+      if (roomMic) { try { await roomMic.setMuted(seatMuted); } catch (e) {} }
+    }
+    $("seat-leave").hidden = false;
+  } else {
+    if (prevSeat != null) { await leaveSeatAudio(); seatMuted = false; }
+    mySeat = null;
+    $("seat-leave").hidden = true;
+  }
+  renderSeats();
+}
+
 function renderSeats() {
   const box = $("seats-grid"); if (!box || !currentRoom) return;
-  const state = roomChan2.presenceState();
+  const state = roomChan2 ? roomChan2.presenceState() : {};
   const occupants = [];
   for (const k of Object.keys(state)) for (const p of state[k]) occupants.push(p);
   box.innerHTML = "";
-  const seated = new Map();
-  for (const o of occupants) if (o.seat != null && !myBlocks.has(o.id)) seated.set(o.seat, o);
   for (let i = 0; i < currentRoom.seats; i++) {
-    const o = seated.get(i);
-    const seat = document.createElement("div"); seat.className = "seat" + (o ? " taken" : "");
-    if (o) {
-      const av = document.createElement("div"); av.className = "avatar"; av.textContent = o.avatar || (o.name || "؟").slice(0, 1);
-      const nm = document.createElement("b"); nm.textContent = o.name || "مستخدم"; nm.style.fontSize = ".8rem";
-      const mic = document.createElement("span"); mic.textContent = o.muted ? "🔇" : "🎙";
+    const row = roomSeats.get(i);
+    const seat = document.createElement("div"); seat.className = "seat" + (row ? " taken" : "");
+    if (row) {
+      const prof = roomProfiles.get(row.user_id) || {};
+      const nm0 = prof.display_name || "مستخدم";
+      const av = document.createElement("div"); av.className = "avatar"; av.textContent = prof.avatar || nm0.slice(0, 1);
+      const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑" : roomMods.has(row.user_id) ? " ⭐" : ""); nm.style.fontSize = ".8rem";
+      const mic = document.createElement("span"); mic.textContent = row.muted ? "🔇" : "🎙";
       seat.append(av, nm, mic);
-      if (o.id !== me.id) {
-        seat.setAttribute("role", "button");
-        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + (o.name || "مستخدم") + (o.muted ? " صامت" : "") + " — دوس للإبلاغ أو الحظر");
-        seat.addEventListener("click", () => showSeatActions(o));
-      } else {
-        seat.setAttribute("role", "button");
+      seat.setAttribute("role", "button");
+      if (row.user_id === me.id) {
         seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
         seat.addEventListener("click", toggleMuteSeat);
+      } else {
+        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (row.muted ? " صامت" : "") + " — دوس للخيارات");
+        seat.addEventListener("click", () => openSeatMenu(row, prof));
       }
     } else {
       const t = document.createElement("span"); t.className = "sub"; t.textContent = "فاضي";
@@ -1166,14 +1240,29 @@ function renderSeats() {
     }
     box.appendChild(seat);
   }
-  const listeners = occupants.filter((o) => o.seat == null && !myBlocks.has(o.id));
-  $("room-listeners").textContent = listeners.length ? "بيستمعوا دلوقتي: " + listeners.map((o) => o.name || "مستخدم").join("، ") : "مفيش حد بيستمع دلوقتي";
+  const seatedIds = new Set([...roomSeats.values()].map((r) => r.user_id));
+  const listeners = occupants.filter((o) => !seatedIds.has(o.id) && !myBlocks.has(o.id) && !roomBans.has(o.id));
+  const lb = $("room-listeners");
+  lb.textContent = listeners.length ? "بيستمعوا دلوقتي: " + listeners.map((o) => o.name || "مستخدم").join("، ") : "مفيش حد بيستمع دلوقتي";
+  if (amRoomMod()) {
+    for (const o of listeners) {
+      if (o.id === me.id) continue;
+      const bi = document.createElement("button"); bi.className = "secondary"; bi.style.padding = ".2rem .6rem"; bi.style.fontSize = ".8rem";
+      bi.textContent = "📩 عيّن " + (o.name || "مستخدم");
+      bi.setAttribute("aria-label", "ابعت دعوة مقعد لـ " + (o.name || "مستخدم"));
+      bi.addEventListener("click", async () => {
+        await roomChan2.send({ type: "broadcast", event: "seat-invite", payload: { to: o.id, name: myName } });
+        alert("اتبعتت الدعوة لـ " + (o.name || "المستخدم"));
+      });
+      lb.appendChild(bi);
+    }
+  }
 }
 
 async function takeSeat(i) {
-  const state = roomChan2.presenceState();
-  for (const k of Object.keys(state)) for (const p of state[k]) if (p.seat === i && p.id !== me.id) { alert("المقعد ده اتاخد"); return; }
-  mySeat = i;
+  if (roomSeats.has(i) && roomSeats.get(i).user_id !== me.id) { alert("المقعد ده اتاخد"); return; }
+  const { error } = await sb.rpc("take_seat", { p_room: currentRoom.id, p_seat: i });
+  if (error) { alert(error.message); return; }
   if (roomClient && !roomMic) {
     try {
       roomMic = await Promise.race([
@@ -1182,41 +1271,100 @@ async function takeSeat(i) {
       ]);
       if (seatMuted) await roomMic.setMuted(true);
       await roomClient.publish([roomMic]);
-    } catch (e) { roomMic = null; seatMuted = true; alert("المتصفح مش قادر يوصل للمايك، هتقعد من غير صوت"); }
+    } catch (e) {
+      roomMic = null;
+      await sb.rpc("set_seat_muted", { p_room: currentRoom.id, p_muted: true });
+      alert("المتصفح مش قادر يوصل للمايك، هتقعد من غير صوت");
+    }
   }
-  $("seat-leave").hidden = false;
-  await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: i, muted: seatMuted });
+  await refreshRoomSeats();
 }
 async function toggleMuteSeat() {
   if (mySeat == null) return;
-  seatMuted = !seatMuted;
+  const nm = !seatMuted;
+  await sb.rpc("set_seat_muted", { p_room: currentRoom.id, p_muted: nm });
+  seatMuted = nm;
   if (roomMic) { try { await roomMic.setMuted(seatMuted); } catch (e) {} }
-  await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: mySeat, muted: seatMuted });
+  await refreshRoomSeats();
 }
-function showSeatActions(o) {
-  if (confirm((o.name || "المستخدم ده") + " — تبلغ عنه؟")) {
-    const reason = prompt("سبب البلاغ (اختياري):", "") || "";
-    sb.rpc("report_user", { p_target: o.id, p_reason: reason }).then(() => alert("وصل البلاغ للإدارة. شكرًا."));
-  } else if (confirm("تحظر " + (o.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.")) {
-    sb.rpc("block_user", { p_target: o.id }).then(async () => { await refreshBlocks(); renderSeats(); });
+function openSeatMenu(row, prof) {
+  const nm0 = prof.display_name || "المستخدم ده";
+  if (!amRoomMod()) {
+    if (confirm(nm0 + " — تبلغ عنه؟")) {
+      const reason = prompt("سبب البلاغ (اختياري):", "") || "";
+      sb.rpc("report_user", { p_target: row.user_id, p_reason: reason }).then(() => alert("وصل البلاغ للإدارة. شكرًا."));
+    } else if (confirm("تحظر " + nm0 + "؟ مش هيقدر يكلمك أو يشوفك.")) {
+      sb.rpc("block_user", { p_target: row.user_id }).then(async () => { await refreshBlocks(); renderSeats(); });
+    }
+    return;
   }
+  const menu = $("seat-menu"); const ttl = $("seat-menu-title");
+  ttl.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑 صاحب الغرفة" : roomMods.has(row.user_id) ? " ⭐ مشرف" : "");
+  $("seat-menu-mute").textContent = row.muted ? "🎙 فك الكتم" : "🔇 كتم";
+  $("seat-menu-mod").textContent = roomMods.has(row.user_id) ? "⭐ شيل الإشراف" : "⭐ عيّنه مشرف";
+  const isOwner = row.user_id === currentRoom.owner;
+  $("seat-menu-kick").hidden = isOwner && myRole !== "admin";
+  $("seat-menu-ban").hidden = isOwner && myRole !== "admin";
+  $("seat-menu-mod").hidden = !(myRole === "admin" || currentRoom.owner === me.id) || isOwner;
+  menu.dataset.target = row.user_id; menu.dataset.muted = row.muted ? "1" : "";
+  menu.dataset.name = nm0;
+  menu.hidden = false;
 }
+$("seat-menu-close").addEventListener("click", () => { $("seat-menu").hidden = true; });
+$("seat-menu-mute").addEventListener("click", async () => {
+  const menu = $("seat-menu");
+  await sb.rpc("mod_set_muted", { p_room: currentRoom.id, p_user: menu.dataset.target, p_muted: !menu.dataset.muted });
+  menu.hidden = true;
+});
+$("seat-menu-kick").addEventListener("click", async () => {
+  const menu = $("seat-menu");
+  const { error } = await sb.rpc("mod_kick_seat", { p_room: currentRoom.id, p_user: menu.dataset.target });
+  if (error) alert(error.message);
+  menu.hidden = true;
+});
+$("seat-menu-ban").addEventListener("click", async () => {
+  const menu = $("seat-menu");
+  if (!confirm("تطرد " + menu.dataset.name + " من الغرفة؟ مش هيقدر يدخلها تاني غير لو فكيت الحظر.")) return;
+  const { error } = await sb.rpc("mod_kick_room", { p_room: currentRoom.id, p_user: menu.dataset.target });
+  if (error) alert(error.message);
+  menu.hidden = true;
+});
+$("seat-menu-mod").addEventListener("click", async () => {
+  const menu = $("seat-menu");
+  const isMod = roomMods.has(menu.dataset.target);
+  const { error } = await sb.rpc(isMod ? "room_mod_remove" : "room_mod_add", { p_room: currentRoom.id, p_user: menu.dataset.target });
+  if (error) alert(error.message);
+  await refreshRoomMods();
+  menu.hidden = true;
+});
+$("seat-menu-report").addEventListener("click", async () => {
+  const menu = $("seat-menu");
+  const reason = prompt("سبب البلاغ (اختياري):", "") || "";
+  await sb.rpc("report_user", { p_target: menu.dataset.target, p_reason: reason });
+  alert("وصل البلاغ للإدارة. شكرًا.");
+  menu.hidden = true;
+});
 async function leaveSeatAudio() {
   if (roomMic && roomClient) { try { await roomClient.unpublish([roomMic]); roomMic.close(); } catch (e) {} roomMic = null; }
 }
 $("seat-leave").addEventListener("click", async () => {
+  await leaveSeatAudio();
+  if (currentRoom) await sb.rpc("leave_seat", { p_room: currentRoom.id });
   mySeat = null; seatMuted = false;
   $("seat-leave").hidden = true;
-  await leaveSeatAudio();
-  if (roomChan2) await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: null, muted: false });
+  await refreshRoomSeats();
 });
-$("room-leave").addEventListener("click", async () => {
+async function forceLeaveRoom() {
   await leaveSeatAudio();
   if (roomClient) { try { await roomClient.leave(); } catch (e) {} roomClient = null; }
   if (roomChan2) { sb.removeChannel(roomChan2); roomChan2 = null; }
   currentRoom = null; mySeat = null; seatMuted = false;
   $("seat-leave").hidden = true;
   showView("rooms");
+}
+$("room-leave").addEventListener("click", async () => {
+  if (currentRoom) await sb.rpc("leave_seat", { p_room: currentRoom.id });
+  await forceLeaveRoom();
 });
 
 // ---------- profile page ----------
@@ -1248,8 +1396,10 @@ async function openProfile(uid, hint) {
   // counts
   const cnt = document.createElement("p"); cnt.className = "sub";
   let followers = "—", following = "—";
-  try { const { count } = await sb.from("follows").select("*", { count: "exact", head: true }).eq("followed", uid); if (count !== null) followers = count; } catch (e) {}
-  try { const { count } = await sb.from("follows").select("*", { count: "exact", head: true }).eq("follower", uid); if (count !== null) following = count; } catch (e) {}
+  try {
+    const { data: fc } = await sb.rpc("follow_counts", { p_user: uid });
+    if (fc && fc.length) { followers = fc[0].followers; following = fc[0].following; }
+  } catch (e) {}
   cnt.textContent = "المتابعين: " + followers + " — بيتابع: " + following;
   box.appendChild(cnt);
   // actions
