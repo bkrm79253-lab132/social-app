@@ -1162,7 +1162,10 @@ async function takeSeat(i) {
   mySeat = i;
   if (roomClient && !roomMic) {
     try {
-      roomMic = await AgoraRTC.createMicrophoneAudioTrack();
+      roomMic = await Promise.race([
+        AgoraRTC.createMicrophoneAudioTrack(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("mic-timeout")), 6000)),
+      ]);
       if (seatMuted) await roomMic.setMuted(true);
       await roomClient.publish([roomMic]);
     } catch (e) { roomMic = null; seatMuted = true; alert("المتصفح مش قادر يوصل للمايك، هتقعد من غير صوت"); }
@@ -1718,4 +1721,4 @@ init();
 })();
 </script>
 </body>
-  </html>
+</html>
