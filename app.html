@@ -315,6 +315,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
         <h3 class="set-h">ألبوم صوري</h3>
         <p class="sub">الألبوم بيظهر للمتابعين بس.</p>
+        <p class="sub">هنفتح معرض الصور بتاع جهازك وإنت بتختار صورة واحدة بإيدك.</p>
         <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
         <div id="album-msg" class="status" role="status"></div>
         <div id="my-album" class="album-grid"></div>
@@ -483,9 +484,25 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       </div>
     </section>
 
+    <div id="perm-modal" class="modal" hidden>
+      <div class="card" role="dialog" aria-modal="true" aria-labelledby="perm-title" aria-describedby="perm-why">
+        <h2 id="perm-title"></h2>
+        <p id="perm-why" class="sub"></p>
+        <div class="row-actions">
+          <button id="perm-ok">كمّل</button>
+          <button id="perm-no" class="secondary">مش دلوقتي</button>
+        </div>
+      </div>
+    </div>
+
     <section id="view-settings" hidden>
       <div class="card">
         <h2>الإعدادات</h2>
+        <h3 class="set-h">الصلاحيات</h3>
+        <p class="sub">بنطلب الصلاحية وقت ما تحتاجها بس، بعد ما نشرحلك ليه.</p>
+        <p id="perm-status" class="sub" role="status"></p>
+        <button id="perm-check" class="full secondary">اطلب المايك والكاميرا دلوقتي</button>
+        <p class="sub">الصور والألبومات: بنفتح معرض الصور بتاع جهازك وإنت بتختار الصورة بنفسك، ومفيش صلاحية دايمة. الموقع والإشعارات والمستندات: التطبيق مش بيطلبهم.</p>
 
         <h3 class="set-h">المظهر</h3>
         <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">تبديل الوضع الفاتح / الداكن</button>
@@ -609,6 +626,7 @@ function showView(name) {
   if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
   if (name === "notifications") renderNotifications();
+  if (name === "settings") refreshPermStatus();
   if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); }
 }
 function showSubTab(name) {
@@ -896,28 +914,29 @@ async function renderAgencies() {
   for (const a of ags.filter((x) => x.kind === "hosting")) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; asel.appendChild(o); }
   box.innerHTML = "";
   for (const a of ags) {
-    const row = document.createElement("div"); row.className = "person"; row.style.flexWrap = "wrap";
+    const row = document.createElement("div"); row.className = "person"; row.style.display = "block";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1 1 100%"; nm.style.minWidth = "100%"; nm.style.whiteSpace = "normal"; nm.style.overflow = "visible";
     const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
     nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + (a.code ? " — كود الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
     row.appendChild(nm);
+    const acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"; row.appendChild(acts);
     const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "المركز";
     bc.setAttribute("aria-label", "عرض مركز وكالة " + a.name);
     bc.addEventListener("click", async () => { centerBack = "admin"; await openAgencyCenter(a.id); });
-    row.appendChild(bc);
+    acts.appendChild(bc);
     const ba = document.createElement("button"); ba.className = "secondary"; ba.textContent = "الوكيل";
     ba.setAttribute("aria-label", "تعيين وكيل لوكالة " + a.name);
     ba.addEventListener("click", () => openAgencyAgentPanel(a));
-    row.appendChild(ba);
+    acts.appendChild(ba);
     const be = document.createElement("button"); be.className = "secondary"; be.textContent = "تعديل";
     be.setAttribute("aria-label", "تعديل اسم وتفاصيل وكالة " + a.name);
     be.addEventListener("click", () => openAgencyEditPanel(a));
-    row.appendChild(be);
+    acts.appendChild(be);
     const bs = document.createElement("button"); bs.className = "secondary";
     bs.textContent = a.suspended ? "تفعيل" : "إيقاف";
     bs.setAttribute("aria-label", (a.suspended ? "تفعيل وكالة " : "إيقاف وكالة ") + a.name);
     bs.addEventListener("click", async () => { await sb.rpc("admin_suspend_agency", { p_agency: a.id, p_suspend: !a.suspended }); renderAgencies(); renderAdminUsers(); });
-    row.appendChild(bs);
+    acts.appendChild(bs);
     const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
     bd.setAttribute("aria-label", "امسح وكالة " + a.name);
     bd.addEventListener("click", async () => {
@@ -925,7 +944,7 @@ async function renderAgencies() {
       await sb.rpc("admin_delete_agency", { p_agency: a.id });
       renderAgencies(); renderAdminUsers();
     });
-    row.appendChild(bd);
+    acts.appendChild(bd);
     box.appendChild(row);
   }
 }
@@ -1502,7 +1521,9 @@ async function takeSeat(i) {
   if (roomSeats.has(i) && roomSeats.get(i).user_id !== me.id) { alert("المقعد ده اتاخد"); return; }
   const { error } = await sb.rpc("take_seat", { p_room: currentRoom.id, p_seat: i });
   if (error) { alert(error.message); return; }
-  if (roomClient && !roomMic) {
+  const micOk = await ensureMedia(["mic"]);
+  if (!micOk) { await sb.rpc("set_seat_muted", { p_room: currentRoom.id, p_muted: true }); }
+  if (roomClient && !roomMic && micOk) {
     try {
       roomMic = await Promise.race([
         AgoraRTC.createMicrophoneAudioTrack(),
@@ -1835,6 +1856,53 @@ $("lvl-assign-save").addEventListener("click", async () => {
   levelCache.delete(assignUser.id);
   alert("اتحفظ التعيين");
 });
+
+// ---------- permissions (asked when needed, with a short explanation) ----------
+const PERM_INFO = {
+  mic: { name: "microphone", label: "المايك", why: "عشان صوتك يوصل للي معاك في المكالمة أو الغرفة. مش بنسجّل صوتك، وبنستخدم المايك وإنت في مكالمة أو قاعد على مقعد بس." },
+  cam: { name: "camera", label: "الكاميرا", why: "عشان الطرف التاني يشوفك في مكالمة الفيديو. مش بنسجّل ولا بنحفظ الفيديو، وبنستخدمها وإنت في مكالمة فيديو بس." },
+};
+async function permState(kind) {
+  try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: PERM_INFO[kind].name })).state; } catch (e) {}
+  return "prompt";
+}
+function permDialog(title, why, okText, noText) {
+  return new Promise((resolve) => {
+    const m = $("perm-modal"); const prev = document.activeElement;
+    $("perm-title").textContent = title; $("perm-why").textContent = why;
+    $("perm-ok").textContent = okText; $("perm-no").textContent = noText || ""; $("perm-no").hidden = !noText;
+    m.hidden = false; $("perm-ok").focus();
+    const done = (v) => { m.hidden = true; $("perm-ok").onclick = $("perm-no").onclick = null; m.onkeydown = null; if (prev && prev.focus) prev.focus(); resolve(v); };
+    $("perm-ok").onclick = () => done(true); $("perm-no").onclick = () => done(false);
+    m.onkeydown = (e) => { if (e.key === "Escape") done(false); };
+  });
+}
+async function ensureMedia(kinds) {
+  const states = await Promise.all(kinds.map(permState));
+  if (states.every((x) => x === "granted")) return true;
+  const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
+  if (states.some((x) => x === "denied")) {
+    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح أو التطبيق، اختار صلاحيات الموقع، وفعّل " + labels + " للتطبيق، وبعدين جرّب تاني.", "تمام", "");
+    return false;
+  }
+  const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
+  const go = await permDialog("محتاجين " + labels, why + " هتظهرلك رسالة من النظام بعد كده، دوس سماح.", "كمّل", "مش دلوقتي");
+  if (!go) return false;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
+    st.getTracks().forEach((t) => t.stop());
+    return true;
+  } catch (e) {
+    await permDialog("الصلاحية متوافقش عليها", "من غير " + labels + " مش هنقدر نكمّل. تقدر تفعّلها من إعدادات المتصفح.", "تمام", "");
+    return false;
+  }
+}
+async function refreshPermStatus() {
+  const el = $("perm-status"); if (!el) return;
+  const t = { granted: "مسموح", denied: "مقفول", prompt: "لسه ما اتطلبش" };
+  el.textContent = "المايك: " + t[await permState("mic")] + " — الكاميرا: " + t[await permState("cam")];
+}
+$("perm-check").addEventListener("click", async () => { await ensureMedia(["mic", "cam"]); refreshPermStatus(); });
 
 // ---------- agency & host centers ----------
 let centerBack = "account";
@@ -2185,6 +2253,7 @@ async function getJoinArgs(chan) {
 
 async function startCall(chan) {
   showView("calls");
+  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "المكالمة اتقفلت لأن الصلاحية مش متاحة"); await endCall(true); return; }
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("videos").hidden = callMode !== "video";
   say("call-title", callMode === "video" ? "مكالمة فيديو" : "مكالمة صوت");
