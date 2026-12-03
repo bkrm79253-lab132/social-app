@@ -203,6 +203,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p id="room-info" class="room-info"></p>
         <div id="seats-grid" class="seats" aria-live="polite"></div>
         <p id="room-listeners" class="sub" aria-live="polite"></p>
+        <button id="seat-leave" class="full secondary" hidden>⬇️ انزل من المقعد</button>
         <button id="room-leave" class="full secondary">🚪 اخرج من الغرفة</button>
       </div>
     </section>
@@ -1047,7 +1048,7 @@ window.addEventListener("offline", () => { $("offline-banner").hidden = false; }
 window.addEventListener("online", () => { $("offline-banner").hidden = true; });
 
 // ---------- voice rooms ----------
-let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false;
+let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false, roomClient = null, roomMic = null;
 
 async function loadRooms() {
   const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
@@ -1070,6 +1071,7 @@ async function loadRooms() {
 }
 
 async function joinRoomGate(r) {
+  if (client || partner) { alert("اخرج من المكالمة الأول وبعدين ادخل الغرفة"); return; }
   let pw = null;
   if (r.password_hash) {
     pw = prompt("الغرفة دي بكلمة سر. اكتبها:");
@@ -1081,15 +1083,39 @@ async function joinRoomGate(r) {
   enterRoom(r);
 }
 
+async function getRoomToken(roomId) {
+  const r = await fetch(SUPABASE_URL + "/functions/v1/agora-token", {
+    method: "POST",
+    headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ call_id: "room-" + roomId }),
+  });
+  if (!r.ok) throw new Error("token-" + r.status);
+  const j = await r.json();
+  return { appId: AGORA_APP_ID, channel: j.channel, token: j.token, uid: j.uid };
+}
+
 async function enterRoom(r) {
   currentRoom = r; mySeat = null; seatMuted = false;
   $("room-title").textContent = "🎙 " + r.name;
   $("room-info").textContent = r.info || "";
+  $("seat-leave").hidden = true;
   showView("room");
   roomChan2 = sb.channel("voice-room-" + r.id, { config: { presence: { key: me.id } } });
   roomChan2.on("presence", { event: "sync" }, renderSeats).subscribe(async (s) => {
     if (s === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: null, muted: false });
   });
+  try {
+    const t = await getRoomToken(r.id);
+    roomClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+    roomClient.on("user-published", async (u, mt) => {
+      if (mt !== "audio") return;
+      try { await roomClient.subscribe(u, mt); u.audioTrack.play(); } catch (e) {}
+    });
+    roomClient.on("token-privilege-will-expire", async () => {
+      try { const t2 = await getRoomToken(r.id); await roomClient.renewToken(t2.token); } catch (e) {}
+    });
+    await roomClient.join(t.appId, t.channel, t.token, t.uid);
+  } catch (e) { roomClient = null; }
 }
 
 function renderSeats() {
@@ -1134,11 +1160,20 @@ async function takeSeat(i) {
   const state = roomChan2.presenceState();
   for (const k of Object.keys(state)) for (const p of state[k]) if (p.seat === i && p.id !== me.id) { alert("المقعد ده اتاخد"); return; }
   mySeat = i;
+  if (roomClient && !roomMic) {
+    try {
+      roomMic = await AgoraRTC.createMicrophoneAudioTrack();
+      if (seatMuted) await roomMic.setMuted(true);
+      await roomClient.publish([roomMic]);
+    } catch (e) { roomMic = null; seatMuted = true; alert("المتصفح مش قادر يوصل للمايك، هتقعد من غير صوت"); }
+  }
+  $("seat-leave").hidden = false;
   await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: i, muted: seatMuted });
 }
 async function toggleMuteSeat() {
   if (mySeat == null) return;
   seatMuted = !seatMuted;
+  if (roomMic) { try { await roomMic.setMuted(seatMuted); } catch (e) {} }
   await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: mySeat, muted: seatMuted });
 }
 function showSeatActions(o) {
@@ -1149,9 +1184,21 @@ function showSeatActions(o) {
     sb.rpc("block_user", { p_target: o.id }).then(async () => { await refreshBlocks(); renderSeats(); });
   }
 }
-$("room-leave").addEventListener("click", () => {
+async function leaveSeatAudio() {
+  if (roomMic && roomClient) { try { await roomClient.unpublish([roomMic]); roomMic.close(); } catch (e) {} roomMic = null; }
+}
+$("seat-leave").addEventListener("click", async () => {
+  mySeat = null; seatMuted = false;
+  $("seat-leave").hidden = true;
+  await leaveSeatAudio();
+  if (roomChan2) await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: null, muted: false });
+});
+$("room-leave").addEventListener("click", async () => {
+  await leaveSeatAudio();
+  if (roomClient) { try { await roomClient.leave(); } catch (e) {} roomClient = null; }
   if (roomChan2) { sb.removeChannel(roomChan2); roomChan2 = null; }
-  currentRoom = null; mySeat = null;
+  currentRoom = null; mySeat = null; seatMuted = false;
+  $("seat-leave").hidden = true;
   showView("rooms");
 });
 
@@ -1200,6 +1247,7 @@ function joinPresence() {
   presence
     .on("presence", { event: "sync" }, renderPeople)
     .on("broadcast", { event: "invite" }, ({ payload }) => {
+      if (payload.to === me.id && currentRoom) { presence.send({ type: "broadcast", event: "decline", payload: { to: payload.from.id } }); return; }
       if (payload.to === me.id && !client) {
         if (myDnd) return;
         if (payload.from && myBlocks.has(payload.from.id)) return;
@@ -1289,6 +1337,7 @@ function renderPeople() {
 }
 
 async function invite(p, mode) {
+  if (currentRoom) { alert("اخرج من الغرفة الأول وبعدين اعمل مكالمة"); return; }
   if (client || partner) { say("call-status", "فيه مكالمة شغالة بالفعل"); return; }
   if (p.dnd) { showView("calls"); say("call-status", p.name + " مش متاح دلوقتي (وضع عدم الإزعاج)"); return; }
   partner = p; callMode = mode; iAmCaller = true;
@@ -1323,6 +1372,7 @@ $("random-video").addEventListener("click", () => {
 
 // ---------- calls ----------
 $("join-voice").addEventListener("click", async () => {
+  if (currentRoom) { alert("اخرج من الغرفة الأول وبعدين اعمل مكالمة"); return; }
   callMode = "voice"; partner = null; callId = null; iAmCaller = false;
   $("call-idle").hidden = true; $("call-active").hidden = false;
   await startCall($("channel").value.trim() || CHANNEL);
@@ -1668,4 +1718,4 @@ init();
 })();
 </script>
 </body>
-</html>
+  </html>
