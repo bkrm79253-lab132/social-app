@@ -1566,3 +1566,148 @@ language sql security definer stable set search_path = public as $$
   order by p.display_name
   limit 30;
 $$;
+
+-- ============================================================
+-- levels (supporter/host): admin-assigned or earned from activity, never bought
+-- ============================================================
+create table if not exists public.levels (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('supporter','host')),
+  name text not null,
+  badge text not null default '⭐',
+  color text not null default '#c9a227',
+  rank int not null default 1,
+  metric text check (metric in ('call_minutes','room_minutes','followers')),
+  threshold int not null default 0 check (threshold >= 0),
+  perk_frame boolean not null default false,
+  perk_highlight boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.levels enable row level security;
+drop policy if exists "levels read" on public.levels;
+create policy "levels read" on public.levels for select to authenticated using (true);
+grant select on public.levels to authenticated;
+
+create table if not exists public.user_level_overrides (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('supporter','host')),
+  level_id uuid references public.levels(id) on delete set null,
+  blocked boolean not null default false,
+  primary key (user_id, kind)
+);
+alter table public.user_level_overrides enable row level security;
+drop policy if exists "ulo admin read" on public.user_level_overrides;
+create policy "ulo admin read" on public.user_level_overrides for select to authenticated using (is_admin());
+grant select on public.user_level_overrides to authenticated;
+
+create table if not exists public.room_time (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  minutes int not null default 0
+);
+alter table public.room_time enable row level security;
+revoke all on public.room_time from authenticated, anon;
+
+create or replace function public.leave_room(p_room uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare j timestamptz; mins int;
+begin
+  select joined_at into j from room_members where room_id = p_room and user_id = auth.uid();
+  delete from room_seats where room_id = p_room and user_id = auth.uid();
+  delete from room_members where room_id = p_room and user_id = auth.uid();
+  if j is not null then
+    mins := least(greatest(floor(extract(epoch from (now() - j)) / 60)::int, 0), 720);
+    if mins > 0 then
+      insert into room_time (user_id, minutes) values (auth.uid(), mins)
+      on conflict (user_id) do update set minutes = room_time.minutes + excluded.minutes;
+    end if;
+  end if;
+end $$;
+
+create or replace function public.user_metric(p_user uuid, p_metric text) returns int
+language sql stable security definer set search_path = public as $$
+  select case p_metric
+    when 'call_minutes' then (select coalesce(sum(c.seconds),0)::int / 60 from calls c where c.caller = p_user or c.callee = p_user)
+    when 'room_minutes' then (select coalesce(sum(t.minutes),0)::int from room_time t where t.user_id = p_user)
+    when 'followers' then (select count(*)::int from follows f where f.followed = p_user)
+    else 0 end;
+$$;
+
+create or replace function public.get_user_levels(p_users uuid[]) returns table(user_id uuid, kind text, level_id uuid, name text, badge text, color text, rank int, perk_frame boolean, perk_highlight boolean)
+language sql stable security definer set search_path = public as $$
+  select u.uid, k.kind, l.id, l.name, l.badge, l.color, l.rank, l.perk_frame, l.perk_highlight
+  from unnest(p_users[1:100]) as u(uid)
+  cross join (values ('supporter'),('host')) as k(kind)
+  cross join lateral (
+    select lv.* from levels lv
+    where lv.kind = k.kind
+      and not coalesce((select o.blocked from user_level_overrides o where o.user_id = u.uid and o.kind = k.kind), false)
+      and (
+        lv.id = (select o.level_id from user_level_overrides o where o.user_id = u.uid and o.kind = k.kind)
+        or (lv.metric is not null and user_metric(u.uid, lv.metric) >= lv.threshold)
+      )
+    order by lv.rank desc limit 1
+  ) l;
+$$;
+
+create or replace function public.admin_upsert_level(p_id uuid, p_kind text, p_name text, p_badge text, p_color text, p_rank int, p_metric text, p_threshold int, p_frame boolean, p_highlight boolean) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare nid uuid;
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_kind not in ('supporter','host') then raise exception 'نوع غلط'; end if;
+  if p_metric is not null and p_metric not in ('call_minutes','room_minutes','followers') then raise exception 'مقياس غلط'; end if;
+  if coalesce(trim(p_name),'') = '' then raise exception 'اكتب اسم المستوى'; end if;
+  if p_id is null then
+    insert into levels (kind, name, badge, color, rank, metric, threshold, perk_frame, perk_highlight)
+    values (p_kind, left(trim(p_name),40), left(coalesce(nullif(p_badge,''),'⭐'),8), left(coalesce(nullif(p_color,''),'#c9a227'),9), greatest(coalesce(p_rank,1),1), p_metric, greatest(coalesce(p_threshold,0),0), coalesce(p_frame,false), coalesce(p_highlight,false))
+    returning id into nid;
+  else
+    update levels set kind = p_kind, name = left(trim(p_name),40), badge = left(coalesce(nullif(p_badge,''),'⭐'),8), color = left(coalesce(nullif(p_color,''),'#c9a227'),9), rank = greatest(coalesce(p_rank,1),1), metric = p_metric, threshold = greatest(coalesce(p_threshold,0),0), perk_frame = coalesce(p_frame,false), perk_highlight = coalesce(p_highlight,false)
+    where id = p_id returning id into nid;
+  end if;
+  return nid;
+end $$;
+
+create or replace function public.admin_delete_level(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  delete from levels where id = p_id;
+end $$;
+
+create or replace function public.admin_set_user_level(p_user uuid, p_kind text, p_level uuid, p_blocked boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_kind not in ('supporter','host') then raise exception 'نوع غلط'; end if;
+  if p_level is null and not coalesce(p_blocked,false) then
+    delete from user_level_overrides where user_id = p_user and kind = p_kind;
+  else
+    insert into user_level_overrides (user_id, kind, level_id, blocked) values (p_user, p_kind, p_level, coalesce(p_blocked,false))
+    on conflict (user_id, kind) do update set level_id = excluded.level_id, blocked = excluded.blocked;
+  end if;
+end $$;
+
+create or replace function public.admin_user_level_info(p_user uuid) returns table(call_minutes int, room_minutes int, followers int, sup_level uuid, sup_blocked boolean, host_level uuid, host_blocked boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select user_metric(p_user,'call_minutes'), user_metric(p_user,'room_minutes'), user_metric(p_user,'followers'),
+    (select o.level_id from user_level_overrides o where o.user_id = p_user and o.kind = 'supporter'),
+    coalesce((select o.blocked from user_level_overrides o where o.user_id = p_user and o.kind = 'supporter'), false),
+    (select o.level_id from user_level_overrides o where o.user_id = p_user and o.kind = 'host'),
+    coalesce((select o.blocked from user_level_overrides o where o.user_id = p_user and o.kind = 'host'), false);
+end $$;
+
+insert into levels (kind, name, badge, color, rank, metric, threshold, perk_frame, perk_highlight)
+select * from (values
+  ('supporter','صاحب','🤝','#d9a441',1,'call_minutes',30,false,false),
+  ('supporter','جدع','🌟','#e08a2e',2,'call_minutes',300,false,true),
+  ('supporter','ابن البلد','👑','#c9a227',3,'call_minutes',1500,true,true),
+  ('supporter','كبير الحتة','💎','#b84a1a',4,null,0,true,true),
+  ('host','مضيف جديد','🎤','#d9a441',1,'followers',5,false,false),
+  ('host','نجم القعدة','⭐','#e08a2e',2,'followers',25,false,true),
+  ('host','معلم القعدة','🏆','#c9a227',3,'followers',100,true,true),
+  ('host','سلطان الطرب','🎻','#b84a1a',4,null,0,true,true)
+) as v(kind,name,badge,color,rank,metric,threshold,perk_frame,perk_highlight)
+where not exists (select 1 from levels);
