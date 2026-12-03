@@ -805,7 +805,7 @@ async function renderConvos() {
     const bopen = document.createElement("button"); bopen.textContent = "فتح"; bopen.className = "secondary";
     bopen.setAttribute("aria-label", "افتح المحادثة مع " + otherName);
     bopen.addEventListener("click", async () => { $("convo-list").hidden = true; $("chat-box").hidden = false; await joinRoom(rm, "محادثة مع " + otherName); });
-    const bdel = document.createElement("button"); bdel.textContent = "🗑"; bdel.className = "secondary";
+    const bdel = document.createElement("button"); bdel.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bdel.className = "secondary"; bdel.setAttribute("aria-label", "امسح");
     bdel.setAttribute("aria-label", "امسح المحادثة مع " + otherName);
     bdel.addEventListener("click", async () => {
       if (!confirm("تمسح المحادثة دي من عندك؟")) return;
@@ -942,14 +942,14 @@ async function renderAdminUsers() {
   for (const u of users) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (u.display_name || "مستخدم") + " #" + (u.user_code || "") + (u.gender === "female" ? " ♀" : u.gender === "male" ? " ♂" : "") + (u.role === "admin" ? " 👑" : "") + (u.suspended ? " ⛔ موقوف" : "");
+    nm.textContent = (u.display_name || "مستخدم") + " #" + (u.user_code || "") + (u.gender === "female" ? " (أنثى)" : u.gender === "male" ? " (ذكر)" : "") + (u.role === "admin" ? " (مدير)" : "") + (u.suspended ? " — موقوف" : "");
     row.appendChild(nm);
     const bdet = document.createElement("button"); bdet.textContent = "تفاصيل"; bdet.className = "secondary";
     bdet.setAttribute("aria-label", "تفاصيل " + (u.display_name || "المستخدم"));
     bdet.addEventListener("click", async () => {
       const { data: d } = await sb.rpc("admin_user_detail", { p_user: u.id });
       const x = (d && d[0]) || {};
-      $("admin-user-detail").textContent = (x.display_name || "") + " — " + (x.gender === "female" ? "أنثى" : x.gender === "male" ? "ذكر" : "-") + " — المنطقة: " + (x.region || "-") + " — الوكالة: " + (x.agency_name || "بدون") + " — المكالمات: " + (x.calls_count ?? 0) + " (" + (x.minutes_total ?? 0) + " د) — بلاغات ضده: " + (x.reports_against ?? 0) + " — انضم: " + new Date(x.created_at).toLocaleDateString("ar-EG") + (x.suspended ? " — ⛔ موقوف" : "");
+      $("admin-user-detail").textContent = (x.display_name || "") + " — " + (x.gender === "female" ? "أنثى" : x.gender === "male" ? "ذكر" : "-") + " — المنطقة: " + (x.region || "-") + " — الوكالة: " + (x.agency_name || "بدون") + " — المكالمات: " + (x.calls_count ?? 0) + " (" + (x.minutes_total ?? 0) + " د) — بلاغات ضده: " + (x.reports_against ?? 0) + " — انضم: " + new Date(x.created_at).toLocaleDateString("ar-EG") + (x.suspended ? " — موقوف" : "");
     });
     row.appendChild(bdet);
     if (u.id !== me.id && u.role !== "admin") {
@@ -1004,7 +1004,7 @@ async function renderAgencies() {
     bs.setAttribute("aria-label", (a.suspended ? "تفعيل وكالة " : "إيقاف وكالة ") + a.name);
     bs.addEventListener("click", async () => { await sb.rpc("admin_suspend_agency", { p_agency: a.id, p_suspend: !a.suspended }); renderAgencies(); renderAdminUsers(); });
     acts.appendChild(bs);
-    const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
+    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح وكالة " + a.name);
     bd.addEventListener("click", async () => {
       if (!confirm("تمسح وكالة " + a.name + "؟ المضيفين هيتشالوا منها بس حساباتهم هتفضل.")) return;
@@ -1217,7 +1217,7 @@ async function toggleComments(card, post) {
         row.appendChild(br);
       }
       if (c.author === me.id || post.author === me.id) {
-        const bd = document.createElement("button"); bd.className = "secondary"; bd.textContent = "🗑";
+        const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.setAttribute("aria-label", "امسح");
         bd.setAttribute("aria-label", "امسح التعليق");
         bd.addEventListener("click", async () => { await sb.from("comments").delete().eq("id", c.id); load(); });
         row.appendChild(bd);
@@ -1265,7 +1265,7 @@ async function renderMyAlbum() {
     const img = document.createElement("img");
     img.src = sb.storage.from("album-photos").getPublicUrl(ph.path).data.publicUrl;
     img.alt = "صورة من ألبومك"; img.loading = "lazy";
-    const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
+    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
     bd.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     bd.setAttribute("aria-label", "امسح الصورة من الألبوم");
     bd.addEventListener("click", async () => {
@@ -1658,7 +1658,7 @@ function renderSeats() {
       const perks = lvlPerks(row.user_id);
       if (perks.hl) seat.classList.add("hl");
       if (perks.frame) { av.classList.add("frame"); av.style.setProperty("--lvlc", perks.frame.color); }
-      const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑" : roomMods.has(row.user_id) ? " ⭐" : "") + lvlBadges(row.user_id); nm.style.fontSize = ".8rem";
+      const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " (صاحب الغرفة)" : roomMods.has(row.user_id) ? " (مشرف)" : "") + lvlBadges(row.user_id); nm.style.fontSize = ".8rem";
       const mic = document.createElement("span"); mic.className = "ic"; mic.setAttribute("aria-hidden", "true"); mic.innerHTML = ICONS[row.muted ? "mute" : "mic"];
       seat.append(av, nm, mic);
       seat.setAttribute("role", "button");
@@ -1686,7 +1686,7 @@ function renderSeats() {
     for (const o of listeners) {
       if (o.id === me.id) continue;
       const bi = document.createElement("button"); bi.className = "secondary"; bi.style.padding = ".2rem .6rem"; bi.style.fontSize = ".8rem";
-      bi.textContent = "📩 عيّن " + (o.name || "مستخدم");
+      bi.textContent = "عيّن " + (o.name || "مستخدم");
       bi.setAttribute("aria-label", "ابعت دعوة مقعد لـ " + (o.name || "مستخدم"));
       bi.addEventListener("click", async () => {
         await roomChan2.send({ type: "broadcast", event: "seat-invite", payload: { to: o.id, name: myName } });
@@ -1739,7 +1739,7 @@ function openSeatMenu(row, prof) {
     return;
   }
   const menu = $("seat-menu"); const ttl = $("seat-menu-title");
-  ttl.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑 صاحب الغرفة" : roomMods.has(row.user_id) ? " ⭐ مشرف" : "");
+  ttl.textContent = nm0 + (row.user_id === currentRoom.owner ? " — صاحب الغرفة" : roomMods.has(row.user_id) ? " — مشرف" : "");
   $("seat-menu-mute").innerHTML = svgIc(row.muted ? "mic" : "mute") + (row.muted ? " فك الكتم" : " كتم");
   $("seat-menu-mod").textContent = roomMods.has(row.user_id) ? "شيل الإشراف" : "عيّنه مشرف";
   const isOwner = row.user_id === currentRoom.owner;
@@ -1856,7 +1856,7 @@ async function openProfile(uid, hint) {
   const av = document.createElement("div"); av.className = "avatar"; av.style.fontSize = "1.6rem";
   av.textContent = avatar || name.slice(0, 1);
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
-  nm.textContent = name + (online ? " 🟢" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
+  nm.textContent = name + (online ? " — متصل" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
   head.append(av, nm); box.appendChild(head);
   const meta = document.createElement("p"); meta.className = "sub";
   meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "") + (pr && pr.user_code ? " — ID: " + pr.user_code : "");
@@ -1975,7 +1975,7 @@ async function renderAdminLevels() {
       $("lvl-frame").checked = l.perk_frame; $("lvl-hl").checked = l.perk_highlight; $("lvl-cancel").hidden = false;
       $("lvl-name").focus();
     });
-    const bd = document.createElement("button"); bd.className = "secondary"; bd.textContent = "🗑";
+    const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح مستوى " + l.name);
     bd.addEventListener("click", async () => {
       if (!confirm("تمسح مستوى " + l.name + "؟")) return;
@@ -2097,7 +2097,7 @@ async function renderAgencyCenter(c) {
   const box = $("agency-center-body"); box.innerHTML = "";
   $("agency-title").textContent = "مركز الوكالة";
   const h = document.createElement("p"); h.className = "sub";
-  h.textContent = c.name + " — " + (c.kind === "charging" ? "وكالة شحن" : "وكالة استضافة") + (c.suspended ? " ⛔ موقوفة" : "") + " — اتعملت " + new Date(c.created_at).toLocaleDateString("ar-EG");
+  h.textContent = c.name + " — " + (c.kind === "charging" ? "وكالة شحن" : "وكالة استضافة") + (c.suspended ? " — موقوفة" : "") + " — اتعملت " + new Date(c.created_at).toLocaleDateString("ar-EG");
   box.appendChild(h);
   if (c.details) { const d = document.createElement("p"); d.textContent = c.details; box.appendChild(d); }
   if (c.agent_name) { const g = document.createElement("p"); g.className = "sub"; g.textContent = "الوكيل: " + c.agent_name; box.appendChild(g); }
@@ -2138,7 +2138,7 @@ async function openHostCenter() {
 async function renderHostCenter(c) {
   const box = $("host-center-body"); box.innerHTML = "";
   const head = document.createElement("p"); head.className = "sub";
-  head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " ⛔ الوكالة موقوفة" : "") + " — انضمّيتي " + new Date(c.joined).toLocaleDateString("ar-EG");
+  head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " — الوكالة موقوفة" : "") + " — انضمّيتي " + new Date(c.joined).toLocaleDateString("ar-EG");
   box.appendChild(head);
   const s = document.createElement("p"); s.className = "sub";
   s.textContent = "دقايق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقايق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
@@ -2250,14 +2250,14 @@ async function renderAdminRooms() {
   for (const r of rooms) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = r.name + (r.has_password ? " (بكلمة سر)" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " ⛔ متوقفة");
+    nm.textContent = r.name + (r.has_password ? " (بكلمة سر)" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " — متوقفة");
     row.appendChild(nm);
     const bt = document.createElement("button"); bt.className = "secondary";
     bt.textContent = r.enabled ? "إيقاف" : "تفعيل";
     bt.setAttribute("aria-label", (r.enabled ? "إيقاف " : "تفعيل ") + r.name);
     bt.addEventListener("click", async () => { await sb.rpc("admin_toggle_room", { p_id: r.id, p_enabled: !r.enabled }); renderAdminRooms(); });
     row.appendChild(bt);
-    const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
+    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح غرفة " + r.name);
     bd.addEventListener("click", async () => {
       if (!confirm("تمسح غرفة " + r.name + "؟")) return;
@@ -2572,7 +2572,7 @@ async function startCall(chan) {
       const { data: b } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
       const el2 = $("call-balance-warn");
       if (el2) {
-        if (b && b.credits !== null && b.credits < 60 && myGender === "male") { el2.textContent = "⚠️ رصيدك قرب يخلص"; el2.hidden = false; }
+        if (b && b.credits !== null && b.credits < 60 && myGender === "male") { el2.textContent = "رصيدك قرب يخلص"; el2.hidden = false; }
         else { el2.hidden = true; }
       }
     }
@@ -2774,7 +2774,7 @@ $("ep-save").addEventListener("click", async () => {
   myName = nm; myAvatar = epAvatar || ""; myRegion = rg;
   $("home-name").textContent = myName; $("acc-name").textContent = myName;
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
-  $("ep-msg").textContent = "اتحفظ ✅";
+  $("ep-msg").textContent = "اتحفظ";
   if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
   showView("account");
 });
