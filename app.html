@@ -385,8 +385,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <div id="agencies-list"></div>
         <h4 class="set-h">ضم مستخدم لوكالة بالـ ID</h4>
         <div class="composer">
-          <input id="assign-uid" inputmode="numeric" placeholder="ID المستخدم" aria-label="ID المستخدم الرقمي" />
-          <select id="assign-agency-sel" aria-label="الوكالة"></select>
+          <input id="assign-uid" style="min-width:7rem" inputmode="numeric" placeholder="ID المستخدم" aria-label="ID المستخدم الرقمي" />
+          <select id="assign-agency-sel" style="min-width:8rem" aria-label="الوكالة"></select>
           <button id="assign-go">ضم</button>
         </div>
         <div id="assign-msg" class="status" role="status"></div>
@@ -899,7 +899,7 @@ async function renderAgencies() {
     const row = document.createElement("div"); row.className = "person"; row.style.flexWrap = "wrap";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1"; nm.style.minWidth = "100%";
     const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
-    nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + " (كود: " + String(a.id).slice(0, 8) + ")" + (a.code ? " — كود: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
+    nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + (a.code ? " — كود الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
     row.appendChild(nm);
     const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "المركز";
     bc.setAttribute("aria-label", "عرض مركز وكالة " + a.name);
