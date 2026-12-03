@@ -700,6 +700,7 @@ let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, pr
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false, callTimer = null;
 let rndMode = null, rndSearching = false, rndTimer = null, rndElapsed = 0, inRandomCall = false;
 let myRole = "user", myBlocks = new Set(), myFollowing = new Set();
+let myCredits = 0;
 let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
 
@@ -869,7 +870,7 @@ async function renderConvos() {
     const bdel = document.createElement("button"); bdel.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bdel.className = "secondary"; bdel.setAttribute("aria-label", "امسح");
     bdel.setAttribute("aria-label", "امسح المحادثة مع " + otherName);
     bdel.addEventListener("click", async () => {
-      if (!confirm("تمسح المحادثة دي من عندك؟")) return;
+      if (!(await uiConfirm("تمسح المحادثة دي من عندك؟", { ok: "امسح" }))) return;
       await sb.rpc("hide_conversation", { p_room: rm });
       renderConvos();
     });
@@ -1068,7 +1069,7 @@ async function renderAgencies() {
     const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح وكالة " + a.name);
     bd.addEventListener("click", async () => {
-      if (!confirm("تمسح وكالة " + a.name + "؟ المضيفين هيتشالوا منها بس حساباتهم هتفضل.")) return;
+      if (!(await uiConfirm("تمسح وكالة " + a.name + "؟ المضيفين هيتشالوا منها بس حساباتهم هتفضل.", { ok: "امسح", danger: true }))) return;
       await sb.rpc("admin_delete_agency", { p_agency: a.id });
       renderAgencies(); renderAdminUsers();
     });
@@ -1140,7 +1141,8 @@ document.querySelector('[data-go="account"]').addEventListener("click", () => { 
 
 async function refreshBalance() {
   const { data } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
-  const c = data ? data.credits : 10000;
+  const c = data ? data.credits : 0;
+  myCredits = c;
   const unit = myGender === "male" ? "كوينز" : "فاصوليا";
   $("balance").textContent = c + " " + unit;
   $("acc-balance").textContent = c + " " + unit;
@@ -1224,17 +1226,17 @@ function postCard(post, pr) {
     const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag") + " إبلاغ";
     br.setAttribute("aria-label", "إبلاغ عن البوست");
     br.addEventListener("click", async () => {
-      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_content", { p_target: post.author, p_type: "post", p_content_id: post.id, p_reason: reason });
-      alert("وصل البلاغ للإدارة. شكرًا.");
+      uiSay("وصل البلاغ للإدارة. شكرًا.");
     });
     actions.appendChild(br);
   } else {
     const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = svgIc("trash") + " امسح";
     bd.setAttribute("aria-label", "امسح البوست");
     bd.addEventListener("click", async () => {
-      if (!confirm("تمسح البوست ده؟")) return;
+      if (!(await uiConfirm("تمسح البوست ده؟", { ok: "امسح", danger: true }))) return;
       await sb.from("posts").delete().eq("id", post.id);
       renderPosts();
     });
@@ -1270,10 +1272,10 @@ async function toggleComments(card, post) {
         const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag");
         br.setAttribute("aria-label", "إبلاغ عن التعليق");
         br.addEventListener("click", async () => {
-          const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+          const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
           if (reason === null) return;
           await sb.rpc("report_content", { p_target: c.author, p_type: "comment", p_content_id: c.id, p_reason: reason });
-          alert("وصل البلاغ للإدارة. شكرًا.");
+          uiSay("وصل البلاغ للإدارة. شكرًا.");
         });
         row.appendChild(br);
       }
@@ -1330,7 +1332,7 @@ async function renderMyAlbum() {
     bd.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     bd.setAttribute("aria-label", "امسح الصورة من الألبوم");
     bd.addEventListener("click", async () => {
-      if (!confirm("تمسح الصورة دي؟")) return;
+      if (!(await uiConfirm("تمسح الصورة دي؟", { ok: "امسح", danger: true }))) return;
       await sb.from("album_photos").delete().eq("id", ph.id);
       try { await sb.storage.from("album-photos").remove([ph.path]); } catch (e) {}
       renderMyAlbum();
@@ -1357,10 +1359,10 @@ async function openAlbum(pid, pname) {
     br.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     br.setAttribute("aria-label", "إبلاغ عن الصورة");
     br.addEventListener("click", async () => {
-      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_content", { p_target: ph.owner, p_type: "photo", p_content_id: ph.id, p_reason: reason });
-      alert("وصل البلاغ للإدارة. شكرًا.");
+      uiSay("وصل البلاغ للإدارة. شكرًا.");
     });
     wrap.append(img, br);
     box.appendChild(wrap);
@@ -1589,7 +1591,7 @@ $("room-new-create").addEventListener("click", async () => {
 async function joinRoomGate(r) {  if (client || partner) { alert("اخرج من المكالمة الأول وبعدين ادخل الغرفة"); return; }
   let pw = null;
   if (r.has_password) {
-    pw = prompt("الغرفة دي بكلمة سر. اكتبها:");
+    pw = await uiAsk("الغرفة دي بكلمة سر. اكتبها:", { title: "كلمة سر الغرفة", ok: "دخول" });
     if (pw === null) return;
   }
   const { error } = await sb.rpc("join_room", { p_room: r.id, p_password: pw });
@@ -1638,7 +1640,7 @@ async function enterRoom(r) {
     })
     .on("broadcast", { event: "seat-invite" }, async ({ payload }) => {
       if (!currentRoom || payload.to !== me.id) return;
-      if (!confirm((payload.name || "المشرف") + " بيدعوك تقعد على مقعد، توافق؟")) return;
+      if (!(await uiConfirm((payload.name || "المشرف") + " بيدعوك تقعد على مقعد، توافق؟", { ok: "موافق" }))) return;
       for (let i = 0; i < currentRoom.seats; i++) if (!roomSeats.has(i)) { takeSeat(i); return; }
       alert("مفيش مقاعد فاضية دلوقتي");
     })
@@ -1788,13 +1790,13 @@ async function toggleMuteSeat() {
   if (roomMic) { try { await roomMic.setMuted(seatMuted); } catch (e) {} }
   await refreshRoomSeats();
 }
-function openSeatMenu(row, prof) {
+async function openSeatMenu(row, prof) {
   const nm0 = prof.display_name || "المستخدم ده";
   if (!amRoomMod()) {
-    if (confirm(nm0 + " — تبلغ عنه؟")) {
-      const reason = prompt("سبب البلاغ (اختياري):", "") || "";
-      sb.rpc("report_user", { p_target: row.user_id, p_reason: reason }).then(() => alert("وصل البلاغ للإدارة. شكرًا."));
-    } else if (confirm("تحظر " + nm0 + "؟ مش هيقدر يكلمك أو يشوفك.")) {
+    if (await uiConfirm(nm0 + " — تبلغ عنه؟", { ok: "إبلاغ" })) {
+      const reason = (await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ عن " + nm0, ok: "ابعت" })) || "";
+      sb.rpc("report_user", { p_target: row.user_id, p_reason: reason }).then(() => uiSay("وصل البلاغ للإدارة. شكرًا."));
+    } else if (await uiConfirm("تحظر " + nm0 + "؟ مش هيقدر يكلمك أو يشوفك.", { ok: "حظر", danger: true })) {
       sb.rpc("block_user", { p_target: row.user_id }).then(async () => { await refreshBlocks(); renderSeats(); });
     }
     return;
@@ -1825,7 +1827,7 @@ $("seat-menu-kick").addEventListener("click", async () => {
 });
 $("seat-menu-ban").addEventListener("click", async () => {
   const menu = $("seat-menu");
-  if (!confirm("تطرد " + menu.dataset.name + " من الغرفة؟ مش هيقدر يدخلها تاني غير لو فكيت الحظر.")) return;
+  if (!(await uiConfirm("تطرد " + menu.dataset.name + " من الغرفة؟ مش هيقدر يدخلها تاني غير لو فكيت الحظر.", { ok: "اطرد", danger: true }))) return;
   const { error } = await sb.rpc("mod_kick_room", { p_room: currentRoom.id, p_user: menu.dataset.target });
   if (error) alert(error.message);
   menu.hidden = true;
@@ -1840,9 +1842,9 @@ $("seat-menu-mod").addEventListener("click", async () => {
 });
 $("seat-menu-report").addEventListener("click", async () => {
   const menu = $("seat-menu");
-  const reason = prompt("سبب البلاغ (اختياري):", "") || "";
+  const reason = (await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت" })) || "";
   await sb.rpc("report_user", { p_target: menu.dataset.target, p_reason: reason });
-  alert("وصل البلاغ للإدارة. شكرًا.");
+  uiSay("وصل البلاغ للإدارة. شكرًا.");
   menu.hidden = true;
 });
 function appendRoomChat(m) {
@@ -1968,17 +1970,17 @@ async function openProfile(uid, hint) {
     const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
     bblk.setAttribute("aria-label", "حظر " + name);
     bblk.addEventListener("click", async () => {
-      if (!confirm("تحظر " + name + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
+      if (!(await uiConfirm("تحظر " + name + "؟ مش هيقدر يكلمك أو يشوفك.", { ok: "حظر", danger: true }))) return;
       await sb.rpc("block_user", { p_target: uid });
       await refreshBlocks(); showView(profileBack);
     });
     const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
     brp.setAttribute("aria-label", "إبلاغ عن " + name);
     brp.addEventListener("click", async () => {
-      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_user", { p_target: uid, p_reason: reason });
-      alert("وصل البلاغ للإدارة. شكرًا.");
+      uiSay("وصل البلاغ للإدارة. شكرًا.");
     });
     actions.append(bfol, bm, bv, bvd, balb, bblk, brp);
   }
@@ -2041,7 +2043,7 @@ async function renderAdminLevels() {
     const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح مستوى " + l.name);
     bd.addEventListener("click", async () => {
-      if (!confirm("تمسح مستوى " + l.name + "؟")) return;
+      if (!(await uiConfirm("تمسح مستوى " + l.name + "؟", { ok: "امسح", danger: true }))) return;
       const { error } = await sb.rpc("admin_delete_level", { p_id: l.id });
       if (error) alert(error.message);
       levelCache.clear(); renderAdminLevels();
@@ -2323,7 +2325,7 @@ async function renderAdminRooms() {
     const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
     bd.setAttribute("aria-label", "امسح غرفة " + r.name);
     bd.addEventListener("click", async () => {
-      if (!confirm("تمسح غرفة " + r.name + "؟")) return;
+      if (!(await uiConfirm("تمسح غرفة " + r.name + "؟", { ok: "امسح", danger: true }))) return;
       await sb.rpc("admin_delete_room", { p_id: r.id });
       renderAdminRooms();
     });
@@ -2412,17 +2414,17 @@ function renderPeople() {
       const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
       bblk.setAttribute("aria-label", "حظر " + (p.name || "مستخدم"));
       bblk.addEventListener("click", async () => {
-        if (!confirm("تحظر " + (p.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
+        if (!(await uiConfirm("تحظر " + (p.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.", { ok: "حظر", danger: true }))) return;
         await sb.rpc("block_user", { p_target: p.id });
         await refreshBlocks(); renderPeople();
       });
       const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
       brp.setAttribute("aria-label", "إبلاغ عن " + (p.name || "مستخدم"));
       brp.addEventListener("click", async () => {
-        const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+        const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
         if (reason === null) return;
         await sb.rpc("report_user", { p_target: p.id, p_reason: reason });
-        alert("وصل البلاغ للإدارة. شكرًا.");
+        uiSay("وصل البلاغ للإدارة. شكرًا.");
       });
       const bfol2 = document.createElement("button"); bfol2.className = "secondary";
       const isF2 = myFollowing.has(p.id);
@@ -2549,6 +2551,11 @@ async function rndStart() {
   if (!$("rnd-adult").checked) { say("rnd-status", "لازم تؤكد إن عمرك ١٨ سنة أو أكتر الأول"); return; }
   localStorage.setItem("rnd-adult-ok", "1");
   sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
+  const rndNeed = rndMode === "video" ? 100 : 50;
+  if (myGender === "male" && myCredits < rndNeed) {
+    say("rnd-status", "رصيدك مش كفاية للمطابقة. محتاج " + rndNeed + " كوينز. الرصيد للتجربة فقط، مش فلوس حقيقية.");
+    return;
+  }
   if (currentRoom) { say("rnd-status", "اخرج من الغرفة الأول وبعدين ابحث"); return; }
   if (client || partner) { say("rnd-status", "فيه مكالمة شغالة بالفعل"); return; }
   rndSearching = true; rndElapsed = 0;
@@ -2765,6 +2772,10 @@ $("body").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg();
 async function sendMsg() {
   const body = $("body").value.trim();
   if (!body) return;
+  if (room.startsWith("dm_") && myGender === "male" && myCredits < 1) {
+    say("chat-status", "رصيدك مش كفاية تبعت رسالة. الرصيد للتجربة فقط، مش فلوس حقيقية.");
+    return;
+  }
   $("body").value = "";
   const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName });
   if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
@@ -2789,6 +2800,37 @@ function watchIncomingMessages() {
     .subscribe();
 }
 let toastTimer = null;
+// ---------- in-app dialogs (بديل prompt/confirm/alert) ----------
+let dlgResolve = null;
+function uiDialog(o) {
+  return new Promise((resolve) => {
+    dlgResolve = resolve;
+    $("dlg-title").textContent = o.title || "تأكيد";
+    $("dlg-text").textContent = o.text || "";
+    const inp = $("dlg-input");
+    inp.hidden = !o.input;
+    inp.value = o.value || "";
+    inp.setAttribute("aria-label", o.title || "اكتب هنا");
+    $("dlg-ok").textContent = o.ok || "موافق";
+    $("dlg-ok").className = o.danger ? "full danger" : "full";
+    $("dlg-cancel").textContent = o.cancel || "إلغاء";
+    $("dlg-modal").hidden = false;
+    setTimeout(() => { (o.input ? inp : $("dlg-ok")).focus(); }, 60);
+  });
+}
+function dlgFinish(ok) {
+  const v = $("dlg-input").value;
+  $("dlg-modal").hidden = true;
+  const r = dlgResolve; dlgResolve = null;
+  if (r) r(ok ? { ok: true, value: v } : null);
+}
+window.uiConfirm = (text, o) => uiDialog(Object.assign({ text }, o || {})).then((r) => !!(r && r.ok));
+window.uiAsk = (text, o) => uiDialog(Object.assign({ text, input: true }, o || {})).then((r) => (r ? r.value : null));
+window.uiSay = (text, o) => uiDialog(Object.assign({ title: "تنبيه", text }, o || {})).then(() => {});
+$("dlg-ok").addEventListener("click", () => dlgFinish(true));
+$("dlg-cancel").addEventListener("click", () => dlgFinish(false));
+$("dlg-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dlgFinish(true); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("dlg-modal").hidden) dlgFinish(false); });
 $("toast-open").addEventListener("click", async () => {
   $("toast-modal").hidden = true;
   showView("messages");
@@ -2799,8 +2841,8 @@ $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("delete-account").addEventListener("click", async () => {
-  if (!confirm("متأكد إنك عايز تمسح حسابك نهائيًا؟ مفيش رجوع.")) return;
-  if (!confirm("تأكيد أخير: هيتمسح حسابك وبياناتك ورصيدك التجريبي بالكامل.")) return;
+  if (!(await uiConfirm("متأكد إنك عايز تمسح حسابك نهائيًا؟ مفيش رجوع.", { ok: "امسح حسابي", danger: true }))) return;
+  if (!(await uiConfirm("تأكيد أخير: هيتمسح حسابك وبياناتك ورصيدك التجريبي بالكامل.", { ok: "أيوه امسح", danger: true }))) return;
   const { error } = await sb.rpc("delete_my_account");
   if (error) { alert("حصلت مشكلة: " + error.message); return; }
   await sb.auth.signOut();
@@ -3000,17 +3042,17 @@ init();
   var dreport = document.getElementById("dm-report"), dblock = document.getElementById("dm-block");
   if (dreport) dreport.addEventListener("click", async function(){
     var p = dmPartner(); if (!p) return;
-    var reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+    var reason = await window.uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
     if (reason === null) return;
     await sb.rpc("report_user", { p_target: p, p_reason: reason });
-    alert("وصل البلاغ للإدارة. شكرًا.");
+    uiSay("وصل البلاغ للإدارة. شكرًا.");
   });
   if (dblock) dblock.addEventListener("click", async function(){
     var p = dmPartner(); if (!p) return;
-    if (!confirm("تحظر الشخص ده؟ مش هيقدر يبعتلك.")) return;
+    if (!(await window.uiConfirm("تحظر الشخص ده؟ مش هيقدر يبعتلك.", { ok: "حظر", danger: true }))) return;
     await sb.rpc("block_user", { p_target: p });
     await refreshBlocks();
-    alert("اتحظر.");
+    window.uiSay("اتحظر.");
     showView("messages");
   });
 
@@ -3026,5 +3068,16 @@ init();
   });
 })();
 </script>
+<div class="modal" id="dlg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+  <div class="card">
+    <h2 id="dlg-title" style="margin:0 0 .5rem">تأكيد</h2>
+    <p id="dlg-text" class="sub" style="margin:0 0 .8rem"></p>
+    <input id="dlg-input" type="text" style="width:100%" hidden />
+    <div style="display:flex;gap:.5rem;margin-top:.8rem">
+      <button id="dlg-ok" class="full">موافق</button>
+      <button id="dlg-cancel" class="full secondary">إلغاء</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
