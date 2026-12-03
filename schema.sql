@@ -2049,3 +2049,160 @@ revoke all on function public.match_find(text) from public, anon;
 revoke all on function public.match_leave() from public, anon;
 grant execute on function public.match_find(text) to authenticated;
 grant execute on function public.match_leave() to authenticated;
+-- ============================================================
+-- v11: rooms — user-created rooms, images, admin control
+-- ============================================================
+alter table public.rooms add column if not exists image text;
+alter table public.rooms add column if not exists owner uuid;
+
+create or replace function public.create_my_room(p_name text, p_image text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_me-- ============================================================
+-- v11: rooms — user-created rooms, images, admin control
+-- ============================================================
+alter table public.rooms add column if not exists image text;
+alter table public.rooms add column if not exists owner uuid;
+
+create or replace function public.create_my_room(p_name text, p_image text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_me uuid := auth.uid(); v_id uuid; v_count int; v_name text;
+begin
+  if v_me is null then raise exception 'not authenticated'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  v_name := trim(coalesce(p_name, ''));
+  if length(v_name) < 2 then raise exception 'اكتب اسم للغرفة (حرفين على الأقل)'; end if;
+  if length(v_name) > 40 then raise exception 'اسم الغرفة طويل، خليه 40 حرف كحد أقصى'; end if;
+  if p_image is not null and p_image <> '' and length(p_image) > 200000 then raise exception 'الصورة كبيرة، اختار صورة أصغر'; end if;
+  if not feature_enabled('rooms_user_create') then
+    if not (is_admin() or exists (select 1 from agencies a where a.agent_id = v_me)) then
+      raise exception 'إنشاء الغرف متاح للوكلاء والمديرين بس دلوقتي';
+    end if;
+  end if;
+  select count(*) into v_count from rooms where owner = v_me;
+  if v_count >= 3 then raise exception 'عندك 3 غرف بالفعل، امسح واحدة الأول'; end if;
+  insert into rooms (name, seats, owner, image) values (v_name, 8, v_me, nullif(p_image, '')) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.update_my_room(p_room uuid, p_name text default null, p_image text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype; v_name text;
+begin
+  select * into r from rooms where id = p_room;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if r.owner is distinct from auth.uid() and not is_admin() then raise exception 'not your room'; end if;
+  v_name := trim(coalesce(p_name, r.name));
+  if length(v_name) < 2 or length(v_name) > 40 then raise exception 'اسم الغرفة لازم يكون من 2 لـ 40 حرف'; end if;
+  if p_image is not null and p_image <> '' and length(p_image) > 200000 then raise exception 'الصورة كبيرة، اختار صورة أصغر'; end if;
+  update rooms set name = v_name, image = coalesce(nullif(p_image, ''), image) where id = p_room;
+end $$;
+
+revoke all on function public.create_my_room(text, text) from public, anon;
+revoke all on function public.update_my_room(uuid, text, text) from public, anon;
+grant execute on function public.create_my_room(text, text) to authenticated;
+grant execute on function public.update_my_room(uuid, text, text) to authenticated;
+
+-- حذف الغرف الافتراضية (نسخة احتياطية محفوظة)
+delete from public.room_seats where room_id in (select id from public.rooms where owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and created_at < '2026-12-03T02:00:00Z');
+delete from public.room_members where room_id in (select id from public.rooms where owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and created_at < '2026-12-03T02:00:00Z');
+delete from public.room_bans where room_id in (select id from public.rooms where owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and created_at < '2026-12-03T02:00:00Z');
+delete from public.room_mods where room_id in (select id from public.rooms where owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and created_at < '2026-12-03T02:00:00Z');
+delete from public.rooms where owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and created_at < '2026-12-03T02:00:00Z';
+
+insert into public.app_settings (key, value) values ('rooms_user_create', 'true')
+  on conflict (key) do nothing;
+
+-- ============================================================
+-- v12: rooms visible to all + ordered by support + members + join/leave basics
+-- ============================================================
+alter table public.rooms add column if not exists support bigint not null default 0;
+alter table public.profiles add column if not exists supporter_points int not null default 0;
+
+-- جدول الهدايا (كان في السكيما بس ماكانش متطبق على الداتابيز)
+create table if not exists public.gifts (
+  id bigint generated always as identity primary key,
+  sender uuid references auth.users not null,
+  receiver uuid references auth.users not null,
+  gift_name text not null,
+  cost int not null,
+  room_id uuid references public.rooms(id) on delete set null,
+  created_at timestamptz default now()
+);
+alter table public.gifts add column if not exists room_id uuid references public.rooms(id) on delete set null;
+alter table public.gifts enable row level security;
+grant select, insert on public.gifts to authenticated;
+drop policy if exists "users see own gifts" on public.gifts;
+create policy "users see own gifts" on public.gifts for select to authenticated
+  using (auth.uid() = sender or auth.uid() = receiver);
+grant select (image, support) on public.rooms to authenticated;
+create index if not exists rooms_support_idx on public.rooms (support desc, created_at desc);
+
+-- قائمة الغرف لكل المستخدمين، مرتبة بالدعم (الأكتر دعم فوق)
+create or replace function public.rooms_list()
+returns table(id uuid, name text, seats int, info text, entry_price int, has_password boolean,
+              owner uuid, image text, support bigint, members int, is_member boolean, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.name, r.seats, coalesce(r.info, '')::text, r.entry_price, r.has_password,
+         r.owner, r.image, r.support,
+         (select count(*)::int from public.room_members m where m.room_id = r.id),
+         exists (select 1 from public.room_members m2 where m2.room_id = r.id and m2.user_id = auth.uid()),
+         r.created_at
+  from public.rooms r
+  where r.enabled and public.feature_enabled('rooms_enabled')
+  order by r.support desc, r.created_at desc;
+$$;
+
+-- أعضاء الغرفة (لأي عضو فيها أو صاحبها أو مشرفها)
+create or replace function public.room_members_list(p_room uuid)
+returns table(user_id uuid, name text, avatar text, seat int, is_owner boolean, is_mod boolean, joined_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.user_id, coalesce(p.display_name, 'مستخدم')::text, coalesce(p.avatar, '')::text,
+         (select s.seat from public.room_seats s where s.room_id = m.room_id and s.user_id = m.user_id),
+         (r.owner = m.user_id),
+         exists (select 1 from public.room_mods mo where mo.room_id = m.room_id and mo.user_id = m.user_id),
+         m.joined_at
+  from public.room_members m
+  join public.rooms r on r.id = m.room_id
+  left join public.profiles p on p.id = m.user_id
+  where m.room_id = p_room
+    and (exists (select 1 from public.room_members mm where mm.room_id = p_room and mm.user_id = auth.uid())
+         or public.is_room_mod(p_room))
+  order by (r.owner = m.user_id) desc, m.joined_at asc
+  limit 200;
+$$;
+
+-- دعم الغرفة بالرصيد التجريبي (بيزيد ترتيب الغرفة)
+create or replace function public.support_room(p_room uuid, p_amount int)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare v_me uuid := auth.uid(); v_bal int; v_owner uuid; v_total bigint;
+begin
+  if v_me is null then raise exception 'not authenticated'; end if;
+  if public.is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'مبلغ الدعم غلط'; end if;
+  if p_amount > 1000 then raise exception 'أقصى دعم في المرة 1000'; end if;
+  select r.owner, r.support into v_owner, v_total from public.rooms r where r.id = p_room and r.enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if not exists (select 1 from public.room_members m where m.room_id = p_room and m.user_id = v_me) then
+    raise exception 'ادخل الغرفة الأول وبعدين ادعمها';
+  end if;
+  insert into public.balances (user_id, credits) values (v_me, 10000) on conflict (user_id) do nothing;
+  select b.credits into v_bal from public.balances b where b.user_id = v_me for update;
+  if v_bal < p_amount then raise exception 'رصيدك التجريبي مش كفاية'; end if;
+  update public.balances set credits = credits - p_amount where user_id = v_me;
+  if v_owner is not null and v_owner <> v_me then
+    insert into public.balances (user_id, credits) values (v_owner, 10000) on conflict (user_id) do nothing;
+    update public.balances set credits = credits + p_amount where user_id = v_owner;
+  end if;
+  update public.profiles set supporter_points = supporter_points + p_amount where id = v_me;
+  insert into public.gifts (sender, receiver, gift_name, cost, room_id)
+    values (v_me, coalesce(v_owner, v_me), 'دعم الغرفة', p_amount, p_room);
+  update public.rooms set support = support + p_amount where id = p_room returning support into v_total;
+  return v_total;
+end $$;
+
+revoke all on function public.rooms_list() from public, anon;
+revoke all on function public.room_members_list(uuid) from public, anon;
+revoke all on function public.support_room(uuid, int) from public, anon;
+grant execute on function public.rooms_list() to authenticated;
+grant execute on function public.room_members_list(uuid) to authenticated;
+grant execute on function public.support_room(uuid, int) to authenticated;
