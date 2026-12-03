@@ -205,7 +205,6 @@ a{ color:var(--accent); }
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
         <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة عشوائية فيديو</button>
         <button id="rnd-voice" class="full secondary" aria-label="ابدأ مطابقة عشوائية صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg></span> مطابقة عشوائية صوت</button>
-        <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
       </div>
 
       <div class="card">
@@ -581,15 +580,6 @@ a{ color:var(--accent); }
         <h3 class="set-h">المظهر</h3>
         <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
 
-        <h3 class="set-h">الإشعارات</h3>
-        <div class="filter-row">
-          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">الصوت</button>
-          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">الاهتزاز</button>
-        </div>
-        <div class="filter-row">
-          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">عدم الإزعاج</button>
-        </div>
-
         <h3 class="set-h">فلاتر الفيديو</h3>
         <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
           <button class="filter-btn" data-filter="none" role="radio" aria-checked="true">بدون</button>
@@ -598,16 +588,28 @@ a{ color:var(--accent); }
           <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
         </div>
 
+        <h3 class="set-h">إعدادات المكالمات</h3>
+        <div class="filter-row">
+          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">الصوت</button>
+          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">الاهتزاز</button>
+        </div>
+        <div class="filter-row">
+          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">عدم الإزعاج</button>
+        </div>
+
         <h3 class="set-h">الصلاحيات</h3>
         <p id="perm-status" class="sub" role="status"></p>
         <button id="perm-check" class="full secondary">المايك والكاميرا</button>
 
-        <h3 class="set-h">قانوني</h3>
-        <p class="sub"><a href="terms.html">شروط الخدمة</a> — <a href="privacy.html">سياسة الخصوصية</a></p>
-
         <h3 class="set-h">الحساب</h3>
         <button id="logout2" class="danger full">تسجيل خروج</button>
         <button id="delete-account" class="danger full" aria-label="حذف حسابي نهائيا">حذف حسابي نهائيًا</button>
+
+        <h3 class="set-h">المشاركة</h3>
+        <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
+
+        <h3 class="set-h">قانوني</h3>
+        <p class="sub"><a href="privacy.html">سياسة الخصوصية</a> — <a href="terms.html">شروط الخدمة</a></p>
       </div>
     </section>
   </main>
