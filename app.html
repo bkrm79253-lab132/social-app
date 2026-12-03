@@ -162,7 +162,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       <div class="card">
         <h1>أهلاً <span id="home-name"></span></h1>
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
-        <p class="sub">مكالمات ورسايل مع ناس جديدة — الرصيد اللي هنا للتجربة بس، مش فلوس حقيقية.</p>
+        <p class="sub">مكالمات ورسايل مع ناس جديدة. الرصيد للتجربة فقط، مش فلوس حقيقية.</p>
         <button class="full" data-go="people"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M17.5 14.5a6 6 0 0 1 3.5 5.5"/></svg></span> شوف الأشخاص النشطين</button>
         <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
         <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة عشوائية فيديو</button>
@@ -201,7 +201,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-rooms" hidden>
       <div class="card">
         <h2>الغرف الصوتية</h2>
-        <p class="sub">اقعد في قعدة واسمع أو اتكلم. القعدة والمقاعد شغالة، والصوت نفسه جاي قريب.</p>
+        <p class="sub">قعدات صوتية.</p>
         <div id="rooms-list" aria-live="polite"></div>
       </div>
     </section>
@@ -271,7 +271,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-calls" hidden>
       <div class="card" id="call-idle">
         <h2>المكالمات</h2>
-        <p class="sub">مكالمة صوت جماعية بالقناة المشتركة. للمطابقة العشوائية استخدم زرار المطابقة من الصفحة الرئيسية.</p>
+        <p class="sub">مكالمة صوت جماعية.</p>
         <input id="channel" value="test-room" aria-label="اسم القناة" />
         <button id="join-voice" class="full">بدء مكالمة صوت</button>
       </div>
@@ -297,8 +297,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-match" hidden>
       <div class="card" id="match-setup">
         <h2 id="match-title">مطابقة عشوائية</h2>
-        <p class="sub">هنوصلك عشوائيًا بحد من النوع التاني متاح دلوقتي. تقدر تعمل "التالي" أو "إنهاء" في أي وقت.</p>
-        <p class="sub">القواعد: احترام متبادل، وممنوع تسجيل أو تصوير المكالمات. لو حد أساء ليك، دوس "إبلاغ وحظر" فورًا. الرصيد تجريبي فقط، مش فلوس حقيقية.</p>
+        <p class="sub">هنوصلك بحد من النوع التاني. تقدر تعمل "التالي" أو "إنهاء" في أي وقت.</p>
+        <p class="sub">احترام متبادل. ممنوع التسجيل أو التصوير. أي إساءة = إبلاغ وحظر فوري. الرصيد للتجربة فقط.</p>
         <label style="display:flex; gap:.5rem; align-items:center; margin:.6rem 0">
           <input id="rnd-adult" type="checkbox" aria-label="أؤكد إن عمري ١٨ سنة أو أكتر" />
           <span>أؤكد إن عمري ١٨ سنة أو أكتر</span>
@@ -317,7 +317,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-people" hidden>
       <div class="card">
         <h2>الأشخاص النشطين</h2>
-        <p class="sub">كل حد أونلاين دلوقتي. اختار مراسلة أو مكالمة.</p>
+        <p class="sub">كل اللي أونلاين دلوقتي.</p>
         <div class="composer">
           <input id="user-search" placeholder="دوّر على حد بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
           <button id="user-search-btn" aria-label="ابحث">دوّر</button>
@@ -335,18 +335,15 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></span>
         </button>
-        <p class="sub">ID بتاعك: <b id="acc-id"></b> (رقم قصير تقدر تديه للإدارة)</p>
+        <p class="sub">ID: <b id="acc-id"></b></p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
         <h3 class="set-h">ألبوم صوري</h3>
-        <p class="sub">الألبوم بيظهر للمتابعين بس.</p>
-        <p class="sub">هنفتح معرض الصور بتاع جهازك وإنت بتختار صورة واحدة بإيدك.</p>
         <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
         <div id="album-msg" class="status" role="status"></div>
         <div id="my-album" class="album-grid"></div>
         <div id="join-agency-box" hidden>
           <h3 class="set-h">الانضمام لوكالة</h3>
-          <p class="sub">معاكي كود وكالة من الوكيل؟ اكتبيه هنا.</p>
           <div class="composer">
             <input id="join-agency-code" inputmode="numeric" placeholder="كود الوكالة" aria-label="كود الوكالة من الوكيل" />
             <button id="join-agency-go">انضمي</button>
@@ -447,7 +444,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <button id="room-create" class="full secondary">إنشاء غرفة</button>
         <div id="admin-rooms-list"></div>
         <h3 class="set-h">المستويات (داعمين ومضيفين)</h3>
-        <p class="sub">المستويات بتتعطى بالإدارة أو بتتكسب من النشاط (دقايق مكالمات، دقايق غرف، متابعين). مفيش شراء ولا تحويل لفلوس.</p>
+        <p class="sub">المستويات بتتعطى بالإدارة أو بتتكسب من النشاط. مفيش شراء.</p>
         <div id="levels-list"></div>
         <div class="card" style="margin:.5rem 0">
           <b id="lvl-form-title">مستوى جديد</b>
@@ -501,7 +498,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <input id="ep-height" inputmode="numeric" aria-label="الطول، اختياري" />
         <p class="sub">الوزن بالكيلو (اختياري)</p>
         <input id="ep-weight" inputmode="numeric" aria-label="الوزن، اختياري" />
-        <p class="sub">المنطقة / المحافظة (اختياري، بتظهر للناس بس لو كتبتها)</p>
+        <p class="sub">المنطقة (اختياري)</p>
         <input id="ep-region" aria-label="المنطقة، اختياري" placeholder="مثال: القاهرة" />
         <p id="ep-msg" class="sub" role="status"></p>
         <button id="ep-save" class="full">حفظ</button>
@@ -523,19 +520,19 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-settings" hidden>
       <div class="card">
         <h2>الإعدادات</h2>
-        <h3 class="set-h">القانوني</h3>
-        <p class="sub"><a href="terms.html">شروط الخدمة</a> — <a href="privacy.html">سياسة الخصوصية</a></p>
-        <h3 class="set-h">الصلاحيات</h3>
-        <p class="sub">بنطلب الصلاحية وقت ما تحتاجها بس، بعد ما نشرحلك ليه.</p>
-        <p id="perm-status" class="sub" role="status"></p>
-        <button id="perm-check" class="full secondary">اطلب المايك والكاميرا دلوقتي</button>
-        <p class="sub">الصور والألبومات: بنفتح معرض الصور بتاع جهازك وإنت بتختار الصورة بنفسك، ومفيش صلاحية دايمة. الموقع والإشعارات والمستندات: التطبيق مش بيطلبهم.</p>
-
         <h3 class="set-h">المظهر</h3>
-        <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">تبديل الوضع الفاتح / الداكن</button>
+        <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
 
-        <h3 class="set-h">فلاتر تجميل الفيديو</h3>
-        <p class="sub">تأثيرات بسيطة بتتطبق على صورتك في مكالمات الفيديو. الاختيار بيتحفظ على جهازك.</p>
+        <h3 class="set-h">الإشعارات</h3>
+        <div class="filter-row">
+          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">الصوت</button>
+          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">الاهتزاز</button>
+        </div>
+        <div class="filter-row">
+          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">عدم الإزعاج</button>
+        </div>
+
+        <h3 class="set-h">فلاتر الفيديو</h3>
         <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
           <button class="filter-btn" data-filter="none" role="radio" aria-checked="true">بدون</button>
           <button class="filter-btn" data-filter="soft" role="radio" aria-checked="false">ناعم</button>
@@ -543,22 +540,12 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
         </div>
 
-        <h3 class="set-h">الإشعارات</h3>
-        <div class="filter-row">
-          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">🔔 الصوت: شغال</button>
-          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">📳 الاهتزاز: شغال</button>
-        </div>
-        <div class="filter-row">
-          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">🌙 عدم الإزعاج: مش شغال</button>
-        </div>
-        <p class="sub">وضع "عدم الإزعاج" بيمنع المكالمات الجاية تماماً، واللي بيكلمك بيشوف رسالة إنك مش متاح.</p>
+        <h3 class="set-h">الصلاحيات</h3>
+        <p id="perm-status" class="sub" role="status"></p>
+        <button id="perm-check" class="full secondary">المايك والكاميرا</button>
 
-        <h3 class="set-h">الأمان والخصوصية</h3>
-        <p class="sub">• الدخول إما برابط سحري على إيميلك أو بإيميل وباسورد. مفيش حد يقدر يدخل حسابك من غير إيميلك.</p>
-        <p class="sub">• بنخزن اسمك المعروض ونوعك وحالة الاتصال ورصيدك التجريبي بس. الرصيد للتجربة فقط، مش فلوس حقيقية ومفيش أي مدفوعات في التطبيق.</p>
-        <p class="sub">• الرسايل محفوظة عشان التطبيق يشتغل، وفي فلتر بيمنع أرقام التليفونات وأسماء التطبيقات التانية والكلام البذيء.</p>
-        <p class="sub">• مكالمات الصوت والفيديو مش بنسجلها. بنخزن بس مدتها عشان حساب الرصيد.</p>
-        <p class="sub">• تقدر تحظر أو تبلغ عن أي حد من قائمة النشطين. المحظور مش يقدر يكلمك أو يشوفك، والبلاغ بيوصل للإدارة.</p>
+        <h3 class="set-h">قانوني</h3>
+        <p class="sub"><a href="terms.html">شروط الخدمة</a> — <a href="privacy.html">سياسة الخصوصية</a></p>
 
         <h3 class="set-h">الحساب</h3>
         <button id="logout2" class="danger full">تسجيل خروج</button>
@@ -600,7 +587,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   <section id="view-setup" hidden>
     <div class="card">
       <h1>أكمل حسابك</h1>
-      <p class="sub">أول مرة تدخل. محتاجين اسمك ونوعك عشان الناس تلاقيك.</p>
+      <p class="sub">أول مرة تدخل. اسمك ونوعك بس.</p>
       <input id="s-name" type="text" placeholder="الاسم" aria-label="الاسم" />
       <select id="s-gender" aria-label="النوع">
         <option value="">اختار النوع</option>
@@ -1921,8 +1908,8 @@ $("lvl-assign-save").addEventListener("click", async () => {
 
 // ---------- permissions (asked when needed, with a short explanation) ----------
 const PERM_INFO = {
-  mic: { name: "microphone", label: "المايك", why: "عشان صوتك يوصل للي معاك في المكالمة أو الغرفة. مش بنسجّل صوتك، وبنستخدم المايك وإنت في مكالمة أو قاعد على مقعد بس." },
-  cam: { name: "camera", label: "الكاميرا", why: "عشان الطرف التاني يشوفك في مكالمة الفيديو. مش بنسجّل ولا بنحفظ الفيديو، وبنستخدمها وإنت في مكالمة فيديو بس." },
+  mic: { name: "microphone", label: "المايك", why: "عشان صوتك يوصل للطرف التاني. مش بنسجل صوتك." },
+  cam: { name: "camera", label: "الكاميرا", why: "عشان الطرف التاني يشوفك في مكالمة الفيديو. مش بنسجل الفيديو." },
 };
 async function permState(kind) {
   try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: PERM_INFO[kind].name })).state; } catch (e) {}
@@ -1944,11 +1931,11 @@ async function ensureMedia(kinds) {
   if (states.every((x) => x === "granted")) return true;
   const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
   if (states.some((x) => x === "denied")) {
-    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح أو التطبيق، اختار صلاحيات الموقع، وفعّل " + labels + " للتطبيق، وبعدين جرّب تاني.", "تمام", "");
+    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، وبعدين جرب تاني.", "تمام", "");
     return false;
   }
   const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
-  const go = await permDialog("محتاجين " + labels, why + " هتظهرلك رسالة من النظام بعد كده، دوس سماح.", "كمّل", "مش دلوقتي");
+  const go = await permDialog("محتاجين " + labels, why + " هتظهرلك رسالة من النظام، دوس سماح.", "كمّل", "مش دلوقتي");
   if (!go) return false;
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
