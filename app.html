@@ -2826,6 +2826,7 @@ function uiDialog(o) {
     $("dlg-ok").textContent = o.ok || "موافق";
     $("dlg-ok").className = o.danger ? "full danger" : "full";
     $("dlg-cancel").textContent = o.cancel || "إلغاء";
+    $("dlg-cancel").hidden = !!o.notice;
     $("dlg-modal").hidden = false;
     setTimeout(() => { (o.input ? inp : $("dlg-ok")).focus(); }, 60);
   });
@@ -2838,7 +2839,7 @@ function dlgFinish(ok) {
 }
 window.uiConfirm = (text, o) => uiDialog(Object.assign({ text }, o || {})).then((r) => !!(r && r.ok));
 window.uiAsk = (text, o) => uiDialog(Object.assign({ text, input: true }, o || {})).then((r) => (r ? r.value : null));
-window.uiSay = (text, o) => uiDialog(Object.assign({ title: "تنبيه", text }, o || {})).then(() => {});
+window.uiSay = (text, o) => uiDialog(Object.assign({ title: "تنبيه", text, ok: "تمام", notice: true }, o || {})).then(() => {});
 $("dlg-ok").addEventListener("click", () => dlgFinish(true));
 $("dlg-cancel").addEventListener("click", () => dlgFinish(false));
 $("dlg-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dlgFinish(true); } });
