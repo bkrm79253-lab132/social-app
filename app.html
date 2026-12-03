@@ -588,8 +588,11 @@ async function renderFollows() {
       await refreshFollowing(); renderFollows();
     });
     const row = document.createElement("div"); row.className = "person";
-    const nm = document.createElement("b"); nm.textContent = pr.display_name || "مستخدم";
-    row.append(nm, bfol);
+    const nm = document.createElement("b"); nm.textContent = pr.display_name || "مستخدم"; nm.style.flex = "1";
+    const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+    balb.setAttribute("aria-label", "ألبوم صور " + (pr.display_name || "مستخدم"));
+    balb.addEventListener("click", () => openAlbum(pr.id, pr.display_name));
+    row.append(nm, bfol, balb);
     box.appendChild(row);
   }
 }
