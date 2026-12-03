@@ -163,6 +163,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <p class="sub">مكالمات ورسايل مع ناس جديدة — الرصيد اللي هنا للتجربة بس، مش فلوس حقيقية.</p>
         <button class="full" data-go="people">شوف الأشخاص النشطين</button>
         <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب">📤 شارك التطبيق على واتساب</button>
+        <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو">🎲 مطابقة عشوائية فيديو</button>
+        <button id="rnd-voice" class="full secondary" aria-label="ابدأ مطابقة عشوائية صوت">🎧 مطابقة عشوائية صوت</button>
 
         <button class="full secondary" data-go="messages">الرسايل</button>
         <button class="full secondary" data-go="calls">المكالمات</button>
@@ -267,10 +269,9 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-calls" hidden>
       <div class="card" id="call-idle">
         <h2>المكالمات</h2>
-        <p class="sub">مكالمة صوت بالقناة، أو فيديو عشوائي مع حد متاح.</p>
+        <p class="sub">مكالمة صوت جماعية بالقناة المشتركة. للمطابقة العشوائية استخدم زرار المطابقة من الصفحة الرئيسية.</p>
         <input id="channel" value="test-room" aria-label="اسم القناة" />
         <button id="join-voice" class="full">بدء مكالمة صوت</button>
-        <button id="random-video" class="full secondary">مكالمة فيديو عشوائية</button>
       </div>
       <div class="card" id="call-active" hidden>
         <h2 id="call-title">مكالمة</h2>
@@ -282,10 +283,32 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <div class="video-box"><div id="local"></div><span class="tag">إنت</span></div>
         </div>
         <div class="row-actions">
+          <button id="rnd-next" class="secondary" hidden>التالي</button>
           <button id="mute" class="secondary">كتم</button>
+          <button id="block-btn" class="secondary">حظر</button>
           <button id="report" class="secondary">إبلاغ وحظر</button>
           <button id="end" class="danger">إنهاء</button>
         </div>
+      </div>
+    </section>
+
+    <section id="view-match" hidden>
+      <div class="card" id="match-setup">
+        <h2 id="match-title">مطابقة عشوائية</h2>
+        <p class="sub">هنوصلك عشوائيًا بحد متاح دلوقتي. تقدر تعمل "التالي" أو "إنهاء" في أي وقت.</p>
+        <p class="sub">القواعد: احترام متبادل، وممنوع تسجيل أو تصوير المكالمات. لو حد أساء ليك، دوس "إبلاغ وحظر" فورًا. الرصيد تجريبي فقط، مش فلوس حقيقية.</p>
+        <label style="display:flex; gap:.5rem; align-items:center; margin:.6rem 0">
+          <input id="rnd-adult" type="checkbox" aria-label="أؤكد إن عمري ١٨ سنة أو أكتر" />
+          <span>أؤكد إن عمري ١٨ سنة أو أكتر</span>
+        </label>
+        <button id="rnd-start" class="full">ابدأ البحث</button>
+        <button class="full secondary" data-go="home">رجوع للرئيسية</button>
+        <div id="rnd-status" class="status" role="status"></div>
+      </div>
+      <div class="card" id="match-searching" hidden>
+        <h2 id="rnd-mode-title">بندور على حد...</h2>
+        <p id="rnd-wait" class="status" role="status">بندور على حد متاح...</p>
+        <button id="rnd-cancel" class="full secondary">إلغاء البحث</button>
       </div>
     </section>
 
@@ -611,6 +634,7 @@ const CHANNEL = "test-room";
 let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false, callTimer = null;
+let rndMode = null, rndSearching = false, rndTimer = null, rndElapsed = 0, inRandomCall = false;
 let myRole = "user", myBlocks = new Set(), myFollowing = new Set();
 let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
@@ -619,7 +643,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room","profile","notifications","agency","host"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room","profile","notifications","agency","host","match"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -2110,6 +2134,7 @@ function joinPresence() {
       if (payload.to === me.id && currentRoom) { presence.send({ type: "broadcast", event: "decline", payload: { to: payload.from.id } }); return; }
       if (payload.to === me.id && !client) {
         if (myDnd) return;
+        if (rndSearching || inRandomCall) { presence.send({ type: "broadcast", event: "decline", payload: { to: payload.from.id } }); return; }
         if (payload.from && myBlocks.has(payload.from.id)) return;
         partner = payload.from; callMode = payload.mode; callId = payload.call_id || null; iAmCaller = false;
         say("invite-text", payload.from.name + (payload.mode === "video" ? " عايز مكالمة فيديو" : " عايز مكالمة صوت"));
@@ -2134,7 +2159,7 @@ function joinPresence() {
       if (payload.to === me.id && !client) { callId = payload.call_id; callMode = payload.mode; startCall(); }
     })
     .on("broadcast", { event: "hangup" }, async ({ payload }) => {
-      if (payload.to === me.id && client) { await endCall(false); say("call-status", "الطرف التاني قفل"); }
+      if (payload.to === me.id && client) { const wasRnd = inRandomCall; await endCall(false); if (wasRnd) say("rnd-status", "الطرف التاني قفل المكالمة"); else say("call-status", "الطرف التاني قفل"); }
     })
     .subscribe(async (s) => {
       if (s === "SUBSCRIBED") await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: false });
@@ -2225,12 +2250,86 @@ $("decline").addEventListener("click", () => {
   partner = null;
 });
 
-$("random-video").addEventListener("click", () => {
-  const state = presence.presenceState();
-  const users = [];
-  for (const key of Object.keys(state)) for (const p of state[key]) if (p.id !== me.id && !p.busy) users.push(p);
-  if (!users.length) return say("chat-status", ""), say("call-status", ""), alert("مفيش حد متاح دلوقتي");
-  invite(users[Math.floor(Math.random() * users.length)], "video");
+// ---------- random match ----------
+function openMatch(mode) {
+  rndMode = mode;
+  showView("match");
+  $("match-setup").hidden = false; $("match-searching").hidden = true;
+  say("rnd-status", "");
+  $("match-title").textContent = mode === "video" ? "مطابقة عشوائية فيديو" : "مطابقة عشوائية صوت";
+  $("rnd-adult").checked = localStorage.getItem("rnd-adult-ok") === "1";
+}
+$("rnd-video").addEventListener("click", () => openMatch("video"));
+$("rnd-voice").addEventListener("click", () => openMatch("voice"));
+
+function rndBackToSetup(msg) {
+  inRandomCall = false; rndSearching = false;
+  if (rndTimer) { clearInterval(rndTimer); rndTimer = null; }
+  sb.rpc("match_leave").then(() => {}).catch(() => {});
+  $("rnd-next").hidden = true;
+  showView("match");
+  $("match-setup").hidden = false; $("match-searching").hidden = true;
+  if (msg) say("rnd-status", msg);
+}
+
+async function rndPoll() {
+  if (!rndSearching) return;
+  const { data, error } = await sb.rpc("match_find", { p_mode: rndMode });
+  if (error) {
+    clearInterval(rndTimer); rndTimer = null; rndSearching = false;
+    $("match-setup").hidden = false; $("match-searching").hidden = true;
+    say("rnd-status", "معذرة: " + error.message);
+    return;
+  }
+  if (data && data.status === "matched") {
+    clearInterval(rndTimer); rndTimer = null; rndSearching = false;
+    partner = data.partner; callMode = rndMode; callId = data.call_id; iAmCaller = !!data.i_am_caller; inRandomCall = true;
+    showView("calls");
+    $("call-idle").hidden = true; $("call-active").hidden = false;
+    say("call-status", "لقينا " + (partner.name || "حد") + "! المكالمة بتبدأ...");
+    await startCall();
+  }
+}
+
+async function rndTick() {
+  rndElapsed += 3;
+  if (rndElapsed >= 60) {
+    clearInterval(rndTimer); rndTimer = null; rndSearching = false;
+    try { await sb.rpc("match_leave"); } catch (e) {}
+    $("match-setup").hidden = false; $("match-searching").hidden = true;
+    say("rnd-status", "مفيش حد متاح دلوقتي. جرب تاني بعد شوية.");
+    return;
+  }
+  if (rndElapsed % 15 === 0) say("rnd-wait", "لسه بنوار على حد متاح... مر " + rndElapsed + " ثانية");
+  await rndPoll();
+}
+
+async function rndStart() {
+  if (!$("rnd-adult").checked) { say("rnd-status", "لازم تؤكد إن عمرك ١٨ سنة أو أكتر الأول"); return; }
+  localStorage.setItem("rnd-adult-ok", "1");
+  sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
+  if (currentRoom) { say("rnd-status", "اخرج من الغرفة الأول وبعدين ابحث"); return; }
+  if (client || partner) { say("rnd-status", "فيه مكالمة شغالة بالفعل"); return; }
+  rndSearching = true; rndElapsed = 0;
+  $("match-setup").hidden = true; $("match-searching").hidden = false;
+  $("rnd-mode-title").textContent = rndMode === "video" ? "مطابقة فيديو عشوائية" : "مطابقة صوت عشوائية";
+  say("rnd-wait", "بندور على حد متاح...");
+  await rndPoll();
+  if (rndSearching) rndTimer = setInterval(rndTick, 3000);
+}
+$("rnd-start").addEventListener("click", rndStart);
+$("rnd-cancel").addEventListener("click", async () => {
+  rndSearching = false;
+  if (rndTimer) { clearInterval(rndTimer); rndTimer = null; }
+  try { await sb.rpc("match_leave"); } catch (e) {}
+  $("match-setup").hidden = false; $("match-searching").hidden = true;
+  say("rnd-status", "البحث اتلغى.");
+});
+$("rnd-next").addEventListener("click", async () => {
+  if (!inRandomCall) return;
+  await endCall(true);
+  say("rnd-status", "بندور على حد تاني...");
+  await rndStart();
 });
 
 // ---------- calls ----------
@@ -2255,8 +2354,9 @@ async function getJoinArgs(chan) {
 
 async function startCall(chan) {
   showView("calls");
-  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "المكالمة اتقفلت لأن الصلاحية مش متاحة"); await endCall(true); return; }
+  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "المكالمة اتقفلت لأن الصلاحية مش متاحة"); if (inRandomCall) say("rnd-status", "المكالمة محتاجة إذن المايك" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
   $("call-idle").hidden = true; $("call-active").hidden = false;
+  $("rnd-next").hidden = !inRandomCall;
   $("videos").hidden = callMode !== "video";
   say("call-title", callMode === "video" ? "مكالمة فيديو" : "مكالمة صوت");
   say("call-status", "بيتصل...");
@@ -2344,6 +2444,7 @@ async function endCall(notify) {
   }
   await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: false });
   resetCallUi();
+  if (inRandomCall) rndBackToSetup();
 }
 
 function resetCallUi() {
@@ -2352,7 +2453,20 @@ function resetCallUi() {
   $("mute").textContent = "كتم";
 }
 
-$("end").addEventListener("click", () => endCall(true));
+$("end").addEventListener("click", async () => {
+  const wasRnd = inRandomCall;
+  await endCall(true);
+  if (wasRnd) say("rnd-status", "المكالمة خلصت. تقدر تبدأ بحث جديد.");
+});
+$("block-btn").addEventListener("click", async () => {
+  if (!partner) return say("call-status", "مفيش طرف للحظر");
+  const wasRnd = inRandomCall;
+  await sb.from("blocks").insert({ blocker: me.id, blocked: partner.id });
+  myBlocks.add(partner.id);
+  await endCall(true);
+  if (wasRnd) say("rnd-status", "تم الحظر. مش هيتوصلك تاني.");
+  else say("call-status", "تم الحظر");
+});
 $("mute").addEventListener("click", async () => {
   if (!localTracks[0]) return;
   muted = !muted;
@@ -2361,10 +2475,13 @@ $("mute").addEventListener("click", async () => {
 });
 $("report").addEventListener("click", async () => {
   if (!partner) return say("call-status", "مفيش طرف للإبلاغ عنه");
+  const wasRnd = inRandomCall;
   await sb.from("reports").insert({ reporter: me.id, reported: partner.id, reason: "بلاغ من مكالمة" });
   await sb.from("blocks").insert({ blocker: me.id, blocked: partner.id });
+  myBlocks.add(partner.id);
   await endCall(true);
-  say("call-status", "تم الإبلاغ والحظر");
+  if (wasRnd) say("rnd-status", "تم الإبلاغ والحظر. مش هيتوصلك تاني.");
+  else say("call-status", "تم الإبلاغ والحظر");
 });
 
 // ---------- messages ----------
