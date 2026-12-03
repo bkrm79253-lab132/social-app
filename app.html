@@ -845,7 +845,7 @@ async function renderConvos() {
   let totalUnread = 0;
   for (const v of unread.values()) totalUnread += v;
   const mb = $("msgs-badge");
-  if (mb) { if (totalUnread > 0) { mb.hidden = false; mb.textContent = totalUnread; } else { mb.hidden = true; } }
+  if (mb) { if (totalUnread > 0) { mb.hidden = false; mb.textContent = totalUnread; mb.setAttribute("aria-label", totalUnread + " رسالة جديدة"); } else { mb.hidden = true; mb.removeAttribute("aria-label"); } }
   if (seen.size === 0) {
     const p = document.createElement("p"); p.className = "sub"; p.textContent = "مفيش محادثات خاصة لسه.";
     box.appendChild(p); return;
@@ -855,6 +855,7 @@ async function renderConvos() {
   const pmap = new Map((profs || []).map((p) => [p.id, p]));
   for (const [rm, m] of seen) {
     const otherId = rm.slice(3).split("_").find((x) => x !== me.id);
+    if (otherId && myBlocks.has(otherId)) continue;
     const pr = pmap.get(otherId) || {};
     const otherName = m.sender === me.id ? (pr.display_name || "مستخدم") : (m.sender_name || pr.display_name || "مستخدم");
     const row = document.createElement("div"); row.className = "person";
@@ -1486,7 +1487,7 @@ async function loadRooms() {
     bj.className = r.is_member ? "secondary" : "";
     bj.style.width = "100%";
     bj.textContent = r.is_member ? "ارجع للغرفة" : "ادخل الغرفة";
-    bj.setAttribute("aria-label", (r.is_member ? "ارجع لغرفة " : "ادخل غرفة ") + r.name);
+    bj.setAttribute("aria-label", (r.is_member ? "ارجع إلى غرفة: " : "ادخل الغرفة: ") + r.name);
     bj.addEventListener("click", () => joinRoomGate(r));
     card.appendChild(bj);
     box.appendChild(card);
@@ -2767,7 +2768,7 @@ async function sendMsg() {
   $("body").value = "";
   const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName });
   if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
-  else say("chat-status", "");
+  else { say("chat-status", ""); if (room.startsWith("dm_")) refreshBalance(); }
 }
 
 // incoming DM notice
@@ -2780,11 +2781,14 @@ function watchIncomingMessages() {
         if (!$("view-messages").hidden && $("chat-box").hidden) { renderConvos(); }
         $("toast-text").textContent = "رسالة جديدة من " + (m.sender_name || "مستخدم");
         $("toast-modal").hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { $("toast-modal").hidden = true; }, 7000);
         messagePing();
       }
     })
     .subscribe();
 }
+let toastTimer = null;
 $("toast-open").addEventListener("click", async () => {
   $("toast-modal").hidden = true;
   showView("messages");
