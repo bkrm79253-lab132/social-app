@@ -123,12 +123,21 @@ nav.tabs button.active { color:var(--accent2); }
 .m { border:2px solid var(--card-border); }
 .m.mine { background:var(--accent); color:#fff; }
 #theme-toggle { background:var(--accent2); color:#2b1d14; }
+.album-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; margin:.5rem 0; }
+.album-grid img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:.5rem; border:2px solid var(--card-border); display:block; }
+.album-grid .cell { position:relative; }
+.post-card { border:2px solid var(--card-border); border-radius:.8rem; padding:.6rem; margin:.6rem 0; }
+.post-card > img { width:100%; border-radius:.6rem; margin-top:.4rem; }
+.post-card .person { border-bottom:none; }
+textarea { width:100%; border-radius:.6rem; padding:.5rem; font:inherit; border:2px solid var(--card-border); background:var(--bg,#fff); color:inherit; box-sizing:border-box; }
+.offline-banner { position:fixed; top:0; left:0; right:0; background:#c0392b; color:#fff; text-align:center; padding:.35rem; z-index:99; font-size:.85rem; }
 header.bar h1 { font-size:1.2rem; margin:0; }
 </style>
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <div id="offline-banner" class="offline-banner" role="alert" hidden>مفيش اتصال بالنت — هنرجع لوحدنا أول ما النت يرجع</div>
   <button id="theme-toggle" aria-label="تبديل بين الوضع الفاتح والداكن">☀️</button>
   <header class="bar">
     <span class="badge">تواصل</span>
@@ -147,6 +156,31 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 
         <button class="full secondary" data-go="messages">الرسايل</button>
         <button class="full secondary" data-go="calls">المكالمات</button>
+      </div>
+    </section>
+
+    <section id="view-posts" hidden>
+      <div class="card">
+        <h2>البوستات</h2>
+        <div id="post-composer">
+          <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب بوست..." aria-label="اكتب بوست جديد"></textarea>
+          <input type="file" id="post-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة للبوست، اختياري، حد أقصى 5 ميجا" />
+          <button id="post-send" class="full">انشر</button>
+          <div id="post-status" class="status" role="status"></div>
+        </div>
+        <div class="subtabs" role="tablist" aria-label="فلتر البوستات">
+          <button role="tab" id="feed-all" aria-selected="true">الكل</button>
+          <button role="tab" id="feed-following" aria-selected="false">اللي بتابعهم</button>
+        </div>
+        <div id="posts-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="view-album" hidden>
+      <div class="card">
+        <h2 id="album-title">الألبوم</h2>
+        <div id="album-list" class="album-grid" aria-live="polite"></div>
+        <button class="full secondary" id="album-back">⬅ رجوع</button>
       </div>
     </section>
 
@@ -223,6 +257,11 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         </button>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
+        <h3 class="set-h">ألبوم صوري</h3>
+        <p class="sub">الألبوم بيظهر للمتابعين بس.</p>
+        <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
+        <div id="album-msg" class="status" role="status"></div>
+        <div id="my-album" class="album-grid"></div>
         <button class="full secondary" data-go="settings">⚙️ الإعدادات</button>
         <h3 class="set-h">المحظورين</h3>
         <div id="blocked-list"><p class="sub">مفيش حد محظور.</p></div>
@@ -361,6 +400,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 
   <nav class="tabs" aria-label="التنقل">
     <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
+    <button data-go="posts"><span class="ico">📰</span>البوستات</button>
     <button data-go="messages"><span class="ico">💬</span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
     <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
     <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
@@ -384,11 +424,13 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
   if (name === "messages") { showSubTab("msgs"); }
+  if (name === "posts") renderPosts();
+  if (name === "account") renderMyAlbum();
   if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); }
 }
 function showSubTab(name) {
@@ -430,6 +472,7 @@ async function init() {
     } catch (e) {}
     renderReports();
   } catch (e) {}
+  if (!navigator.onLine) $("offline-banner").hidden = false;
   joinRoom("lobby", "الغرفة العامة");
   joinPresence();
   watchIncomingMessages();
@@ -579,7 +622,13 @@ async function renderReports() {
     const row = document.createElement("div");
     row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (r.reporter_name || "مستخدم") + " بلّغ عن " + (r.reported_name || "مستخدم") + (r.reason ? ": " + r.reason : "") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + (r.status === "reviewed" ? " ✅" : r.status === "dismissed" ? " 🚫 مرفوض" : "") + (r.reported_suspended ? " ⛔ موقوف" : "");
+    nm.textContent = (r.reporter_name || "مستخدم") + " بلّغ عن " + (r.reported_name || "مستخدم") + (r.content_type ? " (" + ({post:"بوست", comment:"تعليق", photo:"صورة", user:"مستخدم"})[r.content_type] + ")" : "") + (r.reason ? ": " + r.reason : "") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + (r.status === "reviewed" ? " ✅" : r.status === "dismissed" ? " 🚫 مرفوض" : "") + (r.reported_suspended ? " ⛔ موقوف" : "");
+    if (r.content_type && r.content_id) {
+      const bh = document.createElement("button"); bh.textContent = "إخفاء المحتوى"; bh.className = "secondary";
+      bh.setAttribute("aria-label", "إخفاء المحتوى المبلّغ عنه");
+      bh.addEventListener("click", async () => { await sb.rpc("admin_hide_content", { p_type: r.content_type, p_id: r.content_id }); alert("اتخفى المحتوى"); });
+      row.appendChild(bh);
+    }
     row.appendChild(nm);
     const bs = document.createElement("button"); bs.className = "secondary";
     bs.textContent = r.reported_suspended ? "إلغاء الإيقاف" : "إيقاف";
@@ -677,9 +726,9 @@ async function renderAgencies() {
 async function renderFeatureFlags() {
   if (myRole !== "admin") return;
   const box = $("feature-flags");
-  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled"]);
+  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled", "posts_enabled"]);
   const get = (k) => { const r = (rows || []).find((x) => x.key === k); return !r || r.value === "true"; };
-  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"]];
+  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"], ["posts_enabled", "البوستات"]];
   box.innerHTML = "";
   for (const [k, label] of flags) {
     const on = get(k);
@@ -743,6 +792,219 @@ async function refreshBalance() {
   $("balance").textContent = c + " " + unit;
   $("acc-balance").textContent = c + " " + unit;
 }
+
+// ---------- posts ----------
+let feedMode = "all";
+$("feed-all").addEventListener("click", () => { feedMode = "all"; $("feed-all").setAttribute("aria-selected", "true"); $("feed-following").setAttribute("aria-selected", "false"); renderPosts(); });
+$("feed-following").addEventListener("click", () => { feedMode = "following"; $("feed-following").setAttribute("aria-selected", "true"); $("feed-all").setAttribute("aria-selected", "false"); renderPosts(); });
+
+$("post-send").addEventListener("click", async () => {
+  const txt = ($("post-text").value || "").trim();
+  const file = $("post-image").files[0];
+  if (!txt && !file) { say("post-status", "اكتب حاجة أو اختار صورة"); return; }
+  $("post-send").disabled = true; say("post-status", "بننشر...");
+  try {
+    let imagePath = null;
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { say("post-status", "الصورة أكبر من 5 ميجا"); return; }
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      imagePath = me.id + "/" + Date.now() + "." + ext;
+      const { error: upErr } = await sb.storage.from("post-images").upload(imagePath, file, { contentType: file.type });
+      if (upErr) { say("post-status", "مشكلة في رفع الصورة: " + upErr.message); return; }
+    }
+    const { error } = await sb.from("posts").insert({ author: me.id, body: txt, image_path: imagePath });
+    if (error) { say("post-status", "مشكلة: " + error.message); return; }
+    $("post-text").value = ""; $("post-image").value = ""; say("post-status", "اتنشر ✅");
+    renderPosts();
+  } finally { $("post-send").disabled = false; }
+});
+
+async function renderPosts() {
+  const box = $("posts-list"); box.innerHTML = '<p class="sub">بنحمّل البوستات...</p>';
+  const { data: posts, error } = await sb.from("posts").select("id, author, body, image_path, created_at").order("created_at", { ascending: false }).limit(100);
+  box.innerHTML = "";
+  if (error) { box.innerHTML = '<p class="sub">حصلت مشكلة في تحميل البوستات.</p>'; return; }
+  let list = posts || [];
+  if (feedMode === "following") list = list.filter((p) => p.author === me.id || myFollowing.has(p.author));
+  if (!list.length) { box.innerHTML = '<p class="sub">' + (feedMode === "following" ? "مفيش بوستات من اللي بتابعهم لسه." : "مفيش بوستات لسه. كن أول واحد ينشر!") + "</p>"; return; }
+  const ids = [...new Set(list.map((p) => p.author))];
+  const { data: profs } = await sb.from("profiles").select("id, display_name, avatar").in("id", ids);
+  const pmap = new Map((profs || []).map((p) => [p.id, p]));
+  for (const post of list) box.appendChild(postCard(post, pmap.get(post.author) || {}));
+}
+
+function postCard(post, pr) {
+  const card = document.createElement("div"); card.className = "post-card";
+  const head = document.createElement("div"); head.className = "person";
+  const av = document.createElement("div"); av.className = "avatar"; av.textContent = pr.avatar || (pr.display_name || "؟").slice(0, 1);
+  const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
+  nm.textContent = (pr.display_name || "مستخدم") + " — " + new Date(post.created_at).toLocaleString("ar-EG");
+  head.append(av, nm);
+  card.appendChild(head);
+  if (post.body) { const bd = document.createElement("p"); bd.textContent = post.body; card.appendChild(bd); }
+  if (post.image_path) {
+    const img = document.createElement("img");
+    img.src = sb.storage.from("post-images").getPublicUrl(post.image_path).data.publicUrl;
+    img.alt = post.body ? post.body.slice(0, 80) : "صورة في بوست " + (pr.display_name || "مستخدم");
+    img.loading = "lazy";
+    card.appendChild(img);
+  }
+  const actions = document.createElement("div"); actions.className = "person";
+  const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "💬 تعليقات";
+  bc.setAttribute("aria-label", "عرض التعليقات على البوست");
+  bc.addEventListener("click", () => toggleComments(card, post));
+  actions.appendChild(bc);
+  if (post.author !== me.id) {
+    const br = document.createElement("button"); br.className = "secondary"; br.textContent = "⚠️ إبلاغ";
+    br.setAttribute("aria-label", "إبلاغ عن البوست");
+    br.addEventListener("click", async () => {
+      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      if (reason === null) return;
+      await sb.rpc("report_content", { p_target: post.author, p_type: "post", p_content_id: post.id, p_reason: reason });
+      alert("وصل البلاغ للإدارة. شكرًا.");
+    });
+    actions.appendChild(br);
+  } else {
+    const bd = document.createElement("button"); bd.className = "secondary"; bd.textContent = "🗑 مسح";
+    bd.setAttribute("aria-label", "امسح البوست");
+    bd.addEventListener("click", async () => {
+      if (!confirm("تمسح البوست ده؟")) return;
+      await sb.from("posts").delete().eq("id", post.id);
+      renderPosts();
+    });
+    actions.appendChild(bd);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+async function toggleComments(card, post) {
+  let box = card.querySelector(".comments-box");
+  if (box) { box.hidden = !box.hidden; return; }
+  box = document.createElement("div"); box.className = "comments-box";
+  const list = document.createElement("div"); list.setAttribute("aria-live", "polite");
+  const comp = document.createElement("div"); comp.className = "composer";
+  const inp = document.createElement("input"); inp.placeholder = "اكتب تعليق..."; inp.setAttribute("aria-label", "اكتب تعليق");
+  const bs = document.createElement("button"); bs.textContent = "إرسال";
+  async function load() {
+    list.innerHTML = '<p class="sub">بنحمّل التعليقات...</p>';
+    const { data: cs } = await sb.from("comments").select("id, author, body, created_at").eq("post_id", post.id).order("created_at", { ascending: true }).limit(100);
+    list.innerHTML = "";
+    if (!cs || !cs.length) { list.innerHTML = '<p class="sub">مفيش تعليقات لسه.</p>'; return; }
+    const cids = [...new Set(cs.map((c) => c.author))];
+    const { data: cps } = await sb.from("profiles").select("id, display_name").in("id", cids);
+    const cmap = new Map((cps || []).map((p) => [p.id, p.display_name]));
+    for (const c of cs) {
+      const row = document.createElement("div"); row.className = "person";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+      const b = document.createElement("b"); b.textContent = (cmap.get(c.author) || "مستخدم") + ": ";
+      nm.append(b, document.createTextNode(c.body));
+      row.appendChild(nm);
+      if (c.author !== me.id) {
+        const br = document.createElement("button"); br.className = "secondary"; br.textContent = "⚠️";
+        br.setAttribute("aria-label", "إبلاغ عن التعليق");
+        br.addEventListener("click", async () => {
+          const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+          if (reason === null) return;
+          await sb.rpc("report_content", { p_target: c.author, p_type: "comment", p_content_id: c.id, p_reason: reason });
+          alert("وصل البلاغ للإدارة. شكرًا.");
+        });
+        row.appendChild(br);
+      }
+      if (c.author === me.id || post.author === me.id) {
+        const bd = document.createElement("button"); bd.className = "secondary"; bd.textContent = "🗑";
+        bd.setAttribute("aria-label", "امسح التعليق");
+        bd.addEventListener("click", async () => { await sb.from("comments").delete().eq("id", c.id); load(); });
+        row.appendChild(bd);
+      }
+      list.appendChild(row);
+    }
+  }
+  bs.addEventListener("click", async () => {
+    const t = (inp.value || "").trim();
+    if (!t) return;
+    if (t.length > 500) { alert("التعليق طويل أوي (500 حرف كحد أقصى)"); return; }
+    const { error } = await sb.from("comments").insert({ post_id: post.id, author: me.id, body: t });
+    if (error) { alert("مشكلة: " + error.message); return; }
+    inp.value = ""; load();
+  });
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") bs.click(); });
+  comp.append(inp, bs);
+  box.append(list, comp);
+  card.appendChild(box);
+  load();
+}
+
+// ---------- albums ----------
+$("album-image").addEventListener("change", async () => {
+  const file = $("album-image").files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { say("album-msg", "الصورة أكبر من 5 ميجا"); return; }
+  say("album-msg", "بنرفع الصورة...");
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const path = me.id + "/" + Date.now() + "." + ext;
+  const { error: upErr } = await sb.storage.from("album-photos").upload(path, file, { contentType: file.type });
+  if (upErr) { say("album-msg", "مشكلة في رفع الصورة: " + upErr.message); return; }
+  const { error } = await sb.from("album_photos").insert({ owner: me.id, path });
+  if (error) { say("album-msg", "مشكلة: " + error.message); return; }
+  $("album-image").value = ""; say("album-msg", "اتضافت ✅");
+  renderMyAlbum();
+});
+async function renderMyAlbum() {
+  const box = $("my-album"); if (!box) return;
+  const { data: photos } = await sb.from("album_photos").select("id, path").eq("owner", me.id).order("created_at", { ascending: false }).limit(60);
+  box.innerHTML = "";
+  if (!photos || !photos.length) { box.innerHTML = '<p class="sub">ألبومك فاضي لسه. المتابعين بس اللي بيشوفوه.</p>'; return; }
+  for (const ph of photos) {
+    const wrap = document.createElement("div"); wrap.className = "cell";
+    const img = document.createElement("img");
+    img.src = sb.storage.from("album-photos").getPublicUrl(ph.path).data.publicUrl;
+    img.alt = "صورة من ألبومك"; img.loading = "lazy";
+    const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
+    bd.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
+    bd.setAttribute("aria-label", "امسح الصورة من الألبوم");
+    bd.addEventListener("click", async () => {
+      if (!confirm("تمسح الصورة دي؟")) return;
+      await sb.from("album_photos").delete().eq("id", ph.id);
+      try { await sb.storage.from("album-photos").remove([ph.path]); } catch (e) {}
+      renderMyAlbum();
+    });
+    wrap.append(img, bd);
+    box.appendChild(wrap);
+  }
+}
+let albumOwnerId = null;
+async function openAlbum(pid, pname) {
+  albumOwnerId = pid;
+  $("album-title").textContent = "ألبوم " + (pname || "المستخدم");
+  showView("album");
+  const box = $("album-list"); box.innerHTML = '<p class="sub" style="grid-column:1/-1">بنحمّل الألبوم...</p>';
+  const { data: photos } = await sb.from("album_photos").select("id, path, owner").eq("owner", pid).order("created_at", { ascending: false }).limit(60);
+  box.innerHTML = "";
+  if (!photos || !photos.length) { box.innerHTML = '<p class="sub" style="grid-column:1/-1">مفيش صور هنا — الألبوم بيظهر للمتابعين بس.</p>'; return; }
+  for (const ph of photos) {
+    const wrap = document.createElement("div"); wrap.className = "cell";
+    const img = document.createElement("img");
+    img.src = sb.storage.from("album-photos").getPublicUrl(ph.path).data.publicUrl;
+    img.alt = "صورة من ألبوم " + (pname || "المستخدم"); img.loading = "lazy";
+    const br = document.createElement("button"); br.textContent = "⚠️"; br.className = "secondary";
+    br.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
+    br.setAttribute("aria-label", "إبلاغ عن الصورة");
+    br.addEventListener("click", async () => {
+      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      if (reason === null) return;
+      await sb.rpc("report_content", { p_target: ph.owner, p_type: "photo", p_content_id: ph.id, p_reason: reason });
+      alert("وصل البلاغ للإدارة. شكرًا.");
+    });
+    wrap.append(img, br);
+    box.appendChild(wrap);
+  }
+}
+$("album-back").addEventListener("click", () => showView("people"));
+
+// ---------- offline ----------
+window.addEventListener("offline", () => { $("offline-banner").hidden = false; });
+window.addEventListener("online", () => { $("offline-banner").hidden = true; });
 
 // ---------- presence + people ----------
 function joinPresence() {
@@ -828,7 +1090,10 @@ function renderPeople() {
         else { await sb.rpc("follow_user", { p_target: p.id }); }
         await refreshFollowing(); renderPeople();
       });
-      row.append(av, nm, bm, bv, bvd, bfol2, bblk, brp);
+      const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+      balb.setAttribute("aria-label", "ألبوم صور " + (p.name || "مستخدم"));
+      balb.addEventListener("click", () => openAlbum(p.id, p.name));
+      row.append(av, nm, bm, bv, bvd, bfol2, balb, bblk, brp);
       box.appendChild(row);
     }
   }
