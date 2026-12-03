@@ -1140,12 +1140,12 @@ let roomSeats = new Map(), roomMods = new Set(), roomProfiles = new Map(), roomB
 
 async function loadRooms() {
   const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
-  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, password_hash, owner").order("created_at");
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, has_password, owner").order("created_at");
   box.innerHTML = "";
   if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
   for (const r of rooms) {
     const card = document.createElement("div"); card.className = "post-card";
-    const nm = document.createElement("b"); nm.textContent = "🎙 " + r.name + (r.password_hash ? " 🔒" : "");
+    const nm = document.createElement("b"); nm.textContent = "🎙 " + r.name + (r.has_password ? " 🔒" : "");
     const meta = document.createElement("span"); meta.className = "sub"; meta.style.margin = "0 .5rem";
     meta.textContent = r.seats + " مقاعد" + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + (myGender === "male" ? "كوينز" : "فاصوليا") : "");
     card.append(nm, meta);
@@ -1161,7 +1161,7 @@ async function loadRooms() {
 async function joinRoomGate(r) {
   if (client || partner) { alert("اخرج من المكالمة الأول وبعدين ادخل الغرفة"); return; }
   let pw = null;
-  if (r.password_hash) {
+  if (r.has_password) {
     pw = prompt("الغرفة دي بكلمة سر. اكتبها:");
     if (pw === null) return;
   }
@@ -1446,6 +1446,7 @@ $("seat-leave").addEventListener("click", async () => {
   await refreshRoomSeats();
 });
 async function forceLeaveRoom() {
+  if (currentRoom) { try { await sb.rpc("leave_room", { p_room: currentRoom.id }); } catch (e) {} }
   await leaveSeatAudio();
   if (roomClient) { try { await roomClient.leave(); } catch (e) {} roomClient = null; }
   if (roomChan2) { sb.removeChannel(roomChan2); roomChan2 = null; }
@@ -1554,13 +1555,13 @@ $("profile-back").addEventListener("click", () => showView(profileBack));
 async function renderAdminRooms() {
   if (myRole !== "admin") return;
   const box = $("admin-rooms-list");
-  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, enabled, password_hash").order("created_at");
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, enabled, has_password").order("created_at");
   if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
   box.innerHTML = "";
   for (const r of rooms) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = r.name + (r.password_hash ? " 🔒" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " ⛔ متوقفة");
+    nm.textContent = r.name + (r.has_password ? " 🔒" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " ⛔ متوقفة");
     row.appendChild(nm);
     const bt = document.createElement("button"); bt.className = "secondary";
     bt.textContent = r.enabled ? "إيقاف" : "تفعيل";
