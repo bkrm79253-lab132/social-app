@@ -1,0 +1,1516 @@
+-- تواصل (Tawasol) - consolidated database schema
+-- Run once in the Supabase SQL Editor of a fresh project, top to bottom.
+-- Migration history in application order. Mostly idempotent; if a statement
+-- errors on a fresh project, run the sections separately and report it.
+-- Deliberately EXCLUDED: any payments/recharge/withdrawal schema (not built).
+
+-- ============================================================
+-- v1: profiles + messages + base RLS
+-- ============================================================
+-- شغّل الملف ده في Supabase -> SQL Editor
+
+-- جدول الملفات الشخصية
+create table if not exists profiles (
+  id uuid primary key references auth.users on delete cascade,
+  display_name text,
+  created_at timestamptz not null default now()
+);
+
+-- جدول الرسايل
+create table if not exists messages (
+  id bigint generated always as identity primary key,
+  room text not null default 'lobby',
+  sender uuid not null references auth.users on delete cascade default auth.uid(),
+  sender_name text,
+  body text not null check (char_length(body) <= 2000),
+  created_at timestamptz not null default now()
+);
+
+-- حماية الصفوف
+alter table profiles enable row level security;
+alter table messages enable row level security;
+
+create policy "profiles readable by members"
+  on profiles for select to authenticated using (true);
+
+create policy "insert own profile"
+  on profiles for insert to authenticated with check (auth.uid() = id);
+
+create policy "update own profile"
+  on profiles for update to authenticated using (auth.uid() = id);
+
+create policy "messages readable by members"
+  on messages for select to authenticated using (true);
+
+create policy "insert own messages"
+  on messages for insert to authenticated with check (auth.uid() = sender);
+
+-- تفعيل الاستقبال اللحظي للرسايل
+alter publication supabase_realtime add table messages;
+
+-- ============================================================
+-- v2: balances + calls + blocks
+-- ============================================================
+-- المرحلة 1.5: نوع المستخدم، رصيد تجريبي، مكالمات، حظر وإبلاغ، إشراف على الرسايل
+-- شغّل الملف ده كله في Supabase -> SQL Editor -> Run
+
+-- 1) نوع المستخدم في الملف الشخصي
+alter table profiles add column if not exists gender text check (gender in ('male','female'));
+
+-- 2) أرصدة تجريبية (للتجربة فقط، مش فلوس حقيقية)
+create table if not exists balances (
+  user_id uuid primary key references auth.users on delete cascade,
+  credits int not null default 100,
+  updated_at timestamptz not null default now()
+);
+alter table balances enable row level security;
+drop policy if exists "read own balance" on balances;
+create policy "read own balance" on balances for select to authenticated using (auth.uid() = user_id);
+grant select on balances to authenticated;
+
+-- 3) سجل المكالمات
+create table if not exists calls (
+  id uuid primary key default gen_random_uuid(),
+  caller uuid not null references auth.users,
+  callee uuid not null references auth.users,
+  channel text not null default 'test-room',
+  started_at timestamptz not null default now(),
+  ended_at timestamptz,
+  seconds int,
+  charged int not null default 0
+);
+alter table calls enable row level security;
+drop policy if exists "read own calls" on calls;
+create policy "read own calls" on calls for select to authenticated using (auth.uid() in (caller, callee));
+grant select on calls to authenticated;
+
+-- 4) الحظر
+create table if not exists blocks (
+  blocker uuid not null references auth.users,
+  blocked uuid not null references auth.users,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+alter table blocks enable row level security;
+drop policy if exists "own blocks" on blocks;
+create policy "own blocks" on blocks for all to authenticated using (auth.uid() = blocker) with check (auth.uid() = blocker);
+grant select, insert, delete on blocks to authenticated;
+
+-- 5) البلاغات
+create table if not exists reports (
+  id bigint generated always as identity primary key,
+  reporter uuid not null references auth.users,
+  reported uuid not null references auth.users,
+  reason text,
+  created_at timestamptz not null default now()
+);
+alter table reports enable row level security;
+drop policy if exists "insert own reports" on reports;
+create policy "insert own reports" on reports for insert to authenticated with check (auth.uid() = reporter);
+grant insert on reports to authenticated;
+grant usage on sequence reports_id_seq to authenticated;
+
+-- 6) بدء مكالمة (الخصم بيتم من السيرفر فقط)
+create or replace function start_call(p_callee uuid)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_caller uuid := auth.uid();
+declare v_g_caller text; v_g_callee text; v_call uuid; v_bal int;
+begin
+  if v_caller is null then raise exception 'not authenticated'; end if;
+  if v_caller = p_callee then raise exception 'cannot call yourself'; end if;
+  select gender into v_g_caller from profiles where id = v_caller;
+  select gender into v_g_callee from profiles where id = p_callee;
+  if exists (select 1 from blocks where (blocker = v_caller and blocked = p_callee) or (blocker = p_callee and blocked = v_caller)) then
+    raise exception 'user blocked';
+  end if;
+  insert into balances (user_id) values (v_caller) on conflict (user_id) do nothing;
+  if v_g_caller = 'male' and v_g_callee = 'female' then
+    select credits into v_bal from balances where user_id = v_caller;
+    if v_bal < 1 then raise exception 'insufficient test credits'; end if;
+  end if;
+  insert into calls (caller, callee) values (v_caller, p_callee) returning id into v_call;
+  return v_call;
+end $$;
+
+-- 7) إنهاء مكالمة وتسوية الرصيد التجريبي (ذكر يكلم أنثى: يتخصم منه ويتحول لها)
+create or replace function end_call(p_call uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_call calls%rowtype; v_secs int; v_min int := 0; v_g_caller text; v_g_callee text;
+begin
+  select * into v_call from calls where id = p_call;
+  if v_call.id is null then raise exception 'call not found'; end if;
+  if auth.uid() not in (v_call.caller, v_call.callee) then raise exception 'not your call'; end if;
+  if v_call.ended_at is not null then return v_call.charged; end if;
+  v_secs := greatest(1, extract(epoch from (now() - v_call.started_at))::int);
+  select gender into v_g_caller from profiles where id = v_call.caller;
+  select gender into v_g_callee from profiles where id = v_call.callee;
+  if v_g_caller = 'male' and v_g_callee = 'female' then
+    v_min := ceil(v_secs / 60.0);
+    insert into balances (user_id) values (v_call.caller), (v_call.callee) on conflict (user_id) do nothing;
+    v_min := least(v_min, (select credits from balances where user_id = v_call.caller for update));
+    update balances set credits = credits - v_min, updated_at = now() where user_id = v_call.caller;
+    update balances set credits = credits + v_min, updated_at = now() where user_id = v_call.callee;
+  end if;
+  update calls set ended_at = now(), seconds = v_secs, charged = v_min where id = p_call;
+  return v_min;
+end $$;
+
+revoke all on function start_call(uuid) from public, anon;
+revoke all on function end_call(uuid) from public, anon;
+grant execute on function start_call(uuid) to authenticated;
+grant execute on function end_call(uuid) to authenticated;
+
+-- 8) الإشراف على الرسايل + رصيد الشات (سيرفر، مش من العميل)
+create or replace function moderate_and_charge_message()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_g_sender text; v_other uuid; v_g_other text; v_bal int;
+declare v_clean text;
+begin
+  v_clean := lower(coalesce(NEW.body, ''));
+
+  -- منع أرقام الهواتف (8 أرقام أو أكتر، حتى لو بينها مسافات أو شرطات)
+  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then
+    raise exception 'ممنوع تبعت أرقام هواتف في الشات';
+  end if;
+
+  -- منع أسماء التطبيقات التانية (إنجليزي وعربي، حتى بحروف متباعدة)
+  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p'
+    or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m'
+    or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m'
+    or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t'
+    or v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|إ[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*ق[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)'
+  then
+    raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات';
+  end if;
+
+  -- منع الكلام الخارج (قائمة مختصرة)
+  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then
+    raise exception 'ممنوع الكلام الخارج أو الإهانات في الشات';
+  end if;
+
+  -- رصيد الشات التجريبي في الغرف الخاصة (dm_<uuid>_<uuid>)
+  if NEW.room like 'dm\_%' then
+    select gender into v_g_sender from profiles where id = NEW.sender;
+    select id into v_other from profiles
+      where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender
+      limit 1;
+    if v_other is not null then
+      select gender into v_g_other from profiles where id = v_other;
+      insert into balances (user_id) values (NEW.sender), (v_other) on conflict (user_id) do nothing;
+      if v_g_sender = 'male' and v_g_other = 'female' then
+        select credits into v_bal from balances where user_id = NEW.sender for update;
+        if v_bal < 1 then raise exception 'رصيدك التجريبي خلص، مفيش رسايل مدفوعة دلوقتي'; end if;
+        update balances set credits = credits - 1, updated_at = now() where user_id = NEW.sender;
+      elsif v_g_sender = 'female' and v_g_other = 'male' then
+        update balances set credits = credits + 1, updated_at = now() where user_id = NEW.sender;
+      end if;
+    end if;
+  end if;
+
+  return NEW;
+end $$;
+
+drop trigger if exists trg_moderate_message on messages;
+create trigger trg_moderate_message
+  before insert on messages
+  for each row execute function moderate_and_charge_message();
+
+-- ============================================================
+-- v3
+-- ============================================================
+alter table profiles add column if not exists supporter_points int not null default 0;
+
+create table if not exists gifts (
+  id bigint generated always as identity primary key,
+  sender uuid references auth.users not null,
+  receiver uuid references auth.users not null,
+  gift_name text not null,
+  cost int not null,
+  created_at timestamptz default now()
+);
+alter table gifts enable row level security;
+grant select on gifts to authenticated;
+grant insert on gifts to authenticated;
+create policy "users see own gifts" on gifts for select to authenticated
+  using (auth.uid() = sender or auth.uid() = receiver);
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'gifts') then
+    alter publication supabase_realtime add table gifts;
+  end if;
+end $$;
+
+create or replace function send_gift(p_receiver uuid, p_gift_name text, p_cost int)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_sender uuid := auth.uid();
+  v_bal int;
+begin
+  if v_sender is null then raise exception 'not authenticated'; end if;
+  if p_cost <= 0 then raise exception 'invalid cost'; end if;
+  insert into balances (user_id, credits) values (v_sender, 100)
+    on conflict (user_id) do nothing;
+  insert into balances (user_id, credits) values (p_receiver, 100)
+    on conflict (user_id) do nothing;
+  select credits into v_bal from balances where user_id = v_sender for update;
+  if v_bal < p_cost then raise exception 'رصيدك التجريبي مش كفاية'; end if;
+  update balances set credits = credits - p_cost where user_id = v_sender;
+  update balances set credits = credits + p_cost where user_id = p_receiver;
+  insert into profiles (id, display_name, gender, supporter_points)
+    values (v_sender, '', '', p_cost)
+    on conflict (id) do update set supporter_points = profiles.supporter_points + p_cost;
+  insert into gifts (sender, receiver, gift_name, cost) values (v_sender, p_receiver, p_gift_name, p_cost);
+end $$;
+
+-- ============================================================
+-- v4
+-- ============================================================
+-- v4: pricing + 10k starting balance
+alter table balances alter column credits set default 10000;
+update balances set credits = 10000;
+
+alter table calls add column if not exists mode text not null default 'voice';
+
+create or replace function start_call(p_callee uuid, p_mode text default 'voice')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_caller uuid := auth.uid();
+declare v_g_caller text; v_g_callee text; v_call uuid; v_bal int; v_rate int;
+begin
+  if v_caller is null then raise exception 'not authenticated'; end if;
+  if v_caller = p_callee then raise exception 'cannot call yourself'; end if;
+  select gender into v_g_caller from profiles where id = v_caller;
+  select gender into v_g_callee from profiles where id = p_callee;
+  if exists (select 1 from blocks where (blocker = v_caller and blocked = p_callee) or (blocker = p_callee and blocked = v_caller)) then
+    raise exception 'user blocked';
+  end if;
+  insert into balances (user_id) values (v_caller) on conflict (user_id) do nothing;
+  v_rate := case when p_mode = 'video' then 100 else 50 end;
+  if v_g_caller = 'male' and v_g_callee = 'female' then
+    select credits into v_bal from balances where user_id = v_caller;
+    if v_bal < v_rate then raise exception 'رصيدك التجريبي مش كفاية'; end if;
+  end if;
+  insert into calls (caller, callee, mode) values (v_caller, p_callee, p_mode) returning id into v_call;
+  return v_call;
+end $$;
+
+create or replace function end_call(p_call uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_call calls%rowtype; v_secs int; v_min int := 0; v_cost int := 0; v_g_caller text; v_g_callee text; v_rate int;
+begin
+  select * into v_call from calls where id = p_call;
+  if v_call.id is null then raise exception 'call not found'; end if;
+  if auth.uid() not in (v_call.caller, v_call.callee) then raise exception 'not your call'; end if;
+  if v_call.ended_at is not null then return v_call.charged; end if;
+  v_secs := greatest(1, extract(epoch from (now() - v_call.started_at))::int);
+  select gender into v_g_caller from profiles where id = v_call.caller;
+  select gender into v_g_callee from profiles where id = v_call.callee;
+  if v_g_caller = 'male' and v_g_callee = 'female' then
+    v_rate := case when v_call.mode = 'video' then 100 else 50 end;
+    v_min := ceil(v_secs / 60.0);
+    v_cost := v_min * v_rate;
+    insert into balances (user_id) values (v_call.caller), (v_call.callee) on conflict (user_id) do nothing;
+    v_cost := least(v_cost, (select credits from balances where user_id = v_call.caller for update));
+    update balances set credits = credits - v_cost, updated_at = now() where user_id = v_call.caller;
+    update balances set credits = credits + v_cost, updated_at = now() where user_id = v_call.callee;
+  end if;
+  update calls set ended_at = now(), seconds = v_secs, charged = v_cost where id = p_call;
+  return v_cost;
+end $$;
+
+revoke all on function start_call(uuid, text) from public, anon;
+revoke all on function end_call(uuid) from public, anon;
+grant execute on function start_call(uuid, text) to authenticated;
+grant execute on function end_call(uuid) to authenticated;
+
+-- ============================================================
+-- v5
+-- ============================================================
+create or replace function public.moderate_and_charge_message() returns trigger language plpgsql security definer set search_path to 'public' as $function$ declare v_g_sender text; v_other uuid; v_g_other text; v_bal int; declare v_clean text; begin v_clean := lower(coalesce(NEW.body, '')); if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'ممنوع تبعت أرقام هواتف في الشات'; end if; if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' or v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|إ[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*ق[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if; if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'ممنوع الكلام الخارج أو الإهانات في الشات'; end if; if NEW.room like 'dm\_%' then select gender into v_g_sender from profiles where id = NEW.sender; select id into v_other from profiles where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender limit 1; if v_other is not null then select gender into v_g_other from profiles where id = v_other; insert into balances (user_id) values (NEW.sender), (v_other) on conflict (user_id) do nothing; if v_g_sender = 'male' and v_g_other = 'female' then select credits into v_bal from balances where user_id = NEW.sender for update; if v_bal < 1 then raise exception 'رصيدك التجريبي خلص، مفيش رسايل مدفوعة دلوقتي'; end if; update balances set credits = credits - 1, updated_at = now() where user_id = NEW.sender; update balances set credits = credits + 1, updated_at = now() where user_id = v_other; end if; end if; end if; return NEW; end $function$;
+alter table profiles add column if not exists height int, add column if not exists weight int, add column if not exists region text, add column if not exists avatar text default '🙂';
+
+-- ============================================================
+-- v6
+-- ============================================================
+alter table profiles add column if not exists dnd boolean not null default false;
+
+create or replace function start_call(p_callee uuid, p_mode text default 'voice')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_caller uuid := auth.uid();
+declare v_g_caller text; v_g_callee text; v_call uuid; v_bal int; v_rate int; v_dnd boolean;
+begin
+  if v_caller is null then raise exception 'not authenticated'; end if;
+  if v_caller = p_callee then raise exception 'cannot call yourself'; end if;
+  select gender into v_g_caller from profiles where id = v_caller;
+  select gender, dnd into v_g_callee, v_dnd from profiles where id = p_callee;
+  if exists (select 1 from blocks where (blocker = v_caller and blocked = p_callee) or (blocker = p_callee and blocked = v_caller)) then
+    raise exception 'user blocked';
+  end if;
+  if v_dnd then raise exception 'المستخدم غير متاح دلوقتي (وضع عدم الإزعاج)'; end if;
+  insert into balances (user_id) values (v_caller) on conflict (user_id) do nothing;
+  v_rate := case when p_mode = 'video' then 100 else 50 end;
+  if v_g_caller = 'male' and v_g_callee = 'female' then
+    select credits into v_bal from balances where user_id = v_caller;
+    if v_bal < v_rate then raise exception 'رصيدك التجريبي مش كفاية'; end if;
+  end if;
+  insert into calls (caller, callee, mode) values (v_caller, p_callee, p_mode) returning id into v_call;
+  return v_call;
+end $$;
+
+revoke all on function start_call(uuid, text) from public, anon;
+grant execute on function start_call(uuid, text) to authenticated;
+
+-- ============================================================
+-- v7
+-- ============================================================
+-- v7: إصلاح محاسبة المكالمات
+-- 1) الخصم حسب النوع (الذكر يدفع لما الطرف التاني أنثى) مش حسب مين بدأ المكالمة
+-- 2) end_call آمن ضد التكرار (قفل الصف)
+-- 3) heartbeat كل 15 ثانية + إنهاء تلقائي لو الرصيد مش كفاية
+-- 4) إنهاء أمان للمكالمات المعلقة (العميل اختفى) بحد أقصى لآخر نبضة + سماحية
+
+alter table calls add column if not exists last_beat timestamptz not null default now();
+
+-- تحديد الطرف الدافع والمستفيد حسب النوع
+create or replace function call_parties(p_call uuid, out payer uuid, out payee uuid, out rate int)
+language plpgsql security definer set search_path = public as $$
+declare v_call calls%rowtype; v_g_caller text; v_g_callee text;
+begin
+  select * into v_call from calls where id = p_call;
+  if v_call.id is null then raise exception 'call not found'; end if;
+  select gender into v_g_caller from profiles where id = v_call.caller;
+  select gender into v_g_callee from profiles where id = v_call.callee;
+  rate := case when v_call.mode = 'video' then 100 else 50 end;
+  if v_g_caller = 'male' and v_g_callee = 'female' then payer := v_call.caller; payee := v_call.callee;
+  elsif v_g_callee = 'male' and v_g_caller = 'female' then payer := v_call.callee; payee := v_call.caller;
+  else payer := null; payee := null; end if;
+end $$;
+
+-- بدء مكالمة: فحص رصيد الدافع + منع مكالمتين متزامنتين + إنهاء المكالمات المعلقة القديمة
+create or replace function start_call(p_callee uuid, p_mode text default 'voice')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_caller uuid := auth.uid();
+declare v_g_caller text; v_g_callee text; v_call uuid; v_bal int; v_rate int; v_dnd boolean; v_payer uuid;
+begin
+  if v_caller is null then raise exception 'not authenticated'; end if;
+  if v_caller = p_callee then raise exception 'cannot call yourself'; end if;
+  if p_mode not in ('voice','video') then raise exception 'bad mode'; end if;
+  select gender into v_g_caller from profiles where id = v_caller;
+  select gender, dnd into v_g_callee, v_dnd from profiles where id = p_callee;
+  if exists (select 1 from blocks where (blocker = v_caller and blocked = p_callee) or (blocker = p_callee and blocked = v_caller)) then
+    raise exception 'user blocked';
+  end if;
+  if v_dnd then raise exception 'المستخدم غير متاح دلوقتي (وضع عدم الإزعاج)'; end if;
+  -- إنهاء أي مكالمات معلقة (أطرافها اختفت) للطرفين قبل بدء مكالمة جديدة
+  update calls set ended_at = last_beat + interval '45 seconds',
+    seconds = greatest(1, extract(epoch from (last_beat + interval '45 seconds' - started_at))::int)
+    where ended_at is null and last_beat < now() - interval '90 seconds'
+      and (caller = v_caller or callee = v_caller or caller = p_callee or callee = p_callee);
+  if exists (select 1 from calls where ended_at is null and (caller = v_caller or callee = v_caller or caller = p_callee or callee = p_callee)) then
+    raise exception 'فيه مكالمة شغالة بالفعل';
+  end if;
+  insert into balances (user_id) values (v_caller), (p_callee) on conflict (user_id) do nothing;
+  v_rate := case when p_mode = 'video' then 100 else 50 end;
+  -- الدافع هو الطرف الذكر لو الطرف التاني أنثى
+  if v_g_caller = 'male' and v_g_callee = 'female' then v_payer := v_caller;
+  elsif v_g_callee = 'male' and v_g_caller = 'female' then v_payer := p_callee;
+  else v_payer := null; end if;
+  if v_payer is not null then
+    select credits into v_bal from balances where user_id = v_payer;
+    if coalesce(v_bal, 0) < v_rate then raise exception 'الرصيد التجريبي مش كفاية'; end if;
+  end if;
+  insert into calls (caller, callee, mode) values (v_caller, p_callee, p_mode) returning id into v_call;
+  return v_call;
+end $$;
+
+-- نبضة كل 15 ثانية من الطرفين. بترجع false لو المكالمة لازم تقفل (رصيد خلص أو المكالمة مقفولة)
+create or replace function heartbeat_call(p_call uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_call calls%rowtype; v_payer uuid; v_payee uuid; v_rate int; v_bal int;
+begin
+  select * into v_call from calls where id = p_call for update;
+  if v_call.id is null then raise exception 'call not found'; end if;
+  if auth.uid() not in (v_call.caller, v_call.callee) then raise exception 'not your call'; end if;
+  if v_call.ended_at is not null then return false; end if;
+  update calls set last_beat = now() where id = p_call;
+  select payer, payee, rate into v_payer, v_payee, v_rate from call_parties(p_call);
+  if v_payer is not null then
+    select credits into v_bal from balances where user_id = v_payer;
+    if coalesce(v_bal, 0) < v_rate then
+      perform end_call(p_call);
+      return false;
+    end if;
+  end if;
+  return true;
+end $$;
+
+-- إنهاء مكالمة وتسوية الرصيد: آمن ضد التكرار، والمدة بحد أقصى آخر نبضة + 45 ثانية
+create or replace function end_call(p_call uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_call calls%rowtype; v_secs int; v_cost int := 0; v_payer uuid; v_payee uuid; v_rate int; v_end timestamptz;
+begin
+  select * into v_call from calls where id = p_call for update;
+  if v_call.id is null then raise exception 'call not found'; end if;
+  if auth.uid() not in (v_call.caller, v_call.callee) then raise exception 'not your call'; end if;
+  if v_call.ended_at is not null then return v_call.charged; end if;
+  v_end := least(now(), v_call.last_beat + interval '45 seconds');
+  if v_end < v_call.started_at then v_end := now(); end if;
+  v_secs := greatest(1, extract(epoch from (v_end - v_call.started_at))::int);
+  select payer, payee, rate into v_payer, v_payee, v_rate from call_parties(p_call);
+  if v_payer is not null then
+    v_cost := ceil(v_secs / 60.0) * v_rate;
+    insert into balances (user_id) values (v_payer), (v_payee) on conflict (user_id) do nothing;
+    v_cost := least(v_cost, (select credits from balances where user_id = v_payer for update));
+    update balances set credits = credits - v_cost, updated_at = now() where user_id = v_payer;
+    update balances set credits = credits + v_cost, updated_at = now() where user_id = v_payee;
+  end if;
+  update calls set ended_at = v_end, seconds = v_secs, charged = v_cost where id = p_call;
+  return v_cost;
+end $$;
+
+revoke all on function start_call(uuid, text) from public, anon;
+revoke all on function end_call(uuid) from public, anon;
+revoke all on function heartbeat_call(uuid) from public, anon;
+revoke all on function call_parties(uuid) from public, anon;
+grant execute on function start_call(uuid, text) to authenticated;
+grant execute on function end_call(uuid) to authenticated;
+grant execute on function heartbeat_call(uuid) to authenticated;
+
+-- ============================================================
+-- v8-moderation (no payments)
+-- ============================================================
+-- schema v8 (moderation only): block + report + account deletion + adult confirmation + admin queue
+-- NO payments, recharge, agents, withdrawals or flags in this schema.
+
+-- 1) profiles: admin role + adult confirmation
+alter table profiles add column if not exists role text not null default 'user';
+alter table profiles add column if not exists is_adult_confirmed boolean not null default false;
+
+-- 2) blocks (ensure exists; RPC-only via RLS, no client policies)
+create table if not exists blocks (
+  blocker uuid not null,
+  blocked uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+alter table blocks enable row level security;
+
+-- 3) reports queue (RPC-only)
+create table if not exists reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null,
+  reported uuid not null,
+  reason text not null default '',
+  status text not null default 'pending' check (status in ('pending','reviewed')),
+  created_at timestamptz not null default now()
+);
+alter table reports enable row level security;
+
+-- 4) RPCs
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and role = 'admin')
+$$;
+
+create or replace function get_my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role from profiles where id = auth.uid()), 'user')
+$$;
+
+create or replace function block_user(p_target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_target is null or p_target = auth.uid() then raise exception 'bad target'; end if;
+  insert into blocks (blocker, blocked) values (auth.uid(), p_target) on conflict do nothing;
+end $$;
+
+create or replace function unblock_user(p_target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from blocks where blocker = auth.uid() and blocked = p_target;
+end $$;
+
+create or replace function get_my_blocks() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select blocked from blocks where blocker = auth.uid()
+$$;
+
+create or replace function report_user(p_target uuid, p_reason text default '') returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_target is null or p_target = auth.uid() then raise exception 'bad target'; end if;
+  insert into reports (reporter, reported, reason) values (auth.uid(), p_target, left(coalesce(p_reason,''), 500));
+end $$;
+
+create or replace function admin_get_reports(p_limit int default 100)
+returns setof reports
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select * from reports order by created_at desc limit least(p_limit, 500);
+end $$;
+
+create or replace function admin_mark_report(p_id uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_status not in ('pending','reviewed') then raise exception 'bad status'; end if;
+  update reports set status = p_status where id = p_id;
+end $$;
+
+create or replace function delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := auth.uid();
+begin
+  if v_me is null then raise exception 'not authenticated'; end if;
+  delete from balances where user_id = v_me;
+  delete from blocks where blocker = v_me or blocked = v_me;
+  delete from profiles where id = v_me;
+  delete from auth.users where id = v_me;
+end $$;
+
+-- 5) enforce blocks in DMs (redefine message trigger with block check added)
+create or replace function public.moderate_and_charge_message() returns trigger language plpgsql security definer set search_path to 'public' as $function$
+declare v_g_sender text; v_other uuid; v_g_other text; v_bal int;
+declare v_clean text;
+begin
+  v_clean := lower(coalesce(NEW.body, ''));
+  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'ممنوع تبعت أرقام هواتف في الشات'; end if;
+  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
+  if v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|إ[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*ق[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
+  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'ممنوع الكلام الخارج أو الإهانات في الشات'; end if;
+  if NEW.room like 'dm\_%' then
+    select gender into v_g_sender from profiles where id = NEW.sender;
+    select id into v_other from profiles where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender limit 1;
+    if v_other is not null then
+      if exists (select 1 from blocks where (blocker = NEW.sender and blocked = v_other) or (blocker = v_other and blocked = NEW.sender)) then
+        raise exception 'user blocked';
+      end if;
+      select gender into v_g_other from profiles where id = v_other;
+      insert into balances (user_id) values (NEW.sender), (v_other) on conflict (user_id) do nothing;
+      if v_g_sender = 'male' and v_g_other = 'female' then
+        select credits into v_bal from balances where user_id = NEW.sender;
+        if v_bal is null or v_bal < 1 then raise exception 'مفيش رصيد كفاية للرسايل المدفوعة'; end if;
+        update balances set credits = credits - 1, updated_at = now() where user_id = NEW.sender;
+        update balances set credits = credits + 1, updated_at = now() where user_id = v_other;
+      end if;
+    end if;
+  end if;
+  return NEW;
+end $function$;
+
+-- 6) bootstrap: حازم test account = admin (for the reports queue)
+update profiles set role = 'admin' where id = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135';
+
+-- ============================================================
+-- fix2
+-- ============================================================
+drop function if exists public.admin_mark_report(uuid, text);
+
+-- ============================================================
+-- fix3
+-- ============================================================
+alter table public.reports add column if not exists status text not null default 'pending';
+
+-- ============================================================
+-- tables
+-- ============================================================
+select table_name, string_agg(column_name::text || ' ' || data_type, ', ' order by ordinal_position) as cols
+from information_schema.columns
+where table_schema='public' and table_name in ('calls','follows','conversation_hides','messages','profiles')
+group by table_name;
+
+-- ============================================================
+-- follows
+-- ============================================================
+create table if not exists public.follows (
+  follower uuid not null references profiles(id) on delete cascade,
+  followed uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower, followed)
+);
+alter table public.follows enable row level security;
+drop policy if exists "follows read own" on public.follows;
+create policy "follows read own" on public.follows for select using (follower = auth.uid() or followed = auth.uid());
+drop policy if exists "follows insert own" on public.follows;
+create policy "follows insert own" on public.follows for insert with check (follower = auth.uid() and followed <> auth.uid());
+drop policy if exists "follows delete own" on public.follows;
+create policy "follows delete own" on public.follows for delete using (follower = auth.uid());
+
+create table if not exists public.conversation_hides (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  room text not null,
+  hidden_at timestamptz not null default now(),
+  primary key (user_id, room)
+);
+alter table public.conversation_hides enable row level security;
+drop policy if exists "hides own" on public.conversation_hides;
+create policy "hides own" on public.conversation_hides for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+alter table public.calls enable row level security;
+drop policy if exists "calls read own" on public.calls;
+create policy "calls read own" on public.calls for select using (caller = auth.uid() or callee = auth.uid());
+
+create or replace function public.follow_user(p_target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_target is null or p_target = auth.uid() then raise exception 'bad target'; end if;
+  if exists (select 1 from blocks where (blocker = auth.uid() and blocked = p_target) or (blocker = p_target and blocked = auth.uid())) then raise exception 'user blocked'; end if;
+  insert into follows (follower, followed) values (auth.uid(), p_target) on conflict do nothing;
+end $$;
+
+create or replace function public.unfollow_user(p_target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from follows where follower = auth.uid() and followed = p_target;
+end $$;
+
+create or replace function public.hide_conversation(p_room text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_room is null or p_room not like 'dm\_%' then raise exception 'bad room'; end if;
+  if not (auth.uid()::text = any (string_to_array(substring(p_room from 4), '_'))) then raise exception 'not a participant'; end if;
+  insert into conversation_hides (user_id, room) values (auth.uid(), p_room) on conflict do nothing;
+end $$;
+
+create or replace function public.moderate_and_charge_message() returns trigger language plpgsql security definer set search_path to 'public' as $function$
+declare v_g_sender text; v_other uuid; v_g_other text; v_bal int;
+declare v_clean text;
+begin
+  v_clean := lower(coalesce(NEW.body, ''));
+  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'ممنوع تبعت أرقام هواتف في الشات'; end if;
+  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
+  if v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
+  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'ممنوع الكلام الخارج أو الإهانات في الشات'; end if;
+  if NEW.room like 'dm\_%' then
+    select gender into v_g_sender from profiles where id = NEW.sender;
+    select id into v_other from profiles where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender limit 1;
+    if v_other is not null then
+      if exists (select 1 from blocks where (blocker = NEW.sender and blocked = v_other) or (blocker = v_other and blocked = NEW.sender)) then
+        raise exception 'user blocked';
+      end if;
+      delete from conversation_hides where room = NEW.room and user_id <> NEW.sender;
+      select gender into v_g_other from profiles where id = v_other;
+      insert into balances (user_id) values (NEW.sender), (v_other) on conflict (user_id) do nothing;
+      if v_g_sender = 'male' and v_g_other = 'female' then
+        select credits into v_bal from balances where user_id = NEW.sender;
+        if v_bal is null or v_bal < 1 then raise exception 'مفيش رصيد كفاية للرسايل المدفوعة'; end if;
+        update balances set credits = credits - 1, updated_at = now() where user_id = NEW.sender;
+        update balances set credits = credits + 1, updated_at = now() where user_id = v_other;
+      end if;
+    end if;
+  end if;
+  return NEW;
+end $function$;
+
+-- ============================================================
+-- grants
+-- ============================================================
+grant select, insert, delete on public.follows to authenticated;
+grant select, insert, delete on public.conversation_hides to authenticated;
+delete from public.messages where room='dm_5a2dff6e-dc5c-4774-823e-d3d9d16b4ce8_a51b0dee-2bc1-4780-8a61-8b71d2e2e135' and body='اختبار إظهار';
+
+-- ============================================================
+-- admin
+-- ============================================================
+alter table public.profiles add column if not exists suspended boolean not null default false;
+
+create or replace function public.admin_suspend_user(p_target uuid, p_suspend boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_target is null or p_target = auth.uid() then raise exception 'cannot suspend yourself'; end if;
+  if exists (select 1 from profiles where id = p_target and role = 'admin') then raise exception 'cannot suspend admin'; end if;
+  update profiles set suspended = p_suspend where id = p_target;
+  update auth.users set banned_until = case when p_suspend then '2999-01-01'::timestamptz else null end where id = p_target;
+end $$;
+
+create or replace function public.admin_get_reports2(p_limit int default 100)
+returns table (id bigint, reporter uuid, reported uuid, reporter_name text, reported_name text, reason text, status text, reported_suspended boolean, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select r.id::bigint, r.reporter, r.reported, coalesce(pr.display_name,'مستخدم'), coalesce(pd.display_name,'مستخدم'), r.reason, r.status, coalesce(pd.suspended,false), r.created_at
+    from reports r
+    left join profiles pr on pr.id = r.reporter
+    left join profiles pd on pd.id = r.reported
+    order by r.created_at desc limit least(p_limit, 500);
+end $$;
+
+create or replace function public.admin_mark_report(p_id text, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_status not in ('pending','reviewed','dismissed') then raise exception 'bad status'; end if;
+  update reports set status = p_status where id::text = p_id;
+end $$;
+
+create or replace function public.admin_pending_reports_count() returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then return 0; end if;
+  return (select count(*)::int from reports where status = 'pending');
+end $$;
+
+create or replace function public.check_sender_not_suspended() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from profiles where id = NEW.sender and suspended) then raise exception 'account suspended'; end if;
+  return NEW;
+end $$;
+drop trigger if exists messages_check_suspended on public.messages;
+create trigger messages_check_suspended before insert on public.messages for each row execute function public.check_sender_not_suspended();
+
+create or replace function public.check_caller_not_suspended() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from profiles where id = NEW.caller and suspended) then raise exception 'account suspended'; end if;
+  return NEW;
+end $$;
+drop trigger if exists calls_check_suspended on public.calls;
+create trigger calls_check_suspended before insert on public.calls for each row execute function public.check_caller_not_suspended();
+
+-- ============================================================
+-- admin2
+-- ============================================================
+create or replace function public.admin_list_users(p_search text default '', p_limit int default 50)
+returns table (id uuid, display_name text, gender text, suspended boolean, role text, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select p.id, p.display_name, p.gender, coalesce(p.suspended,false), coalesce(p.role,'user'), p.created_at
+    from profiles p
+    where p_search = '' or p.display_name ilike '%' || p_search || '%'
+    order by p.created_at desc limit least(p_limit, 200);
+end $$;
+
+create or replace function public.admin_stats()
+returns table (users_count int, calls_today int, minutes_today int, pending_reports int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select
+    (select count(*)::int from profiles),
+    (select count(*)::int from calls where started_at >= date_trunc('day', now())),
+    (select coalesce(sum(seconds),0)::int / 60 from calls where started_at >= date_trunc('day', now())),
+    (select count(*)::int from reports where status = 'pending');
+end $$;
+
+-- ============================================================
+-- agencies
+-- ============================================================
+create table if not exists public.agencies (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table public.agencies enable row level security;
+alter table public.profiles add column if not exists agency_id uuid references public.agencies(id) on delete set null;
+
+create or replace function public.admin_create_agency(p_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_name is null or length(trim(p_name)) < 2 then raise exception 'bad name'; end if;
+  insert into agencies (name) values (trim(p_name)) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.admin_list_agencies()
+returns table (id uuid, name text, members json)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select a.id, a.name,
+    coalesce((select json_agg(json_build_object('id', p.id, 'display_name', p.display_name)) from profiles p where p.agency_id = a.id), '[]'::json)
+    from agencies a order by a.created_at desc;
+end $$;
+
+create or replace function public.admin_assign_agency(p_user uuid, p_agency uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_agency is not null and not exists (select 1 from agencies where id = p_agency) then raise exception 'bad agency'; end if;
+  update profiles set agency_id = p_agency where id = p_user;
+end $$;
+
+create or replace function public.admin_delete_agency(p_agency uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  delete from agencies where id = p_agency;
+end $$;
+
+-- ============================================================
+-- admin4
+-- ============================================================
+drop function if exists public.admin_list_users(text, int);
+create or replace function public.admin_list_users(p_search text default '', p_limit int default 50)
+returns table (id uuid, display_name text, gender text, suspended boolean, role text, agency_id uuid, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select p.id, p.display_name, p.gender, coalesce(p.suspended,false), coalesce(p.role,'user'), p.agency_id, p.created_at
+    from profiles p
+    where p_search = '' or p.display_name ilike '%' || p_search || '%'
+    order by p.created_at desc limit least(p_limit, 200);
+end $$;
+alter table public.profiles add column if not exists agency_id uuid references public.agencies(id) on delete set null;
+
+-- ============================================================
+-- admin5
+-- ============================================================
+alter table public.agencies add column if not exists suspended boolean not null default false;
+
+create table if not exists public.app_settings (key text primary key, value text not null default '');
+alter table public.app_settings enable row level security;
+drop policy if exists "settings read" on public.app_settings;
+create policy "settings read" on public.app_settings for select using (true);
+grant select on public.app_settings to authenticated;
+
+create or replace function public.admin_suspend_agency(p_agency uuid, p_suspend boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update agencies set suspended = p_suspend where id = p_agency;
+end $$;
+
+create or replace function public.is_effectively_suspended(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from profiles p
+    left join agencies a on a.id = p.agency_id
+    where p.id = p_user and (coalesce(p.suspended,false) or coalesce(a.suspended,false))
+  )
+$$;
+
+create or replace function public.feature_enabled(p_key text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value from app_settings where key = p_key), 'true') = 'true'
+$$;
+
+create or replace function public.check_sender_not_suspended() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if is_effectively_suspended(NEW.sender) then raise exception 'account suspended'; end if;
+  if NEW.room like 'dm\_%' and not feature_enabled('dm_enabled') then raise exception 'الميزة متوقفة مؤقتًا'; end if;
+  return NEW;
+end $$;
+
+create or replace function public.check_caller_not_suspended() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if is_effectively_suspended(NEW.caller) then raise exception 'account suspended'; end if;
+  if not feature_enabled('calls_enabled') then raise exception 'الميزة متوقفة مؤقتًا'; end if;
+  return NEW;
+end $$;
+
+create or replace function public.admin_set_setting(p_key text, p_value text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  insert into app_settings (key, value) values (p_key, p_value)
+  on conflict (key) do update set value = excluded.value;
+end $$;
+
+drop function if exists public.admin_user_detail(uuid);
+create or replace function public.admin_user_detail(p_user uuid)
+returns table (id uuid, display_name text, gender text, region text, suspended boolean, role text, agency_name text, calls_count int, minutes_total int, reports_against int, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select p.id, p.display_name, p.gender, p.region, coalesce(p.suspended,false), coalesce(p.role,'user'),
+    a.name,
+    (select count(*)::int from calls c where c.caller = p.id or c.callee = p.id),
+    (select coalesce(sum(c2.seconds),0)::int/60 from calls c2 where c2.caller = p.id or c2.callee = p.id),
+    (select count(*)::int from reports r where r.reported = p.id),
+    p.created_at
+  from profiles p left join agencies a on a.id = p.agency_id
+  where p.id = p_user;
+end $$;
+
+drop function if exists public.admin_active_calls();
+create or replace function public.admin_active_calls()
+returns table (id uuid, caller_name text, callee_name text, mode text, started_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select c.id, coalesce(p1.display_name,'مستخدم'), coalesce(p2.display_name,'مستخدم'), c.mode, c.started_at
+    from calls c left join profiles p1 on p1.id = c.caller left join profiles p2 on p2.id = c.callee
+    where c.ended_at is null order by c.started_at desc limit 50;
+end $$;
+
+create or replace function public.admin_end_call(p_call uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update calls set ended_at = now(), seconds = coalesce(seconds, extract(epoch from now() - started_at)::int) where id = p_call and ended_at is null;
+end $$;
+
+-- ============================================================
+-- cleanup
+-- ============================================================
+delete from public.messages where body like 'اختبار وكالة%';
+
+-- ============================================================
+-- dm_reads
+-- ============================================================
+create table if not exists public.dm_reads (user_id uuid not null, room text not null, last_read_at timestamptz not null default now(), primary key (user_id, room));
+alter table public.dm_reads enable row level security;
+drop policy if exists "reads own" on public.dm_reads;
+create policy "reads own" on public.dm_reads for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.dm_reads to authenticated;
+
+-- ============================================================
+-- cleanup2
+-- ============================================================
+delete from public.messages where body like 'رسالة تجريبية للبادج%';
+
+-- ============================================================
+-- posts/comments/albums/rate limits/storage
+-- ============================================================
+-- posts
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null references profiles(id) on delete cascade,
+  body text not null default '',
+  image_path text,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.posts enable row level security;
+drop policy if exists "posts read" on public.posts;
+create policy "posts read" on public.posts for select using (not hidden);
+drop policy if exists "posts insert own" on public.posts;
+create policy "posts insert own" on public.posts for insert with check (author = auth.uid() and not is_effectively_suspended(auth.uid()));
+drop policy if exists "posts delete own" on public.posts;
+create policy "posts delete own" on public.posts for delete using (author = auth.uid());
+grant select, insert, delete on public.posts to authenticated;
+
+-- comments
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  author uuid not null references profiles(id) on delete cascade,
+  body text not null,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.comments enable row level security;
+drop policy if exists "comments read" on public.comments;
+create policy "comments read" on public.comments for select using (not hidden);
+drop policy if exists "comments insert own" on public.comments;
+create policy "comments insert own" on public.comments for insert with check (author = auth.uid() and not is_effectively_suspended(auth.uid()));
+drop policy if exists "comments delete" on public.comments;
+create policy "comments delete" on public.comments for delete using (author = auth.uid() or exists (select 1 from posts p where p.id = post_id and p.author = auth.uid()));
+grant select, insert, delete on public.comments to authenticated;
+
+-- album photos (visible to owner + their followers + admin)
+create table if not exists public.album_photos (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references profiles(id) on delete cascade,
+  path text not null,
+  caption text not null default '',
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.album_photos enable row level security;
+drop policy if exists "album read followers" on public.album_photos;
+create policy "album read followers" on public.album_photos for select using (
+  not hidden and (owner = auth.uid() or is_admin() or exists (select 1 from follows f where f.follower = auth.uid() and f.followed = owner))
+);
+drop policy if exists "album insert own" on public.album_photos;
+create policy "album insert own" on public.album_photos for insert with check (owner = auth.uid() and not is_effectively_suspended(auth.uid()));
+drop policy if exists "album delete own" on public.album_photos;
+create policy "album delete own" on public.album_photos for delete using (owner = auth.uid());
+grant select, insert, delete on public.album_photos to authenticated;
+
+-- rate limits
+create or replace function public.rl_posts() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not feature_enabled('posts_enabled') then raise exception 'الميزة متوقفة مؤقتًا'; end if;
+  if (select count(*) from posts where author = NEW.author and created_at > now() - interval '1 hour') >= 20 then raise exception 'نشرت بوستات كتير في وقت قصير، استنى شوية'; end if;
+  return NEW;
+end $$;
+drop trigger if exists posts_rl on public.posts;
+create trigger posts_rl before insert on public.posts for each row execute function public.rl_posts();
+
+create or replace function public.rl_comments() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from comments where author = NEW.author and created_at > now() - interval '1 hour') >= 40 then raise exception 'علّقت كتير في وقت قصير، استنى شوية'; end if;
+  return NEW;
+end $$;
+drop trigger if exists comments_rl on public.comments;
+create trigger comments_rl before insert on public.comments for each row execute function public.rl_comments();
+
+create or replace function public.rl_messages() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if NEW.room like 'dm\_%' and (select count(*) from messages where sender = NEW.sender and created_at > now() - interval '1 minute') >= 30 then raise exception 'بعت رسايل كتير بسرعة، استنى دقيقة'; end if;
+  return NEW;
+end $$;
+drop trigger if exists messages_rl on public.messages;
+create trigger messages_rl before insert on public.messages for each row execute function public.rl_messages();
+
+create or replace function public.rl_calls() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from calls where caller = NEW.caller and started_at > now() - interval '1 hour') >= 30 then raise exception 'عملت مكالمات كتير في وقت قصير'; end if;
+  return NEW;
+end $$;
+drop trigger if exists calls_rl on public.calls;
+create trigger calls_rl before insert on public.calls for each row execute function public.rl_calls();
+
+-- storage buckets with size/type limits
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('post-images','post-images',true,5242880,array['image/jpeg','image/png','image/webp']),
+       ('album-photos','album-photos',true,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "img insert own folder" on storage.objects;
+create policy "img insert own folder" on storage.objects for insert with check (bucket_id in ('post-images','album-photos') and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "img delete own folder" on storage.objects;
+create policy "img delete own folder" on storage.objects for delete using (bucket_id in ('post-images','album-photos') and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- reports: content context
+alter table public.reports add column if not exists content_type text;
+alter table public.reports add column if not exists content_id text;
+create or replace function public.report_content(p_target uuid, p_type text, p_content_id text, p_reason text default '') returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_target is null or p_target = auth.uid() then raise exception 'bad target'; end if;
+  if p_type not in ('post','comment','photo','user') then raise exception 'bad type'; end if;
+  insert into reports (reporter, reported, reason, content_type, content_id) values (auth.uid(), p_target, left(coalesce(p_reason,''), 500), p_type, p_content_id);
+end $$;
+
+create or replace function public.admin_hide_content(p_type text, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_type = 'post' then update posts set hidden = true where id::text = p_id;
+  elsif p_type = 'comment' then update comments set hidden = true where id::text = p_id;
+  elsif p_type = 'photo' then update album_photos set hidden = true where id::text = p_id;
+  else raise exception 'bad type'; end if;
+end $$;
+
+drop function if exists public.admin_get_reports2(int);
+create or replace function public.admin_get_reports2(p_limit int default 100)
+returns table (id bigint, reporter uuid, reported uuid, reporter_name text, reported_name text, reason text, status text, reported_suspended boolean, content_type text, content_id text, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select r.id::bigint, r.reporter, r.reported, coalesce(pr.display_name,'مستخدم'), coalesce(pd.display_name,'مستخدم'), r.reason, r.status, coalesce(pd.suspended,false), r.content_type, r.content_id, r.created_at
+    from reports r
+    left join profiles pr on pr.id = r.reporter
+    left join profiles pd on pd.id = r.reported
+    order by r.created_at desc limit least(p_limit, 500);
+end $$;
+
+-- ============================================================
+-- rooms
+-- ============================================================
+create table if not exists public.rooms (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  seats int not null default 8,
+  enabled boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.rooms enable row level security;
+drop policy if exists "rooms read" on public.rooms;
+create policy "rooms read" on public.rooms for select using (enabled or is_admin());
+grant select on public.rooms to authenticated;
+
+create or replace function public.admin_create_room(p_name text, p_seats int default 8) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  insert into rooms (name, seats) values (left(p_name, 60), least(greatest(p_seats, 2), 20));
+end $$;
+create or replace function public.admin_delete_room(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  delete from rooms where id = p_id;
+end $$;
+create or replace function public.admin_toggle_room(p_id uuid, p_enabled boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update rooms set enabled = p_enabled where id = p_id;
+end $$;
+
+insert into public.rooms (name, seats) values
+  ('قعدة بلدي', 8), ('أهوة شعبي', 8), ('ستوديو الغنا', 6), ('سهرة طرب', 12)
+on conflict do nothing;
+insert into app_settings (key, value) values ('rooms_enabled','true') on conflict (key) do nothing;
+
+-- ============================================================
+-- rooms info/price/password
+-- ============================================================
+create extension if not exists pgcrypto;
+alter table public.rooms add column if not exists info text not null default '';
+alter table public.rooms add column if not exists entry_price int not null default 0;
+alter table public.rooms add column if not exists password_hash text;
+
+create or replace function public.admin_create_room(p_name text, p_seats int default 8, p_info text default '', p_password text default '', p_price int default 0) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  insert into rooms (name, seats, info, entry_price, password_hash)
+  values (left(p_name, 60), least(greatest(p_seats, 2), 20), left(p_info, 300), greatest(p_price, 0),
+          case when p_password is null or p_password = '' then null else crypt(p_password, gen_salt('bf')) end);
+end $$;
+drop function if exists public.admin_create_room(text, int);
+
+create or replace function public.admin_update_room(p_id uuid, p_name text, p_info text, p_seats int, p_price int, p_password text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update rooms set name = left(p_name, 60), info = left(p_info, 300), seats = least(greatest(p_seats, 2), 20), entry_price = greatest(p_price, 0),
+    password_hash = case when p_password is null or p_password = '' then null else crypt(p_password, gen_salt('bf')) end
+  where id = p_id;
+end $$;
+
+create or replace function public.join_room(p_room uuid, p_password text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare r record; price int;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  select * into r from rooms where id = p_room and enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if r.password_hash is not null and (p_password is null or crypt(p_password, r.password_hash) <> r.password_hash) then
+    raise exception 'كلمة السر غلط';
+  end if;
+  price := case when feature_enabled('rooms_paid_enabled') then r.entry_price else 0 end;
+  if price > 0 then
+    insert into balances (user_id, credits) values (auth.uid(), 10000) on conflict (user_id) do nothing;
+    update balances set credits = credits - price where user_id = auth.uid() and credits >= price;
+    if not found then raise exception 'رصيدك مش كفاية لدخول الغرفة دي'; end if;
+  end if;
+end $$;
+insert into app_settings (key, value) values ('rooms_paid_enabled','false') on conflict (key) do nothing;
+
+-- ============================================================
+-- rooms flag policy
+-- ============================================================
+drop policy if exists "rooms read" on public.rooms;
+create policy "rooms read" on public.rooms for select using ((enabled and feature_enabled('rooms_enabled')) or is_admin());
+
+-- ============================================================
+-- rooms final functions
+-- ============================================================
+create or replace function public.admin_create_room(p_name text, p_seats int default 8, p_info text default '', p_password text default '', p_price int default 0) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  insert into rooms (name, seats, info, entry_price, password_hash)
+  values (left(p_name, 60), least(greatest(p_seats, 2), 20), left(p_info, 300), greatest(p_price, 0),
+          case when p_password is null or p_password = '' then null else extensions.crypt(p_password, extensions.gen_salt('bf')) end);
+end $$;
+
+create or replace function public.join_room(p_room uuid, p_password text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype; price int;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  select * into r from rooms where id = p_room and enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if r.password_hash is not null and (p_password is null or extensions.crypt(p_password, r.password_hash) <> r.password_hash) then
+    raise exception 'كلمة السر غلط';
+  end if;
+  price := case when feature_enabled('rooms_paid_enabled') then r.entry_price else 0 end;
+  if price > 0 then
+    insert into balances (user_id, credits) values (auth.uid(), 10000) on conflict (user_id) do nothing;
+    update balances set credits = credits - price where user_id = auth.uid() and credits >= price;
+    if not found then raise exception 'رصيدك مش كفاية لدخول الغرفة دي'; end if;
+  end if;
+end $$;
+
+-- ============================================================
+-- room moderation
+-- ============================================================
+alter table public.rooms add column if not exists owner uuid references auth.users(id);
+update public.rooms set owner = 'a51b0dee-2bc1-4780-8a61-8b71d2e2e135' where owner is null;
+update public.rooms set seats = 12 where seats < 12;
+
+create table if not exists public.room_seats (
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  seat int not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  muted boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (room_id, seat)
+);
+create unique index if not exists room_seats_user on public.room_seats(room_id, user_id);
+alter table public.room_seats enable row level security;
+drop policy if exists "room_seats read" on public.room_seats;
+create policy "room_seats read" on public.room_seats for select to authenticated using (true);
+grant select on public.room_seats to authenticated;
+
+create table if not exists public.room_bans (
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  banned_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+alter table public.room_bans enable row level security;
+drop policy if exists "room_bans read" on public.room_bans;
+create policy "room_bans read" on public.room_bans for select to authenticated using (true);
+grant select on public.room_bans to authenticated;
+
+create table if not exists public.room_mods (
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  granted_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+alter table public.room_mods enable row level security;
+drop policy if exists "room_mods read" on public.room_mods;
+create policy "room_mods read" on public.room_mods for select to authenticated using (true);
+grant select on public.room_mods to authenticated;
+
+create or replace function public.is_room_mod(p_room uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select public.is_admin()
+     or exists(select 1 from public.rooms r where r.id = p_room and r.owner = auth.uid())
+     or exists(select 1 from public.room_mods m where m.room_id = p_room and m.user_id = auth.uid());
+$$;
+
+create or replace function public.join_room(p_room uuid, p_password text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype; price int;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  select * into r from rooms where id = p_room and enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if exists(select 1 from room_bans where room_id = p_room and user_id = auth.uid()) then
+    raise exception 'اتحظرت من الغرفة دي';
+  end if;
+  if r.password_hash is not null and (p_password is null or extensions.crypt(p_password, r.password_hash) <> r.password_hash) then
+    raise exception 'كلمة السر غلط';
+  end if;
+  price := case when feature_enabled('rooms_paid_enabled') then r.entry_price else 0 end;
+  if price > 0 then
+    insert into balances (user_id, credits) values (auth.uid(), 10000) on conflict (user_id) do nothing;
+    update balances set credits = credits - price where user_id = auth.uid() and credits >= price;
+    if not found then raise exception 'رصيدك مش كفاية لدخول الغرفة دي'; end if;
+  end if;
+end $$;
+
+create or replace function public.take_seat(p_room uuid, p_seat int) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  select * into r from rooms where id = p_room and enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if exists(select 1 from room_bans where room_id = p_room and user_id = auth.uid()) then
+    raise exception 'اتحظرت من الغرفة دي';
+  end if;
+  if p_seat < 0 or p_seat >= r.seats then raise exception 'مقعد غلط'; end if;
+  delete from room_seats where room_id = p_room and user_id = auth.uid();
+  insert into room_seats (room_id, seat, user_id) values (p_room, p_seat, auth.uid());
+exception when unique_violation then
+  raise exception 'المقعد ده اتاخد';
+end $$;
+
+create or replace function public.leave_seat(p_room uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from room_seats where room_id = p_room and user_id = auth.uid();
+end $$;
+
+create or replace function public.set_seat_muted(p_room uuid, p_muted boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update room_seats set muted = p_muted where room_id = p_room and user_id = auth.uid();
+end $$;
+
+create or replace function public.mod_set_muted(p_room uuid, p_user uuid, p_muted boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_room_mod(p_room) then raise exception 'مش مشرف'; end if;
+  update room_seats set muted = p_muted where room_id = p_room and user_id = p_user;
+end $$;
+
+create or replace function public.mod_kick_seat(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_room_mod(p_room) then raise exception 'مش مشرف'; end if;
+  if exists(select 1 from rooms where id = p_room and owner = p_user) and not is_admin() then raise exception 'مينفعش تنزل صاحب الغرفة'; end if;
+  delete from room_seats where room_id = p_room and user_id = p_user;
+end $$;
+
+create or replace function public.mod_kick_room(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_room_mod(p_room) then raise exception 'مش مشرف'; end if;
+  if exists(select 1 from rooms where id = p_room and owner = p_user) and not is_admin() then raise exception 'مينفعش تطرد صاحب الغرفة'; end if;
+  delete from room_seats where room_id = p_room and user_id = p_user;
+  insert into room_bans (room_id, user_id, banned_by) values (p_room, p_user, auth.uid()) on conflict do nothing;
+end $$;
+
+create or replace function public.mod_unban(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_room_mod(p_room) then raise exception 'مش مشرف'; end if;
+  delete from room_bans where room_id = p_room and user_id = p_user;
+end $$;
+
+create or replace function public.room_mod_add(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (is_admin() or exists(select 1 from rooms where id = p_room and owner = auth.uid())) then raise exception 'مش صاحب الغرفة'; end if;
+  insert into room_mods (room_id, user_id, granted_by) values (p_room, p_user, auth.uid()) on conflict do nothing;
+end $$;
+
+create or replace function public.room_mod_remove(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (is_admin() or exists(select 1 from rooms where id = p_room and owner = auth.uid())) then raise exception 'مش صاحب الغرفة'; end if;
+  delete from room_mods where room_id = p_room and user_id = p_user;
+end $$;
+
+create or replace function public.follow_counts(p_user uuid) returns table(followers bigint, following bigint)
+language sql security definer stable set search_path = public as $$
+  select (select count(*) from follows where followed = p_user),
+         (select count(*) from follows where follower = p_user);
+$$;
+
+-- ============================================================
+-- realtime publication
+-- ============================================================
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'room_seats') then
+    alter publication supabase_realtime add table room_seats; end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'room_bans') then
+    alter publication supabase_realtime add table room_bans; end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'room_mods') then
+    alter publication supabase_realtime add table room_mods; end if;
+end $$;
+
+-- ============================================================
+-- notifications
+-- ============================================================
+create table if not exists public.notifications (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null,
+  body text not null,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.notifications enable row level security;
+drop policy if exists "notif read own" on public.notifications;
+create policy "notif read own" on public.notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists "notif update own" on public.notifications;
+create policy "notif update own" on public.notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, update on public.notifications to authenticated;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='notifications') then
+    alter publication supabase_realtime add table notifications; end if;
+end $$;
+
+create or replace function public.notify_follow() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  select display_name into nm from profiles where id = NEW.follower;
+  insert into notifications (user_id, kind, body)
+  values (NEW.followed, 'follow', coalesce(nm, 'حد') || ' بدأ يتابعك');
+  return NEW;
+end $$;
+drop trigger if exists follows_notify on public.follows;
+create trigger follows_notify after insert on public.follows for each row execute function public.notify_follow();
+
+create or replace function public.notify_dm() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a uuid; b uuid; recip uuid;
+begin
+  if NEW.room not like 'dm\_%' escape '\' then return NEW; end if;
+  a := nullif(split_part(NEW.room, '_', 2), '')::uuid;
+  b := nullif(split_part(NEW.room, '_', 3), '')::uuid;
+  if a is null or b is null then return NEW; end if;
+  recip := case when NEW.sender = a then b else a end;
+  insert into notifications (user_id, kind, body)
+  values (recip, 'dm', coalesce(NEW.sender_name, 'حد') || ' بعت لك رسالة');
+  return NEW;
+end $$;
+drop trigger if exists messages_notify on public.messages;
+create trigger messages_notify after insert on public.messages for each row execute function public.notify_dm();
+
+-- ============================================================
+-- hardening
+-- ============================================================
+-- 1. lock down room password hashes: generated flag + revoke column read
+alter table public.rooms add column if not exists has_password boolean generated always as (password_hash is not null) stored;
+revoke select (password_hash) on public.rooms from authenticated;
+revoke select (password_hash) on public.rooms from anon;
+
+-- 2. room membership for chat read enforcement
+create table if not exists public.room_members (
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+alter table public.room_members enable row level security;
+drop policy if exists "room_members read own" on public.room_members;
+create policy "room_members read own" on public.room_members for select to authenticated
+  using (user_id = auth.uid() or is_room_mod(room_id));
+grant select on public.room_members to authenticated;
+
+-- 3. join_room records membership (same checks as before)
+create or replace function public.join_room(p_room uuid, p_password text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype; price int;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  select * into r from rooms where id = p_room and enabled;
+  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if exists(select 1 from room_bans where room_id = p_room and user_id = auth.uid()) then
+    raise exception 'اتحظرت من الغرفة دي';
+  end if;
+  if r.password_hash is not null and (p_password is null or extensions.crypt(p_password, r.password_hash) <> r.password_hash) then
+    raise exception 'كلمة السر غلط';
+  end if;
+  price := case when feature_enabled('rooms_paid_enabled') then r.entry_price else 0 end;
+  if price > 0 then
+    insert into balances (user_id, credits) values (auth.uid(), 10000) on conflict (user_id) do nothing;
+    update balances set credits = credits - price where user_id = auth.uid() and credits >= price;
+    if not found then raise exception 'رصيدك مش كفاية لدخول الغرفة دي'; end if;
+  end if;
+  insert into room_members (room_id, user_id) values (p_room, auth.uid()) on conflict do nothing;
+end $$;
+
+create or replace function public.leave_room(p_room uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from room_seats where room_id = p_room and user_id = auth.uid();
+  delete from room_members where room_id = p_room and user_id = auth.uid();
+end $$;
+
+-- kick from room also removes membership
+create or replace function public.mod_kick_room(p_room uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_room_mod(p_room) then raise exception 'مش مشرف'; end if;
+  if exists(select 1 from rooms where id = p_room and owner = p_user) and not is_admin() then raise exception 'مينفعش تطرد صاحب الغرفة'; end if;
+  delete from room_seats where room_id = p_room and user_id = p_user;
+  delete from room_members where room_id = p_room and user_id = p_user;
+  insert into room_bans (room_id, user_id, banned_by) values (p_room, p_user, auth.uid()) on conflict do nothing;
+end $$;
+
+-- 4. tighten messages read: own DMs, lobby/public rooms, joined rm_ rooms only
+drop policy if exists "messages readable by members" on public.messages;
+create policy "messages readable by members" on public.messages for select to authenticated using (
+  (room like 'dm\_%' escape '\' and room like '%' || auth.uid()::text || '%')
+  or (room not like 'dm\_%' escape '\' and room not like 'rm\_%' escape '\')
+  or (room like 'rm\_%' escape '\' and exists (
+        select 1 from public.room_members m
+        where m.room_id = nullif(substring(room from 4), '')::uuid and m.user_id = auth.uid()))
+);
