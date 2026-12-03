@@ -1815,3 +1815,138 @@ begin
     'room_minutes', user_metric(p.id,'room_minutes'),
     'followers', user_metric(p.id,'followers'));
 end $$;
+
+
+-- ---------- user IDs & agency join codes (v10) ----------
+-- short unique numeric profile ID
+create sequence if not exists public.profiles_user_code_seq start 100001;
+alter table public.profiles add column if not exists user_code bigint;
+update public.profiles set user_code = nextval('public.profiles_user_code_seq') where user_code is null;
+alter table public.profiles alter column user_code set default nextval('public.profiles_user_code_seq');
+alter table public.profiles alter column user_code set not null;
+create unique index if not exists profiles_user_code_uq on public.profiles(user_code);
+
+-- unique random agent code per agency
+alter table public.agencies add column if not exists code text;
+create unique index if not exists agencies_code_uq on public.agencies(code) where code is not null;
+
+create or replace function public.gen_agency_code() returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare c text; i int := 0;
+begin
+  loop
+    c := lpad(floor(random()*1000000)::bigint::text, 6, '0');
+    exit when not exists (select 1 from agencies where code = c);
+    i := i + 1; if i > 50 then raise exception 'code gen failed'; end if;
+  end loop;
+  return c;
+end $$;
+
+update public.agencies set code = public.gen_agency_code() where kind = 'hosting' and code is null;
+
+create or replace function public.admin_create_agency_kind(p_name text, p_kind text, p_details text default '') returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  if p_kind not in ('hosting','charging') then raise exception 'نوع الوكالة غلط'; end if;
+  if p_name is null or length(trim(p_name)) < 2 then raise exception 'bad name'; end if;
+  insert into agencies (name, kind, details, code) values (trim(p_name), p_kind, left(coalesce(p_details,''), 500), case when p_kind = 'hosting' then gen_agency_code() else null end) returning id into v_id;
+  return v_id;
+end $$;
+
+drop function if exists public.admin_list_agencies2();
+create function public.admin_list_agencies2()
+returns table (id uuid, name text, kind text, details text, suspended boolean, agent_id uuid, agent_name text, code text, created_at timestamptz, members json)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select a.id, a.name, a.kind, a.details, coalesce(a.suspended,false), a.agent_id,
+    (select p.display_name from profiles p where p.id = a.agent_id), a.code, a.created_at,
+    coalesce((select json_agg(json_build_object('id', p.id, 'display_name', p.display_name, 'user_code', p.user_code)) from profiles p where p.agency_id = a.id), '[]'::json)
+    from agencies a order by a.created_at desc;
+end $$;
+
+create or replace function public.agency_center(p_agency uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int;
+begin
+  if p_agency is null then
+    select * into a from agencies where agent_id = auth.uid();
+  else
+    if not is_admin() then raise exception 'not admin'; end if;
+    select * into a from agencies where id = p_agency;
+  end if;
+  if not found then return null; end if;
+  res := jsonb_build_object('id', a.id, 'name', a.name, 'kind', a.kind, 'details', a.details,
+    'suspended', coalesce(a.suspended,false), 'created_at', a.created_at,
+    'agent_name', (select p.display_name from profiles p where p.id = a.agent_id));
+  if a.kind = 'hosting' then
+    select count(*)::int into tot from agencies where kind = 'hosting';
+    select r into rk from (
+      select ag.id, row_number() over (order by
+        (select count(*) from profiles p where p.agency_id = ag.id) desc,
+        (select coalesce(sum(c.seconds),0) from calls c join profiles p on p.id in (c.caller, c.callee) where p.agency_id = ag.id) desc,
+        ag.created_at) as r
+      from agencies ag where ag.kind = 'hosting') x where x.id = a.id;
+    select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar', p.avatar, 'gender', p.gender, 'user_code', p.user_code,
+        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'))
+        order by p.display_name), '[]'::jsonb) into hosts from profiles p where p.agency_id = a.id;
+    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int
+      into hc, tm, tf from profiles p where p.agency_id = a.id;
+    res := res || jsonb_build_object('code', a.code, 'rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'hosts', hosts);
+  end if;
+  return res;
+end $$;
+
+create or replace function public.join_agency_by_code(p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare p profiles%rowtype; a agencies%rowtype;
+begin
+  select * into p from profiles where id = auth.uid();
+  if not found then raise exception 'no profile'; end if;
+  if p.gender is distinct from 'female' then raise exception 'الميزة دي للمضيفات بس'; end if;
+  if p.agency_id is not null then raise exception 'إنتي بالفعل في وكالة. الإدارة هي اللي تنقلك'; end if;
+  select * into a from agencies where code = trim(coalesce(p_code,'')) and kind = 'hosting';
+  if not found then raise exception 'الكود ده مش صحيح'; end if;
+  if coalesce(a.suspended,false) then raise exception 'الوكالة دي موقوفة دلوقتي'; end if;
+  update profiles set agency_id = a.id where id = auth.uid();
+  return a.name;
+end $$;
+
+create or replace function public.admin_assign_agency_by_code(p_user_code bigint, p_agency uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_user uuid;
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  select id into v_user from profiles where user_code = p_user_code;
+  if not found then raise exception 'مفيش مستخدم بالرقم ده'; end if;
+  if p_agency is not null and not exists (select 1 from agencies where id = p_agency) then raise exception 'bad agency'; end if;
+  if p_agency is not null and exists (select 1 from agencies where id = p_agency and kind = 'charging') then raise exception 'وكالات الشحن مفيهاش مضيفين'; end if;
+  update profiles set agency_id = p_agency where id = v_user;
+end $$;
+
+drop function if exists public.search_users(text);
+create function public.search_users(p_q text) returns table(id uuid, display_name text, gender text, region text, avatar text, user_code bigint)
+language sql security definer stable set search_path = public as $$
+  select p.id, p.display_name, p.gender, p.region, p.avatar, p.user_code
+  from profiles p
+  where coalesce(p.suspended, false) = false
+    and p.id <> auth.uid()
+    and length(coalesce(p_q, '')) >= 1
+    and (p.display_name ilike '%' || p_q || '%' or p.user_code::text = trim(p_q))
+  order by p.display_name
+  limit 30;
+$$;
+
+drop function if exists public.admin_list_users(text, int);
+create function public.admin_list_users(p_search text default '', p_limit int default 50)
+returns table (id uuid, display_name text, gender text, suspended boolean, role text, agency_id uuid, created_at timestamptz, user_code bigint)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return query select p.id, p.display_name, p.gender, coalesce(p.suspended,false), coalesce(p.role,'user'), p.agency_id, p.created_at, p.user_code
+    from profiles p
+    where p_search = '' or p.display_name ilike '%' || p_search || '%' or p.user_code::text = trim(p_search)
+    order by p.created_at desc limit least(p_limit, 200);
+end $$;
