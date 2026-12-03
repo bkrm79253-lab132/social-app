@@ -208,6 +208,13 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       </div>
     </section>
 
+    <section id="view-profile" hidden>
+      <div class="card">
+        <button id="profile-back" class="secondary" aria-label="رجوع">→ رجوع</button>
+        <div id="profile-box" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section id="view-messages" hidden>
       <div class="card">
         <h2>الرسايل</h2>
@@ -461,7 +468,7 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room","profile"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
@@ -627,6 +634,9 @@ async function renderFollows() {
     });
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("b"); nm.textContent = pr.display_name || "مستخدم"; nm.style.flex = "1";
+    nm.setAttribute("role", "button"); nm.style.cursor = "pointer";
+    nm.setAttribute("aria-label", "الملف الشخصي لـ " + (pr.display_name || "مستخدم"));
+    nm.addEventListener("click", () => { profileBack = "messages"; openProfile(pr.id, { name: pr.display_name }); });
     const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
     balb.setAttribute("aria-label", "ألبوم صور " + (pr.display_name || "مستخدم"));
     balb.addEventListener("click", () => openAlbum(pr.id, pr.display_name));
@@ -880,6 +890,10 @@ function postCard(post, pr) {
   const av = document.createElement("div"); av.className = "avatar"; av.textContent = pr.avatar || (pr.display_name || "؟").slice(0, 1);
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
   nm.textContent = (pr.display_name || "مستخدم") + " — " + new Date(post.created_at).toLocaleString("ar-EG");
+  head.setAttribute("role", "button");
+  head.setAttribute("aria-label", "الملف الشخصي لـ " + (pr.display_name || "مستخدم"));
+  head.style.cursor = "pointer";
+  head.addEventListener("click", () => { profileBack = "posts"; openProfile(post.author, { name: pr.display_name, avatar: pr.avatar }); });
   head.append(av, nm);
   card.appendChild(head);
   if (post.body) { const bd = document.createElement("p"); bd.textContent = post.body; card.appendChild(bd); }
@@ -1205,6 +1219,96 @@ $("room-leave").addEventListener("click", async () => {
   showView("rooms");
 });
 
+// ---------- profile page ----------
+let profileBack = "people";
+async function openProfile(uid, hint) {
+  showView("profile");
+  const box = $("profile-box");
+  box.innerHTML = '<p class="sub">بنحمّل الملف...</p>';
+  const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, region, created_at").eq("id", uid).maybeSingle();
+  let online = null;
+  if (presence) {
+    const st = presence.presenceState();
+    for (const k of Object.keys(st)) for (const p of st[k]) if (p.id === uid) online = p;
+  }
+  const name = (pr && pr.display_name) || (online && online.name) || (hint && hint.name) || "مستخدم";
+  const avatar = (pr && pr.avatar) || (online && online.avatar) || "";
+  const gender = (pr && pr.gender) || (online && online.gender) || "";
+  const region = (pr && pr.region) || (online && online.region) || "";
+  box.innerHTML = "";
+  const head = document.createElement("div"); head.className = "person";
+  const av = document.createElement("div"); av.className = "avatar"; av.style.fontSize = "1.6rem";
+  av.textContent = avatar || name.slice(0, 1);
+  const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
+  nm.textContent = name + (online ? " 🟢" : "") + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
+  head.append(av, nm); box.appendChild(head);
+  const meta = document.createElement("p"); meta.className = "sub";
+  meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "");
+  box.appendChild(meta);
+  // counts
+  const cnt = document.createElement("p"); cnt.className = "sub";
+  let followers = "—", following = "—";
+  try { const { count } = await sb.from("follows").select("*", { count: "exact", head: true }).eq("followed", uid); if (count !== null) followers = count; } catch (e) {}
+  try { const { count } = await sb.from("follows").select("*", { count: "exact", head: true }).eq("follower", uid); if (count !== null) following = count; } catch (e) {}
+  cnt.textContent = "المتابعين: " + followers + " — بيتابع: " + following;
+  box.appendChild(cnt);
+  // actions
+  const actions = document.createElement("div"); actions.className = "person";
+  if (uid === me.id) {
+    const be = document.createElement("button"); be.textContent = "✏️ تعديل الملف"; be.className = "secondary";
+    be.addEventListener("click", () => { $("edit-profile-open").click(); });
+    actions.appendChild(be);
+  } else {
+    const bfol = document.createElement("button"); bfol.className = "secondary";
+    const isF = myFollowing.has(uid);
+    bfol.textContent = isF ? "✓ متابع" : "➕ تابع";
+    bfol.setAttribute("aria-label", (isF ? "إلغاء متابعة " : "تابع ") + name);
+    bfol.addEventListener("click", async () => {
+      if (myFollowing.has(uid)) { await sb.rpc("unfollow_user", { p_target: uid }); }
+      else { await sb.rpc("follow_user", { p_target: uid }); }
+      await refreshFollowing(); openProfile(uid, hint);
+    });
+    const bm = document.createElement("button"); bm.textContent = "مراسلة"; bm.className = "secondary";
+    bm.addEventListener("click", () => openDm(uid, name));
+    const bv = document.createElement("button"); bv.textContent = "صوت"; bv.className = "secondary";
+    bv.addEventListener("click", () => invite(online || { id: uid, name, gender, dnd: false }, "voice"));
+    const bvd = document.createElement("button"); bvd.textContent = "فيديو"; bvd.className = "secondary";
+    bvd.addEventListener("click", () => invite(online || { id: uid, name, gender, dnd: false }, "video"));
+    const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+    balb.setAttribute("aria-label", "ألبوم صور " + name);
+    balb.addEventListener("click", () => openAlbum(uid, name));
+    const bblk = document.createElement("button"); bblk.textContent = "🚫"; bblk.className = "secondary";
+    bblk.setAttribute("aria-label", "حظر " + name);
+    bblk.addEventListener("click", async () => {
+      if (!confirm("تحظر " + name + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
+      await sb.rpc("block_user", { p_target: uid });
+      await refreshBlocks(); showView(profileBack);
+    });
+    const brp = document.createElement("button"); brp.textContent = "⚠️"; brp.className = "secondary";
+    brp.setAttribute("aria-label", "إبلاغ عن " + name);
+    brp.addEventListener("click", async () => {
+      const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
+      if (reason === null) return;
+      await sb.rpc("report_user", { p_target: uid, p_reason: reason });
+      alert("وصل البلاغ للإدارة. شكرًا.");
+    });
+    actions.append(bfol, bm, bv, bvd, balb, bblk, brp);
+  }
+  box.appendChild(actions);
+  // their posts
+  const ph = document.createElement("h2"); ph.textContent = "البوستات"; box.appendChild(ph);
+  if (uid !== me.id && !myFollowing.has(uid)) {
+    const pn = document.createElement("p"); pn.className = "sub";
+    pn.textContent = "بوستات " + name + " متاحة للمتابعين بس. تابعه عشان تشوفها.";
+    box.appendChild(pn); return;
+  }
+  const { data: posts } = await sb.from("posts").select("id, author, body, image_path, created_at").eq("author", uid).order("created_at", { ascending: false }).limit(50);
+  if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "مفيش بوستات لسه."; box.appendChild(pn); return; }
+  const prLite = { display_name: name, avatar };
+  for (const post of posts) box.appendChild(postCard(post, prLite));
+}
+$("profile-back").addEventListener("click", () => showView(profileBack));
+
 // ---------- admin rooms ----------
 async function renderAdminRooms() {
   if (myRole !== "admin") return;
@@ -1332,7 +1436,10 @@ function renderPeople() {
       const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
       balb.setAttribute("aria-label", "ألبوم صور " + (p.name || "مستخدم"));
       balb.addEventListener("click", () => openAlbum(p.id, p.name));
-      row.append(av, nm, bm, bv, bvd, bfol2, balb, bblk, brp);
+      const bpr = document.createElement("button"); bpr.textContent = "👤"; bpr.className = "secondary";
+      bpr.setAttribute("aria-label", "الملف الشخصي لـ " + (p.name || "مستخدم"));
+      bpr.addEventListener("click", () => { profileBack = "people"; openProfile(p.id, p); });
+      row.append(av, nm, bm, bv, bvd, bfol2, balb, bpr, bblk, brp);
       box.appendChild(row);
     }
   }
