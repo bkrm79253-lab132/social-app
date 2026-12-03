@@ -134,6 +134,9 @@ textarea { width:100%; border-radius:.6rem; padding:.5rem; font:inherit; border:
 .seats { display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin:.6rem 0; }
 .seat { aspect-ratio:.85; border:2px dashed var(--card-border); border-radius:1rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; padding:.3rem; }
 .seat.taken { border-style:solid; border-color:var(--gold,#c9a227); }
+.seat.hl { box-shadow:0 0 14px 2px var(--gold,#c9a227); background:rgba(201,162,39,.12); }
+.avatar.frame { box-shadow:0 0 0 3px var(--gold,#c9a227), 0 0 0 5px var(--lvlc,#b84a1a); }
+.lvl-line { color:var(--muted); font-size:.9rem; margin:.2rem 0; }
 .seat .avatar { width:2.6rem; height:2.6rem; font-size:1.3rem; display:flex; align-items:center; justify-content:center; }
 .room-info { color:var(--muted); font-size:.85rem; margin:.2rem 0 .5rem; }
 header.bar h1 { font-size:1.2rem; margin:0; }
@@ -358,6 +361,44 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         </div>
         <button id="room-create" class="full secondary">إنشاء غرفة</button>
         <div id="admin-rooms-list"></div>
+        <h3 class="set-h">المستويات (داعمين ومضيفين)</h3>
+        <p class="sub">المستويات بتتعطى بالإدارة أو بتتكسب من النشاط (دقايق مكالمات، دقايق غرف، متابعين). مفيش شراء ولا تحويل لفلوس.</p>
+        <div id="levels-list"></div>
+        <div class="card" style="margin:.5rem 0">
+          <b id="lvl-form-title">مستوى جديد</b>
+          <select id="lvl-kind" aria-label="نوع المستوى"><option value="supporter">داعم</option><option value="host">مضيف</option></select>
+          <input id="lvl-name" placeholder="اسم المستوى" aria-label="اسم المستوى" maxlength="40" />
+          <div class="composer">
+            <input id="lvl-badge" placeholder="الشارة (إيموجي)" aria-label="شارة المستوى" maxlength="4" />
+            <input id="lvl-color" placeholder="اللون #c9a227" aria-label="لون المستوى" maxlength="9" />
+            <input id="lvl-rank" inputmode="numeric" placeholder="الترتيب" aria-label="ترتيب المستوى، الأعلى أكبر" style="max-width:6rem" />
+          </div>
+          <select id="lvl-metric" aria-label="طريقة الكسب">
+            <option value="">بالإدارة بس (مفيش كسب تلقائي)</option>
+            <option value="call_minutes">دقايق مكالمات</option>
+            <option value="room_minutes">دقايق في الغرف</option>
+            <option value="followers">عدد المتابعين</option>
+          </select>
+          <input id="lvl-threshold" inputmode="numeric" placeholder="الحد المطلوب (رقم)" aria-label="الحد المطلوب للكسب" />
+          <label class="check-row"><input type="checkbox" id="lvl-frame" /> إطار حوالين الصورة</label>
+          <label class="check-row"><input type="checkbox" id="lvl-hl" /> تمييز المقعد في الغرفة</label>
+          <button id="lvl-save" class="full secondary">حفظ المستوى</button>
+          <button id="lvl-cancel" class="full secondary" hidden>إلغاء التعديل</button>
+        </div>
+        <h4 class="set-h">تعيين مستوى لمستخدم</h4>
+        <div class="composer">
+          <input id="lvl-user-q" placeholder="اسم المستخدم" aria-label="دوّر على مستخدم بالاسم" />
+          <button id="lvl-user-go" aria-label="ابحث">دوّر</button>
+        </div>
+        <div id="lvl-user-results"></div>
+        <div id="lvl-assign" hidden>
+          <p id="lvl-assign-info" class="sub" aria-live="polite"></p>
+          <label class="sub" for="lvl-sup-sel">مستوى الداعم</label>
+          <select id="lvl-sup-sel"></select>
+          <label class="sub" for="lvl-host-sel">مستوى المضيف</label>
+          <select id="lvl-host-sel"></select>
+          <button id="lvl-assign-save" class="full secondary">حفظ التعيين</button>
+        </div>
         <h3 class="set-h">مكالمات جارية</h3>
         <div id="active-calls-list"></div>
         <button class="full secondary" data-go="account">⬅ رجوع لحسابي</button>
@@ -509,7 +550,7 @@ function showView(name) {
   if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
   if (name === "notifications") renderNotifications();
-  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); }
+  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); }
 }
 function showSubTab(name) {
   for (const t of ["msgs","calls","follows"]) {
@@ -1304,6 +1345,7 @@ async function refreshRoomSeats() {
     const { data: profs } = await sb.from("profiles").select("id, display_name, avatar").in("id", missing);
     for (const p of (profs || [])) roomProfiles.set(p.id, p);
   }
+  await loadLevels(ids);
   let mine = null;
   for (const [seat, row] of roomSeats) if (row.user_id === me.id) mine = row;
   if (mine) {
@@ -1334,7 +1376,10 @@ function renderSeats() {
       const prof = roomProfiles.get(row.user_id) || {};
       const nm0 = prof.display_name || "مستخدم";
       const av = document.createElement("div"); av.className = "avatar"; av.textContent = prof.avatar || nm0.slice(0, 1);
-      const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑" : roomMods.has(row.user_id) ? " ⭐" : ""); nm.style.fontSize = ".8rem";
+      const perks = lvlPerks(row.user_id);
+      if (perks.hl) seat.classList.add("hl");
+      if (perks.frame) { av.classList.add("frame"); av.style.setProperty("--lvlc", perks.frame.color); }
+      const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑" : roomMods.has(row.user_id) ? " ⭐" : "") + lvlBadges(row.user_id); nm.style.fontSize = ".8rem";
       const mic = document.createElement("span"); mic.textContent = row.muted ? "🔇" : "🎙";
       seat.append(av, nm, mic);
       seat.setAttribute("role", "button");
@@ -1342,7 +1387,7 @@ function renderSeats() {
         seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
         seat.addEventListener("click", toggleMuteSeat);
       } else {
-        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (row.muted ? " صامت" : "") + " — دوس للخيارات");
+        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (lvlNames(row.user_id) ? " — " + lvlNames(row.user_id) : "") + (row.muted ? " صامت" : "") + " — دوس للخيارات");
         seat.addEventListener("click", () => openSeatMenu(row, prof));
       }
     } else {
@@ -1524,16 +1569,24 @@ async function openProfile(uid, hint) {
   const avatar = (pr && pr.avatar) || (online && online.avatar) || "";
   const gender = (pr && pr.gender) || (online && online.gender) || "";
   const region = (pr && pr.region) || (online && online.region) || "";
+  await loadLevels([uid]);
   box.innerHTML = "";
   const head = document.createElement("div"); head.className = "person";
   const av = document.createElement("div"); av.className = "avatar"; av.style.fontSize = "1.6rem";
   av.textContent = avatar || name.slice(0, 1);
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
-  nm.textContent = name + (online ? " 🟢" : "") + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
+  nm.textContent = name + (online ? " 🟢" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
   head.append(av, nm); box.appendChild(head);
   const meta = document.createElement("p"); meta.className = "sub";
   meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "");
   box.appendChild(meta);
+  await loadLevels([uid]);
+  if (lvlNames(uid)) {
+    const lv = document.createElement("p"); lv.className = "lvl-line"; lv.setAttribute("role", "status");
+    lv.textContent = "المستوى: " + [lvlOf(uid).supporter, lvlOf(uid).host].filter(Boolean).map((x) => x.badge + " " + x.name).join(" • ");
+    box.appendChild(lv);
+    const pf = lvlPerks(uid); if (pf.frame) { av.classList.add("frame"); av.style.setProperty("--lvlc", pf.frame.color); }
+  }
   // counts
   const cnt = document.createElement("p"); cnt.className = "sub";
   let followers = "—", following = "—";
@@ -1599,6 +1652,109 @@ async function openProfile(uid, hint) {
   for (const post of posts) box.appendChild(postCard(post, prLite));
 }
 $("profile-back").addEventListener("click", () => showView(profileBack));
+
+// ---------- levels ----------
+const levelCache = new Map();
+async function loadLevels(ids) {
+  const need = [...new Set(ids)].filter((id) => id && !levelCache.has(id));
+  if (!need.length) return;
+  const { data } = await sb.rpc("get_user_levels", { p_users: need.slice(0, 100) });
+  for (const id of need) levelCache.set(id, {});
+  for (const r of (data || [])) levelCache.get(r.user_id)[r.kind] = r;
+}
+function lvlOf(uid) { return levelCache.get(uid) || {}; }
+function lvlBadges(uid) { const l = lvlOf(uid); return (l.supporter ? " " + l.supporter.badge : "") + (l.host ? " " + l.host.badge : ""); }
+function lvlNames(uid) { const l = lvlOf(uid); const a = []; if (l.supporter) a.push(l.supporter.name + " (داعم)"); if (l.host) a.push(l.host.name + " (مضيف)"); return a.join("، "); }
+function lvlPerks(uid) { const l = lvlOf(uid); const all = [l.supporter, l.host].filter(Boolean); return { frame: all.find((x) => x.perk_frame), hl: all.some((x) => x.perk_highlight) }; }
+
+let adminLevels = [], editingLevel = null, assignUser = null;
+function resetLevelForm() {
+  editingLevel = null;
+  $("lvl-form-title").textContent = "مستوى جديد";
+  $("lvl-name").value = ""; $("lvl-badge").value = ""; $("lvl-color").value = ""; $("lvl-rank").value = ""; $("lvl-threshold").value = "";
+  $("lvl-metric").value = ""; $("lvl-kind").value = "supporter"; $("lvl-frame").checked = false; $("lvl-hl").checked = false;
+  $("lvl-cancel").hidden = true;
+}
+async function renderAdminLevels() {
+  if (myRole !== "admin") return;
+  const { data } = await sb.from("levels").select("*").order("kind").order("rank");
+  adminLevels = data || [];
+  const box = $("levels-list"); box.innerHTML = "";
+  const mname = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين" };
+  for (const l of adminLevels) {
+    const row = document.createElement("div"); row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — ترتيب " + l.rank + " — " + (l.metric ? mname[l.metric] + " ≥ " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
+    const be = document.createElement("button"); be.className = "secondary"; be.textContent = "تعديل";
+    be.setAttribute("aria-label", "تعديل مستوى " + l.name);
+    be.addEventListener("click", () => {
+      editingLevel = l.id; $("lvl-form-title").textContent = "تعديل: " + l.name;
+      $("lvl-kind").value = l.kind; $("lvl-name").value = l.name; $("lvl-badge").value = l.badge; $("lvl-color").value = l.color;
+      $("lvl-rank").value = l.rank; $("lvl-metric").value = l.metric || ""; $("lvl-threshold").value = l.threshold;
+      $("lvl-frame").checked = l.perk_frame; $("lvl-hl").checked = l.perk_highlight; $("lvl-cancel").hidden = false;
+      $("lvl-name").focus();
+    });
+    const bd = document.createElement("button"); bd.className = "secondary"; bd.textContent = "🗑";
+    bd.setAttribute("aria-label", "امسح مستوى " + l.name);
+    bd.addEventListener("click", async () => {
+      if (!confirm("تمسح مستوى " + l.name + "؟")) return;
+      const { error } = await sb.rpc("admin_delete_level", { p_id: l.id });
+      if (error) alert(error.message);
+      levelCache.clear(); renderAdminLevels();
+    });
+    row.append(nm, be, bd); box.appendChild(row);
+  }
+  if (!adminLevels.length) box.innerHTML = '<p class="sub">مفيش مستويات لسه.</p>';
+}
+$("lvl-cancel").addEventListener("click", resetLevelForm);
+$("lvl-save").addEventListener("click", async () => {
+  const { error } = await sb.rpc("admin_upsert_level", {
+    p_id: editingLevel, p_kind: $("lvl-kind").value, p_name: $("lvl-name").value, p_badge: $("lvl-badge").value.trim(),
+    p_color: $("lvl-color").value.trim(), p_rank: parseInt($("lvl-rank").value, 10) || 1,
+    p_metric: $("lvl-metric").value || null, p_threshold: parseInt($("lvl-threshold").value, 10) || 0,
+    p_frame: $("lvl-frame").checked, p_highlight: $("lvl-hl").checked,
+  });
+  if (error) { alert(error.message); return; }
+  levelCache.clear(); resetLevelForm(); renderAdminLevels();
+});
+function fillLevelSelect(sel, kind, current, blocked) {
+  sel.innerHTML = "";
+  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "تلقائي (حسب النشاط)"; sel.appendChild(o0);
+  const o1 = document.createElement("option"); o1.value = "none"; o1.textContent = "من غير مستوى (إلغاء)"; sel.appendChild(o1);
+  for (const l of adminLevels.filter((x) => x.kind === kind)) {
+    const o = document.createElement("option"); o.value = l.id; o.textContent = l.badge + " " + l.name; sel.appendChild(o);
+  }
+  sel.value = blocked ? "none" : (current || "");
+}
+$("lvl-user-go").addEventListener("click", async () => {
+  const q = $("lvl-user-q").value.trim(); const box = $("lvl-user-results"); box.innerHTML = "";
+  if (!q) return;
+  const { data } = await sb.rpc("search_users", { p_q: q });
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  for (const p of data) {
+    const b = document.createElement("button"); b.className = "secondary full"; b.textContent = (p.display_name || "مستخدم") + (p.region ? " - " + p.region : "");
+    b.addEventListener("click", async () => {
+      assignUser = p;
+      const { data: info } = await sb.rpc("admin_user_level_info", { p_user: p.id });
+      const i = (info && info[0]) || {};
+      $("lvl-assign-info").textContent = (p.display_name || "مستخدم") + " — دقايق مكالمات: " + (i.call_minutes ?? 0) + " — دقايق غرف: " + (i.room_minutes ?? 0) + " — متابعين: " + (i.followers ?? 0);
+      fillLevelSelect($("lvl-sup-sel"), "supporter", i.sup_level, i.sup_blocked);
+      fillLevelSelect($("lvl-host-sel"), "host", i.host_level, i.host_blocked);
+      $("lvl-assign").hidden = false; box.innerHTML = "";
+    });
+    box.appendChild(b);
+  }
+});
+$("lvl-assign-save").addEventListener("click", async () => {
+  if (!assignUser) return;
+  for (const [kind, sel] of [["supporter", $("lvl-sup-sel")], ["host", $("lvl-host-sel")]]) {
+    const v = sel.value;
+    const { error } = await sb.rpc("admin_set_user_level", { p_user: assignUser.id, p_kind: kind, p_level: (v && v !== "none") ? v : null, p_blocked: v === "none" });
+    if (error) { alert(error.message); return; }
+  }
+  levelCache.delete(assignUser.id);
+  alert("اتحفظ التعيين");
+});
 
 // ---------- admin rooms ----------
 async function renderAdminRooms() {
