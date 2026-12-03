@@ -1976,6 +1976,7 @@ begin
   if v_me is null then raise exception 'not authenticated'; end if;
   if p_mode not in ('voice','video') then raise exception 'bad mode'; end if;
   select gender into v_mg from profiles where id = v_me;
+  if coalesce(v_mg,'') not in ('male','female') then raise exception 'حدد النوع في ملفك الأول'; end if;
   if exists (select 1 from profiles where id = v_me and suspended) then raise exception 'account suspended'; end if;
   if exists (select 1 from profiles where id = v_me and not coalesce(is_adult_confirmed,false)) then raise exception 'لازم تؤكد إن عمرك ١٨ سنة أو أكتر'; end if;
   v_rate := case when p_mode = 'video' then 100 else 50 end;
@@ -2013,6 +2014,7 @@ begin
   select q.user_id, p.display_name, p.gender, p.avatar into v_cand
   from match_queue q join profiles p on p.id = q.user_id
   where q.state = 'waiting' and q.mode = p_mode and q.user_id <> v_me
+    and p.gender in ('male','female') and p.gender <> v_mg
     and coalesce(p.suspended, false) = false
     and not exists (select 1 from blocks b where (b.blocker = v_me and b.blocked = q.user_id) or (b.blocker = q.user_id and b.blocked = v_me))
     and not exists (select 1 from calls c where c.ended_at is null and (c.caller = q.user_id or c.callee = q.user_id))
