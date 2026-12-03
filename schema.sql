@@ -1517,3 +1517,52 @@ create policy "messages readable by members" on public.messages for select to au
         select 1 from public.room_members m
         where m.room_id = nullif(substring(room from 4), '')::uuid and m.user_id = auth.uid()))
 );
+
+-- ============================================================
+-- post likes + user search
+-- ============================================================
+create table if not exists public.post_likes (
+  post_id uuid not null references public.posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+alter table public.post_likes enable row level security;
+drop policy if exists "likes read own" on public.post_likes;
+create policy "likes read own" on public.post_likes for select to authenticated using (user_id = auth.uid());
+grant select, insert, delete on public.post_likes to authenticated;
+
+create or replace function public.toggle_like(p_post uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare liked boolean;
+begin
+  if is_effectively_suspended(auth.uid()) then raise exception 'حسابك موقوف'; end if;
+  delete from post_likes where post_id = p_post and user_id = auth.uid();
+  if not found then
+    insert into post_likes (post_id, user_id) values (p_post, auth.uid()) on conflict do nothing;
+    liked := true;
+  else
+    liked := false;
+  end if;
+  return liked;
+end $$;
+
+create or replace function public.like_counts(p_posts uuid[]) returns table(post_id uuid, likes bigint, mine boolean)
+language sql security definer stable set search_path = public as $$
+  select p.id,
+         (select count(*) from post_likes l where l.post_id = p.id),
+         exists(select 1 from post_likes l where l.post_id = p.id and l.user_id = auth.uid())
+  from posts p where p.id = any(p_posts);
+$$;
+
+create or replace function public.search_users(p_q text) returns table(id uuid, display_name text, gender text, region text, avatar text)
+language sql security definer stable set search_path = public as $$
+  select p.id, p.display_name, p.gender, p.region, p.avatar
+  from profiles p
+  where coalesce(p.suspended, false) = false
+    and p.id <> auth.uid()
+    and length(coalesce(p_q, '')) >= 1
+    and p.display_name ilike '%' || p_q || '%'
+  order by p.display_name
+  limit 30;
+$$;
