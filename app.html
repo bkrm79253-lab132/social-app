@@ -171,6 +171,10 @@ nav.tabs button .ico{ width:1.28rem; height:1.28rem; }
 .m.mine{ background:var(--accent); color:var(--accent-ink); border-color:transparent; }
 .status{ color:var(--accent); font-size:.86rem; }
 .set-h{ color:var(--muted); font-size:.76rem; font-weight:600; letter-spacing:.04em; margin:1.2rem 0 .5rem; }
+.theme-row{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin:.55rem 0; }
+.theme-row > span{ font-size:.95rem; color:var(--text); }
+.theme-row select{ flex:1; max-width:62%; min-height:46px; }
+.themes-hint{ color:var(--muted); font-size:.85rem; margin:.2rem 0 .6rem; }
 .seats{ gap:.55rem; }
 .seat{ border:1px dashed var(--card-border); border-radius:16px; background:transparent; }
 .seat.taken{ border-style:solid; border-color:var(--card-border); background:var(--surface2); }
@@ -588,6 +592,10 @@ a{ color:var(--accent); }
         <h3 class="set-h">المظهر</h3>
         <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
 
+        <h3 class="set-h">الثيمات</h3>
+        <p class="themes-hint" id="themes-hint">اختار ثيم لكل قسم لوحده. التغيير بيتطبق على طول وبيتحفظ لحسابك.</p>
+        <div id="themes-box"></div>
+
         <h3 class="set-h">اللغة</h3>
         <div class="filter-row" role="radiogroup" aria-label="اختيار لغة التطبيق" id="lang-row">
           <button class="filter-btn" data-lang="ar" role="radio" aria-checked="true">العربي</button>
@@ -755,6 +763,48 @@ const ICONS = {
 const svgIc = (n) => '<span class="ic" aria-hidden="true">' + ICONS[n] + '</span>';
 const say = (id, t) => ($(id).textContent = t);
 
+// ===== الثيمات: مصدر واحد أونلاين (جدول themes)، قيم ألوان بس =====
+let THEMES = [];
+let myThemes = {};
+let currentView = "home";
+const THEME_SECTIONS = [["home","الرئيسية"],["rooms","الغرف"],["messages","الرسايل"],["calls","المكالمات"],["account","حسابي"]];
+const THEME_VAR_MAP = { bg:["--bg"], bg2:["--bg2"], card:["--card","--surface","--surface2"], line:["--card-border"], accent:["--accent"], "accent-ink":["--accent-ink"], gold:["--gold","--accent2"], text:["--text"], muted:["--muted"] };
+function themeVarsFor(id) {
+  const t = THEMES.find((x) => x.id === id);
+  if (!t || !t.vars) return null;
+  const mode = document.documentElement.classList.contains("light") ? "light" : "dark";
+  return t.vars[mode] || t.vars.dark || null;
+}
+function clearViewTheme() {
+  const root = document.documentElement;
+  Object.values(THEME_VAR_MAP).forEach((list) => list.forEach((v) => root.style.removeProperty(v)));
+  root.style.removeProperty("--ring");
+}
+function applyViewTheme(view) {
+  clearViewTheme();
+  const vars = myThemes[view] ? themeVarsFor(myThemes[view]) : null;
+  if (!vars) return;
+  Object.entries(THEME_VAR_MAP).forEach(([k, list]) => { if (vars[k]) list.forEach((v) => document.documentElement.style.setProperty(v, vars[k])); });
+  if (vars.accent) document.documentElement.style.setProperty("--ring", vars.accent + "3D");
+}
+function renderThemeSettings() {
+  const box = $("themes-box");
+  if (!box) return;
+  if (!THEMES.length) { box.innerHTML = '<p class="themes-hint">مفيش ثيمات متاحة دلوقتي.</p>'; return; }
+  box.innerHTML = THEME_SECTIONS.map(([k, label]) => {
+    const cur = myThemes[k] || "";
+    const opts = ['<option value="">الافتراضي (حبر ورمل)</option>'].concat(THEMES.map((t) => '<option value="' + t.id + '"' + (t.id === cur ? " selected" : "") + ">" + t.name_ar + "</option>")).join("");
+    return '<label class="theme-row"><span>' + label + '</span><select data-theme-section="' + k + '" aria-label="ثيم قسم ' + label + '">' + opts + "</select></label>";
+  }).join("");
+  box.querySelectorAll("select[data-theme-section]").forEach((sel) => sel.addEventListener("change", async () => {
+    const k = sel.dataset.themeSection, v = sel.value;
+    if (v) myThemes[k] = v; else delete myThemes[k];
+    applyViewTheme(currentView);
+    const { error } = await sb.from("profiles").update({ app_themes: myThemes }).eq("id", me.id);
+    if (error) uiSay("مقدرناش نحفظ الثيم، جرّب تاني.");
+  }));
+}
+
 function showView(name) {
   for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","album","rooms","room","profile","notifications","agency","host","match"]) {
     $("view-" + v).hidden = v !== name;
@@ -765,7 +815,9 @@ function showView(name) {
   if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
   if (name === "notifications") renderNotifications();
-  if (name === "settings") refreshPermStatus();
+  currentView = name;
+  try { applyViewTheme(name); } catch (e) {}
+  if (name === "settings") { refreshPermStatus(); renderThemeSettings(); }
   if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); }
 }
 function showSubTab(name) {
@@ -786,7 +838,10 @@ async function init() {
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
   accessToken = data.session.access_token;
-  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd, suspended, user_code").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd, suspended, user_code, app_themes").eq("id", me.id).maybeSingle();
+  myThemes = (p && p.app_themes) || {};
+  try { const { data: th } = await sb.from("themes").select("id,name_ar,sort,vars").eq("active", true).order("sort"); THEMES = th || []; } catch (e) { THEMES = []; }
+  try { applyViewTheme(currentView); } catch (e) {}
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
   myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
@@ -2956,6 +3011,7 @@ $("settings-theme").addEventListener("click", () => {
   try { localStorage.setItem("theme", d.classList.contains("light") ? "light" : "dark"); } catch (e) {}
   const tt = document.getElementById("theme-toggle");
   if (tt) tt.innerHTML = svgIc(d.classList.contains("light") ? "moon" : "sun");
+  try { applyViewTheme(currentView); } catch (e) {}
 });
 const filterClasses = ["f-soft","f-bright","f-warm"];
 function applyBeautyFilter(name) {
