@@ -201,7 +201,13 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <section id="view-rooms" hidden>
       <div class="card">
         <h2>الغرف الصوتية</h2>
-        <p class="sub">قعدات صوتية.</p>
+        <button id="room-create-open" class="full"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span> إنشاء غرفة</button>
+        <div id="room-create-box" hidden>
+          <input id="room-new-name" maxlength="40" placeholder="اسم الغرفة" aria-label="اسم الغرفة" />
+          <input type="file" id="room-new-image" accept="image/jpeg,image/png,image/webp" aria-label="صورة الغرفة، اختياري" />
+          <button id="room-new-create" class="full">إنشاء</button>
+          <div id="room-new-msg" class="status" role="status"></div>
+        </div>
         <div id="rooms-list" aria-live="polite"></div>
       </div>
     </section>
@@ -713,7 +719,7 @@ async function init() {
     await refreshFollowing();
     try {
       const { data: ann } = await sb.from("app_settings").select("value").eq("key", "announcement").maybeSingle();
-      if (ann && ann.value) { const el = $("home-announce"); el.textContent = "📢 " + ann.value; el.hidden = false; }
+      if (ann && ann.value) { const el = $("home-announce"); el.innerHTML = svgIc("bell") + " "; el.appendChild(document.createTextNode(ann.value)); el.hidden = false; }
     } catch (e) {}
     renderReports();
     try {
@@ -999,9 +1005,9 @@ async function renderAgencies() {
 async function renderFeatureFlags() {
   if (myRole !== "admin") return;
   const box = $("feature-flags");
-  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled", "posts_enabled", "rooms_enabled", "rooms_paid_enabled"]);
+  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled", "posts_enabled", "rooms_enabled", "rooms_paid_enabled", "rooms_user_create"]);
   const get = (k) => { const r = (rows || []).find((x) => x.key === k); return !r || r.value === "true"; };
-  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"], ["posts_enabled", "البوستات"], ["rooms_enabled", "الغرف الصوتية"], ["rooms_paid_enabled", "أسعار دخول الغرف"]];
+  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"], ["posts_enabled", "البوستات"], ["rooms_enabled", "الغرف الصوتية"], ["rooms_paid_enabled", "أسعار دخول الغرف"], ["rooms_user_create", "إنشاء غرف لكل المستخدمين"]];
   box.innerHTML = "";
   for (const [k, label] of flags) {
     const on = get(k);
@@ -1377,12 +1383,16 @@ let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false, room
 let roomSeats = new Map(), roomMods = new Set(), roomProfiles = new Map(), roomBans = new Set();
 
 async function loadRooms() {
-  const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
-  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, has_password, owner").order("created_at");
+  const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, has_password, owner, image").order("created_at");
   box.innerHTML = "";
   if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
   for (const r of rooms) {
     const card = document.createElement("div"); card.className = "post-card";
+    if (r.image) {
+      const im = document.createElement("img"); im.src = r.image; im.alt = ""; im.setAttribute("aria-hidden", "true");
+      im.style.cssText = "width:100%; max-height:9rem; object-fit:cover; border-radius:.8rem; margin-bottom:.4rem";
+      card.appendChild(im);
+    }
     const nm = document.createElement("b"); nm.innerHTML = svgIc("mic") + " " + r.name + (r.has_password ? " " + svgIc("lock") : "");
     const meta = document.createElement("span"); meta.className = "sub"; meta.style.margin = "0 .5rem";
     meta.textContent = r.seats + " مقاعد" + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + (myGender === "male" ? "كوينز" : "فاصوليا") : "");
@@ -1396,8 +1406,46 @@ async function loadRooms() {
   }
 }
 
-async function joinRoomGate(r) {
-  if (client || partner) { alert("اخرج من المكالمة الأول وبعدين ادخل الغرفة"); return; }
+$("room-create-open").addEventListener("click", () => {
+  $("room-create-box").hidden = !$("room-create-box").hidden;
+  if (!$("room-create-box").hidden) $("room-new-name").focus();
+});
+function readImageSmall(file, maxW) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => reject(new Error("bad image"));
+      img.src = fr.result;
+    };
+    fr.onerror = () => reject(new Error("read fail"));
+    fr.readAsDataURL(file);
+  });
+}
+$("room-new-create").addEventListener("click", async () => {
+  const nm = ($("room-new-name").value || "").trim();
+  if (nm.length < 2) return say("room-new-msg", "اكتب اسم للغرفة");
+  let img = null;
+  const f = $("room-new-image").files[0];
+  if (f) {
+    try { img = await readImageSmall(f, 640); } catch (e) { return say("room-new-msg", "الصورة مش مقروءة، جرب صورة تانية"); }
+    if (img.length > 200000) return say("room-new-msg", "الصورة كبيرة، اختار صورة أصغر");
+  }
+  const { error } = await sb.rpc("create_my_room", { p_name: nm, p_image: img });
+  if (error) return say("room-new-msg", error.message);
+  say("room-new-msg", "الغرفة اتعملت");
+  $("room-new-name").value = ""; $("room-new-image").value = ""; $("room-create-box").hidden = true;
+  loadRooms();
+});
+
+async function joinRoomGate(r) {  if (client || partner) { alert("اخرج من المكالمة الأول وبعدين ادخل الغرفة"); return; }
   let pw = null;
   if (r.has_password) {
     pw = prompt("الغرفة دي بكلمة سر. اكتبها:");
