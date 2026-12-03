@@ -897,7 +897,7 @@ async function renderAgencies() {
   box.innerHTML = "";
   for (const a of ags) {
     const row = document.createElement("div"); row.className = "person"; row.style.flexWrap = "wrap";
-    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1"; nm.style.minWidth = "100%";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1 1 100%"; nm.style.minWidth = "100%"; nm.style.whiteSpace = "normal"; nm.style.overflow = "visible";
     const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
     nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + (a.code ? " — كود الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
     row.appendChild(nm);
