@@ -29,7 +29,9 @@ button:disabled { opacity:.45; cursor:default; }
 nav.tabs { position:fixed; bottom:0; left:0; right:0; display:flex; background:rgba(10,8,30,.97); border-top:1px solid var(--card-border); z-index:10; }
 nav.tabs button { flex:1; background:none; border:0; color:var(--muted); padding:.6rem .2rem; font-size:.8rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; }
 nav.tabs button.active { color:#fff; }
-nav.tabs button .ico { font-size:1.2rem; }
+nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
+.ic { display:inline-flex; width:1.15em; height:1.15em; vertical-align:-.2em; flex:none; }
+.ico svg, .ic svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .person { display:flex; align-items:center; gap:.5rem; padding:.6rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; }
 .person .nm { flex:1; min-width:6rem; }
 .person button { padding:.4rem .7rem; font-size:.85rem; }
@@ -147,11 +149,11 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 </head>
 <body>
   <div id="offline-banner" class="offline-banner" role="alert" hidden>مفيش اتصال بالنت — هنرجع لوحدنا أول ما النت يرجع</div>
-  <button id="theme-toggle" aria-label="تبديل بين الوضع الفاتح والداكن">☀️</button>
+  <button id="theme-toggle" aria-label="تبديل بين الوضع الفاتح والداكن"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></span></button>
   <header class="bar">
     <span class="badge">تواصل</span>
     <span style="flex:1"></span>
-    <button id="notif-bell" class="secondary" aria-label="الإشعارات" style="padding:.3rem .7rem">🔔<span id="notif-badge" hidden style="background:var(--danger); border-radius:999px; padding:0 .4rem; font-size:.75rem; margin-inline-start:.2rem">0</span></button>
+    <button id="notif-bell" class="secondary" aria-label="الإشعارات" style="padding:.3rem .7rem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><span id="notif-badge" hidden style="background:var(--danger); border-radius:999px; padding:0 .4rem; font-size:.75rem; margin-inline-start:.2rem">0</span></button>
     <span class="sub" style="margin:0">رصيد تجريبي: <b id="balance">...</b></span>
   </header>
 
@@ -161,10 +163,10 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <h1>أهلاً <span id="home-name"></span></h1>
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
         <p class="sub">مكالمات ورسايل مع ناس جديدة — الرصيد اللي هنا للتجربة بس، مش فلوس حقيقية.</p>
-        <button class="full" data-go="people">شوف الأشخاص النشطين</button>
-        <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب">📤 شارك التطبيق على واتساب</button>
-        <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو">🎲 مطابقة عشوائية فيديو</button>
-        <button id="rnd-voice" class="full secondary" aria-label="ابدأ مطابقة عشوائية صوت">🎧 مطابقة عشوائية صوت</button>
+        <button class="full" data-go="people"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M17.5 14.5a6 6 0 0 1 3.5 5.5"/></svg></span> شوف الأشخاص النشطين</button>
+        <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
+        <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة عشوائية فيديو</button>
+        <button id="rnd-voice" class="full secondary" aria-label="ابدأ مطابقة عشوائية صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg></span> مطابقة عشوائية صوت</button>
 
         <button class="full secondary" data-go="messages">الرسايل</button>
         <button class="full secondary" data-go="calls">المكالمات</button>
@@ -223,7 +225,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 
     <section id="view-notifications" hidden>
       <div class="card">
-        <h2>🔔 الإشعارات</h2>
+        <h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span> الإشعارات</h2>
         <button id="notif-read-all" class="full secondary">علّم الكل كمقروء</button>
         <div id="notif-list" aria-live="polite"></div>
       </div>
@@ -331,7 +333,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <button id="edit-profile-open" class="secondary" style="display:flex; align-items:center; gap:.6rem; margin:0 0 .8rem; padding:.5rem .8rem" aria-label="تعديل الملف الشخصي">
           <span class="avatar" id="acc-avatar" style="margin:0">؟</span>
           <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
-          <span aria-hidden="true">✏️</span>
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></span>
         </button>
         <p class="sub">ID بتاعك: <b id="acc-id"></b> (رقم قصير تقدر تديه للإدارة)</p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
@@ -351,13 +353,13 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           </div>
           <div id="join-agency-msg" class="status" role="status"></div>
         </div>
-        <button id="agency-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز الوكالة">🏢 مركز الوكالة</button>
-        <button id="host-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز المضيف">🎀 مركز المضيف</button>
-        <button class="full secondary" data-go="settings">⚙️ الإعدادات</button>
+        <button id="agency-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز الوكالة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/></svg></span> مركز الوكالة</button>
+        <button id="host-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز المضيف"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg></span> مركز المضيف</button>
+        <button class="full secondary" data-go="settings"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.15-1.4l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.4-1.4L13.7 2h-3.4l-.45 2.6a7 7 0 0 0-2.4 1.4l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .5.05 1 .15 1.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.4 1.4l.45 2.6h3.4l.45-2.6a7 7 0 0 0 2.4-1.4l2.3 1 2-3.4-2-1.5c.1-.45.15-.9.15-1.4z"/></svg></span> الإعدادات</button>
         <h3 class="set-h">المحظورين</h3>
         <div id="blocked-list"><p class="sub">مفيش حد محظور.</p></div>
         <div id="admin-reports-card" hidden>
-          <button class="full secondary" data-go="admin" style="margin:.4rem 0" aria-label="لوحة الإدارة">🛡 لوحة الإدارة <span id="admin-badge" class="badge" hidden></span></button>
+          <button class="full secondary" data-go="admin" style="margin:.4rem 0" aria-label="لوحة الإدارة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span> لوحة الإدارة <span id="admin-badge" class="badge" hidden></span></button>
         </div>
         <button id="logout" class="danger full">تسجيل خروج</button>
       </div>
@@ -381,7 +383,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
 
     <section id="view-admin" hidden>
       <div class="card">
-        <h2>🛡 لوحة الإدارة</h2>
+        <h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span> لوحة الإدارة</h2>
         <div id="admin-stats" class="sub"></div>
         <h3 class="set-h">إعلان عام</h3>
         <div class="composer">
@@ -572,7 +574,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       <button id="seat-menu-kick" class="full secondary">⬇️ انزله من المقعد</button>
       <button id="seat-menu-ban" class="full secondary">🚪 اطرده من الغرفة</button>
       <button id="seat-menu-mod" class="full secondary">⭐ عيّنه مشرف</button>
-      <button id="seat-menu-report" class="full secondary">⚠️ إبلاغ</button>
+      <button id="seat-menu-report" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span> إبلاغ</button>
       <button id="seat-menu-close" class="full">قفل</button>
     </div>
   </div>
@@ -581,8 +583,8 @@ header.bar h1 { font-size:1.2rem; margin:0; }
     <div class="card">
       <h2 id="invite-text">مكالمة جاية</h2>
       <div class="row-actions">
-        <button id="accept" class="invite-btn" aria-label="رد على المكالمة">📞 رد</button>
-        <button id="decline" class="secondary invite-btn" aria-label="رفض المكالمة">✖️ رفض</button>
+        <button id="accept" class="invite-btn" aria-label="رد على المكالمة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span> رد</button>
+        <button id="decline" class="secondary invite-btn" aria-label="رفض المكالمة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span> رفض</button>
       </div>
     </div>
   </div>
@@ -616,13 +618,13 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   </section>
 
   <nav class="tabs" aria-label="التنقل">
-    <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
-    <button data-go="posts"><span class="ico">📰</span>البوستات</button>
-    <button data-go="rooms"><span class="ico">🎙</span>الغرف</button>
-    <button data-go="messages"><span class="ico">💬</span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
-    <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
-    <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
-    <button data-go="account"><span class="ico">👤</span>حسابي</button>
+    <button data-go="home" class="active" aria-label="الرئيسية"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg></span>الرئيسية</button>
+    <button data-go="posts" aria-label="البوستات"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span>البوستات</button>
+    <button data-go="rooms" aria-label="الغرف"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>الغرف</button>
+    <button data-go="messages" aria-label="الرسايل"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
+    <button data-go="calls" aria-label="المكالمات"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span>المكالمات</button>
+    <button data-go="people" aria-label="النشطين"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M17.5 14.5a6 6 0 0 1 3.5 5.5"/></svg></span>النشطين</button>
+    <button data-go="account" aria-label="حسابي"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>حسابي</button>
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -640,6 +642,39 @@ let hbTimer = null, dropTimer = null, startingCall = false, accessToken = null;
 let toastRoom = null;
 
 const $ = (id) => document.getElementById(id);
+const ICONS = {
+  home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+  posts: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+  users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M17.5 14.5a6 6 0 0 1 3.5 5.5"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13A8 8 0 1 1 11 4a7 7 0 0 0 9 9z"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.15-1.4l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.4-1.4L13.7 2h-3.4l-.45 2.6a7 7 0 0 0-2.4 1.4l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .5.05 1 .15 1.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.4 1.4l.45 2.6h3.4l.45-2.6a7 7 0 0 0 2.4-1.4l2.3 1 2-3.4-2-1.5c.1-.45.15-.9.15-1.4z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg>',
+  headphones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg>',
+  video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5 22 7v10l-7-3.5"/></svg>',
+  image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+  ban: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M3 3l18 18"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4.5 4.5 0 0 1 0 6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
+  building: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  vibrate: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 9v6M20 9v6"/></svg>'
+};
+const svgIc = (n) => '<span class="ic" aria-hidden="true">' + ICONS[n] + '</span>';
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
@@ -788,13 +823,13 @@ async function renderCallHistory() {
   for (const c of calls) {
     const otherId = c.caller === me.id ? c.callee : c.caller;
     const row = document.createElement("div"); row.className = "person";
-    const ic = document.createElement("span"); ic.textContent = c.mode === "video" ? "📹" : "📞";
+    const icn = document.createElement("span"); icn.className = "ic"; icn.setAttribute("aria-hidden", "true"); icn.innerHTML = ICONS[c.mode === "video" ? "video" : "phone"];
     const nm = document.createElement("b"); nm.textContent = pmap.get(otherId) || "مستخدم";
     const dt = document.createElement("span"); dt.className = "sub"; dt.style.flex = "1";
     const d = new Date(c.started_at);
     const mins = Math.ceil((c.seconds || 0) / 60);
     dt.textContent = d.toLocaleDateString("ar-EG") + " " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + " — " + mins + " د";
-    row.append(ic, nm, dt);
+    row.append(icn, nm, dt);
     box.appendChild(row);
   }
 }
@@ -822,7 +857,7 @@ async function renderFollows() {
     nm.setAttribute("role", "button"); nm.style.cursor = "pointer";
     nm.setAttribute("aria-label", "الملف الشخصي لـ " + (pr.display_name || "مستخدم"));
     nm.addEventListener("click", () => { profileBack = "messages"; openProfile(pr.id, { name: pr.display_name }); });
-    const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+    const balb = document.createElement("button"); balb.className = "secondary"; balb.innerHTML = svgIc("image");
     balb.setAttribute("aria-label", "ألبوم صور " + (pr.display_name || "مستخدم"));
     balb.addEventListener("click", () => openAlbum(pr.id, pr.display_name));
     row.append(nm, bfol, balb);
@@ -858,7 +893,7 @@ async function renderReports() {
     const row = document.createElement("div");
     row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (r.reporter_name || "مستخدم") + " بلّغ عن " + (r.reported_name || "مستخدم") + (r.content_type ? " (" + ({post:"بوست", comment:"تعليق", photo:"صورة", user:"مستخدم"})[r.content_type] + ")" : "") + (r.reason ? ": " + r.reason : "") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + (r.status === "reviewed" ? " ✅" : r.status === "dismissed" ? " 🚫 مرفوض" : "") + (r.reported_suspended ? " ⛔ موقوف" : "");
+    nm.textContent = (r.reporter_name || "مستخدم") + " بلّغ عن " + (r.reported_name || "مستخدم") + (r.content_type ? " (" + ({post:"بوست", comment:"تعليق", photo:"صورة", user:"مستخدم"})[r.content_type] + ")" : "") + (r.reason ? ": " + r.reason : "") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + (r.status === "reviewed" ? " (تمت المراجعة)" : r.status === "dismissed" ? " (مرفوض)" : "") + (r.reported_suspended ? " (موقوف)" : "");
     if (r.content_type && r.content_id) {
       const bh = document.createElement("button"); bh.textContent = "إخفاء المحتوى"; bh.className = "secondary";
       bh.setAttribute("aria-label", "إخفاء المحتوى المبلّغ عنه");
@@ -943,7 +978,7 @@ async function renderAgencies() {
     const row = document.createElement("div"); row.className = "person"; row.style.display = "block";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1 1 100%"; nm.style.minWidth = "100%"; nm.style.whiteSpace = "normal"; nm.style.overflow = "visible";
     const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
-    nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + (a.code ? " — كود الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
+    nm.textContent = a.name + (a.kind === "charging" ? " (شحن)" : " (استضافة)") + (a.suspended ? " — موقوفة" : "") + (a.code ? " — كود الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
     row.appendChild(nm);
     const acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"; row.appendChild(acts);
     const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "المركز";
@@ -999,7 +1034,7 @@ async function renderActiveCalls() {
   for (const c of calls) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (c.mode === "video" ? "📹 " : "📞 ") + (c.caller_name || "") + " ↔ " + (c.callee_name || "") + " — بدأت " + new Date(c.started_at).toLocaleTimeString("ar-EG");
+    nm.textContent = (c.mode === "video" ? "فيديو: " : "صوت: ") + (c.caller_name || "") + " ↔ " + (c.callee_name || "") + " — بدأت " + new Date(c.started_at).toLocaleTimeString("ar-EG");
     row.appendChild(nm);
     const be = document.createElement("button"); be.textContent = "إنهاء"; be.className = "secondary";
     be.setAttribute("aria-label", "إنهاء المكالمة");
@@ -1105,7 +1140,7 @@ function postCard(post, pr) {
     card.appendChild(img);
   }
   const actions = document.createElement("div"); actions.className = "person";
-  const bl = document.createElement("button"); bl.className = "secondary"; bl.textContent = "🤍";
+  const bl = document.createElement("button"); bl.className = "secondary"; bl.innerHTML = svgIc("heart");
   bl.setAttribute("aria-label", "إعجاب بالبوست");
   bl.addEventListener("click", async () => {
     const { data, error } = await sb.rpc("toggle_like", { p_post: post.id });
@@ -1114,12 +1149,12 @@ function postCard(post, pr) {
   });
   actions.appendChild(bl);
   refreshLike(bl, post.id);
-  const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "💬 تعليقات";
+  const bc = document.createElement("button"); bc.className = "secondary"; bc.innerHTML = svgIc("chat") + " تعليقات";
   bc.setAttribute("aria-label", "عرض التعليقات على البوست");
   bc.addEventListener("click", () => toggleComments(card, post));
   actions.appendChild(bc);
   if (post.author !== me.id) {
-    const br = document.createElement("button"); br.className = "secondary"; br.textContent = "⚠️ إبلاغ";
+    const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag") + " إبلاغ";
     br.setAttribute("aria-label", "إبلاغ عن البوست");
     br.addEventListener("click", async () => {
       const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
@@ -1165,7 +1200,7 @@ async function toggleComments(card, post) {
       nm.append(b, document.createTextNode(c.body));
       row.appendChild(nm);
       if (c.author !== me.id) {
-        const br = document.createElement("button"); br.className = "secondary"; br.textContent = "⚠️";
+        const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag");
         br.setAttribute("aria-label", "إبلاغ عن التعليق");
         br.addEventListener("click", async () => {
           const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
@@ -1251,7 +1286,7 @@ async function openAlbum(pid, pname) {
     const img = document.createElement("img");
     img.src = sb.storage.from("album-photos").getPublicUrl(ph.path).data.publicUrl;
     img.alt = "صورة من ألبوم " + (pname || "المستخدم"); img.loading = "lazy";
-    const br = document.createElement("button"); br.textContent = "⚠️"; br.className = "secondary";
+    const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag");
     br.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     br.setAttribute("aria-label", "إبلاغ عن الصورة");
     br.addEventListener("click", async () => {
@@ -1276,7 +1311,8 @@ async function refreshLike(btn, postId) {
     const { data } = await sb.rpc("like_counts", { p_posts: [postId] });
     const row = data && data[0];
     if (!row) return;
-    btn.textContent = (row.mine ? "❤️" : "🤍") + (row.likes > 0 ? " " + row.likes : "");
+    btn.innerHTML = svgIc("heart") + (row.likes > 0 ? " " + row.likes : "");
+    btn.style.color = row.mine ? "var(--danger)" : "";
     btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالبوست — " + row.likes + " إعجاب");
   } catch (e) {}
 }
@@ -1327,11 +1363,11 @@ async function renderNotifications() {
   for (const n of data) {
     const row = document.createElement("div"); row.className = "person";
     if (!n.read) row.style.fontWeight = "700";
-    const ic = document.createElement("span");
-    ic.textContent = n.kind === "follow" ? "➕" : n.kind === "dm" ? "💬" : "🔔";
+    const icn = document.createElement("span"); icn.className = "ic"; icn.setAttribute("aria-hidden", "true");
+    icn.innerHTML = ICONS[n.kind === "follow" ? "plus" : n.kind === "dm" ? "chat" : "bell"];
     const tx = document.createElement("span"); tx.className = "nm"; tx.style.flex = "1";
     tx.textContent = n.body + " — " + new Date(n.created_at).toLocaleString("ar-EG");
-    row.append(ic, tx); box.appendChild(row);
+    row.append(icn, tx); box.appendChild(row);
   }
 }
 $("notif-bell").addEventListener("click", () => showView("notifications"));
@@ -1360,7 +1396,7 @@ async function loadRooms() {
   if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
   for (const r of rooms) {
     const card = document.createElement("div"); card.className = "post-card";
-    const nm = document.createElement("b"); nm.textContent = "🎙 " + r.name + (r.has_password ? " 🔒" : "");
+    const nm = document.createElement("b"); nm.innerHTML = svgIc("mic") + " " + r.name + (r.has_password ? " " + svgIc("lock") : "");
     const meta = document.createElement("span"); meta.className = "sub"; meta.style.margin = "0 .5rem";
     meta.textContent = r.seats + " مقاعد" + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + (myGender === "male" ? "كوينز" : "فاصوليا") : "");
     card.append(nm, meta);
@@ -1405,7 +1441,7 @@ function amRoomMod() {
 async function enterRoom(r) {
   currentRoom = r; mySeat = null; seatMuted = false;
   roomSeats = new Map(); roomMods = new Set(); roomBans = new Set(); roomProfiles = new Map();
-  $("room-title").textContent = "🎙 " + r.name;
+  $("room-title").innerHTML = svgIc("mic") + " " + r.name;
   $("room-info").textContent = r.info || "";
   $("seat-leave").hidden = true;
   showView("room");
@@ -1505,7 +1541,7 @@ function renderSeats() {
       if (perks.hl) seat.classList.add("hl");
       if (perks.frame) { av.classList.add("frame"); av.style.setProperty("--lvlc", perks.frame.color); }
       const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑" : roomMods.has(row.user_id) ? " ⭐" : "") + lvlBadges(row.user_id); nm.style.fontSize = ".8rem";
-      const mic = document.createElement("span"); mic.textContent = row.muted ? "🔇" : "🎙";
+      const mic = document.createElement("span"); mic.className = "ic"; mic.setAttribute("aria-hidden", "true"); mic.innerHTML = ICONS[row.muted ? "mute" : "mic"];
       seat.append(av, nm, mic);
       seat.setAttribute("role", "button");
       if (row.user_id === me.id) {
@@ -1586,7 +1622,7 @@ function openSeatMenu(row, prof) {
   }
   const menu = $("seat-menu"); const ttl = $("seat-menu-title");
   ttl.textContent = nm0 + (row.user_id === currentRoom.owner ? " 👑 صاحب الغرفة" : roomMods.has(row.user_id) ? " ⭐ مشرف" : "");
-  $("seat-menu-mute").textContent = row.muted ? "🎙 فك الكتم" : "🔇 كتم";
+  $("seat-menu-mute").innerHTML = svgIc(row.muted ? "mic" : "mute") + (row.muted ? " فك الكتم" : " كتم");
   $("seat-menu-mod").textContent = roomMods.has(row.user_id) ? "⭐ شيل الإشراف" : "⭐ عيّنه مشرف";
   const isOwner = row.user_id === currentRoom.owner;
   $("seat-menu-kick").hidden = isOwner && myRole !== "admin";
@@ -1726,13 +1762,13 @@ async function openProfile(uid, hint) {
   // actions
   const actions = document.createElement("div"); actions.className = "person";
   if (uid === me.id) {
-    const be = document.createElement("button"); be.textContent = "✏️ تعديل الملف"; be.className = "secondary";
+    const be = document.createElement("button"); be.className = "secondary"; be.innerHTML = svgIc("edit") + " تعديل الملف";
     be.addEventListener("click", () => { $("edit-profile-open").click(); });
     actions.appendChild(be);
   } else {
     const bfol = document.createElement("button"); bfol.className = "secondary";
     const isF = myFollowing.has(uid);
-    bfol.textContent = isF ? "✓ متابع" : "➕ تابع";
+    bfol.innerHTML = svgIc(isF ? "check" : "plus") + (isF ? " متابع" : " تابع");
     bfol.setAttribute("aria-label", (isF ? "إلغاء متابعة " : "تابع ") + name);
     bfol.addEventListener("click", async () => {
       if (myFollowing.has(uid)) { await sb.rpc("unfollow_user", { p_target: uid }); }
@@ -1745,17 +1781,17 @@ async function openProfile(uid, hint) {
     bv.addEventListener("click", () => invite(online || { id: uid, name, gender, dnd: false }, "voice"));
     const bvd = document.createElement("button"); bvd.textContent = "فيديو"; bvd.className = "secondary";
     bvd.addEventListener("click", () => invite(online || { id: uid, name, gender, dnd: false }, "video"));
-    const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+    const balb = document.createElement("button"); balb.className = "secondary"; balb.innerHTML = svgIc("image");
     balb.setAttribute("aria-label", "ألبوم صور " + name);
     balb.addEventListener("click", () => openAlbum(uid, name));
-    const bblk = document.createElement("button"); bblk.textContent = "🚫"; bblk.className = "secondary";
+    const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
     bblk.setAttribute("aria-label", "حظر " + name);
     bblk.addEventListener("click", async () => {
       if (!confirm("تحظر " + name + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
       await sb.rpc("block_user", { p_target: uid });
       await refreshBlocks(); showView(profileBack);
     });
-    const brp = document.createElement("button"); brp.textContent = "⚠️"; brp.className = "secondary";
+    const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
     brp.setAttribute("aria-label", "إبلاغ عن " + name);
     brp.addEventListener("click", async () => {
       const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
@@ -2187,14 +2223,14 @@ function renderPeople() {
       bv.addEventListener("click", () => invite(p, "voice"));
       const bvd = document.createElement("button"); bvd.textContent = "فيديو"; bvd.className = "secondary";
       bvd.addEventListener("click", () => invite(p, "video"));
-      const bblk = document.createElement("button"); bblk.textContent = "🚫"; bblk.className = "secondary";
+      const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
       bblk.setAttribute("aria-label", "حظر " + (p.name || "مستخدم"));
       bblk.addEventListener("click", async () => {
         if (!confirm("تحظر " + (p.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.")) return;
         await sb.rpc("block_user", { p_target: p.id });
         await refreshBlocks(); renderPeople();
       });
-      const brp = document.createElement("button"); brp.textContent = "⚠️"; brp.className = "secondary";
+      const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
       brp.setAttribute("aria-label", "إبلاغ عن " + (p.name || "مستخدم"));
       brp.addEventListener("click", async () => {
         const reason = prompt("اكتب سبب البلاغ (اختياري):", "");
@@ -2204,17 +2240,17 @@ function renderPeople() {
       });
       const bfol2 = document.createElement("button"); bfol2.className = "secondary";
       const isF2 = myFollowing.has(p.id);
-      bfol2.textContent = isF2 ? "✓ متابع" : "➕ تابع";
+      bfol2.innerHTML = svgIc(isF2 ? "check" : "plus") + (isF2 ? " متابع" : " تابع");
       bfol2.setAttribute("aria-label", (isF2 ? "إلغاء متابعة " : "تابع ") + (p.name || "مستخدم"));
       bfol2.addEventListener("click", async () => {
         if (myFollowing.has(p.id)) { await sb.rpc("unfollow_user", { p_target: p.id }); }
         else { await sb.rpc("follow_user", { p_target: p.id }); }
         await refreshFollowing(); renderPeople();
       });
-      const balb = document.createElement("button"); balb.textContent = "📷"; balb.className = "secondary";
+      const balb = document.createElement("button"); balb.className = "secondary"; balb.innerHTML = svgIc("image");
       balb.setAttribute("aria-label", "ألبوم صور " + (p.name || "مستخدم"));
       balb.addEventListener("click", () => openAlbum(p.id, p.name));
-      const bpr = document.createElement("button"); bpr.textContent = "👤"; bpr.className = "secondary";
+      const bpr = document.createElement("button"); bpr.className = "secondary"; bpr.innerHTML = svgIc("user");
       bpr.setAttribute("aria-label", "الملف الشخصي لـ " + (p.name || "مستخدم"));
       bpr.addEventListener("click", () => { profileBack = "people"; openProfile(p.id, p); });
       row.append(av, nm, bm, bv, bvd, bfol2, balb, bpr, bblk, brp);
@@ -2625,11 +2661,11 @@ function stopRing() { if (ringTimer) { clearInterval(ringTimer); ringTimer = nul
 function messagePing() { beep(0.25, 660); if (!prefs("muteVibrate", false) && navigator.vibrate) navigator.vibrate(200); }
 
 // notification toggles
-function syncToggle(id, on, labelOn, labelOff) { const b = $(id); b.setAttribute("aria-checked", on ? "true" : "false"); b.textContent = on ? labelOn : labelOff; }
+function syncToggle(id, on, labelOn, labelOff) { const b = $(id); b.setAttribute("aria-checked", on ? "true" : "false"); b.innerHTML = on ? labelOn : labelOff; }
 function initNotifToggles() {
-  syncToggle("tg-sound", !prefs("muteSound", false), "🔔 الصوت: شغال", "🔕 الصوت: مكتوم");
-  syncToggle("tg-vibrate", !prefs("muteVibrate", false), "📳 الاهتزاز: شغال", "📴 الاهتزاز: مكتوم");
-  syncToggle("tg-dnd", myDnd, "🌙 عدم الإزعاج: شغال", "🌙 عدم الإزعاج: مش شغال");
+  syncToggle("tg-sound", !prefs("muteSound", false), svgIc("sound") + " الصوت: شغال", svgIc("mute") + " الصوت: مكتوم");
+  syncToggle("tg-vibrate", !prefs("muteVibrate", false), svgIc("vibrate") + " الاهتزاز: شغال", svgIc("vibrate") + " الاهتزاز: مكتوم");
+  syncToggle("tg-dnd", myDnd, svgIc("moon") + " عدم الإزعاج: شغال", svgIc("moon") + " عدم الإزعاج: مش شغال");
 }
 initNotifToggles();
 $("tg-sound").addEventListener("click", () => { try { localStorage.setItem("muteSound", prefs("muteSound", false) ? "0" : "1"); } catch (e) {} initNotifToggles(); });
@@ -2646,7 +2682,7 @@ $("settings-theme").addEventListener("click", () => {
   d.classList.toggle("light");
   try { localStorage.setItem("theme", d.classList.contains("light") ? "light" : "dark"); } catch (e) {}
   const tt = document.getElementById("theme-toggle");
-  if (tt) tt.textContent = d.classList.contains("light") ? "🌙" : "☀️";
+  if (tt) tt.innerHTML = svgIc(d.classList.contains("light") ? "moon" : "sun");
 });
 const filterClasses = ["f-soft","f-bright","f-warm"];
 function applyBeautyFilter(name) {
@@ -2681,7 +2717,7 @@ init();
 (function(){
   const t=document.getElementById("theme-toggle");
   if(!t) return;
-  const sync=()=>{t.textContent=document.documentElement.classList.contains("light")?"🌙":"☀️";};
+  const sync=()=>{t.innerHTML=svgIc(document.documentElement.classList.contains("light")?"moon":"sun");};
   t.addEventListener("click",()=>{const d=document.documentElement;d.classList.toggle("light");try{localStorage.setItem("theme",d.classList.contains("light")?"light":"dark");}catch(e){}sync();});
   sync();
 })();
