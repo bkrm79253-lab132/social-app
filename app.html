@@ -310,6 +310,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
           <span aria-hidden="true">✏️</span>
         </button>
+        <p class="sub">ID بتاعك: <b id="acc-id"></b> (رقم قصير تقدر تديه للإدارة)</p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
         <h3 class="set-h">ألبوم صوري</h3>
@@ -317,6 +318,15 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
         <div id="album-msg" class="status" role="status"></div>
         <div id="my-album" class="album-grid"></div>
+        <div id="join-agency-box" hidden>
+          <h3 class="set-h">الانضمام لوكالة</h3>
+          <p class="sub">معاكي كود وكالة من الوكيل؟ اكتبيه هنا.</p>
+          <div class="composer">
+            <input id="join-agency-code" inputmode="numeric" placeholder="كود الوكالة" aria-label="كود الوكالة من الوكيل" />
+            <button id="join-agency-go">انضمي</button>
+          </div>
+          <div id="join-agency-msg" class="status" role="status"></div>
+        </div>
         <button id="agency-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز الوكالة">🏢 مركز الوكالة</button>
         <button id="host-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز المضيف">🎀 مركز المضيف</button>
         <button class="full secondary" data-go="settings">⚙️ الإعدادات</button>
@@ -373,6 +383,13 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         </div>
         <input id="agency-details" placeholder="تفاصيل الوكالة (اختياري)" aria-label="تفاصيل الوكالة، اختياري" />
         <div id="agencies-list"></div>
+        <h4 class="set-h">ضم مستخدم لوكالة بالـ ID</h4>
+        <div class="composer">
+          <input id="assign-uid" inputmode="numeric" placeholder="ID المستخدم" aria-label="ID المستخدم الرقمي" />
+          <select id="assign-agency-sel" aria-label="الوكالة"></select>
+          <button id="assign-go">ضم</button>
+        </div>
+        <div id="assign-msg" class="status" role="status"></div>
         <div id="agency-agent-panel" hidden>
           <h4 class="set-h" id="agency-agent-title">تعيين وكيل</h4>
           <p class="sub" id="agency-agent-current"></p>
@@ -612,12 +629,13 @@ async function init() {
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
   accessToken = data.session.access_token;
-  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd, suspended").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd, suspended, user_code").eq("id", me.id).maybeSingle();
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
   myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
   $("home-name").textContent = myName;
   $("acc-name").textContent = myName;
+  $("acc-id").textContent = (p.user_code || "-");
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
   await refreshBalance();
@@ -636,6 +654,7 @@ async function init() {
       const [{ data: ac }, { data: hc }] = await Promise.all([sb.rpc("agency_center"), sb.rpc("host_center")]);
       if (ac) $("agency-open").hidden = false;
       if (hc) $("host-open").hidden = false;
+      if (!hc && !ac && myGender === "female") $("join-agency-box").hidden = false;
     } catch (e) {}
   } catch (e) {}
   if (!navigator.onLine) $("offline-banner").hidden = false;
@@ -838,7 +857,7 @@ async function renderAdminUsers() {
   for (const u of users) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (u.display_name || "مستخدم") + (u.gender === "female" ? " ♀" : u.gender === "male" ? " ♂" : "") + (u.role === "admin" ? " 👑" : "") + (u.suspended ? " ⛔ موقوف" : "");
+    nm.textContent = (u.display_name || "مستخدم") + " #" + (u.user_code || "") + (u.gender === "female" ? " ♀" : u.gender === "male" ? " ♂" : "") + (u.role === "admin" ? " 👑" : "") + (u.suspended ? " ⛔ موقوف" : "");
     row.appendChild(nm);
     const bdet = document.createElement("button"); bdet.textContent = "تفاصيل"; bdet.className = "secondary";
     bdet.setAttribute("aria-label", "تفاصيل " + (u.display_name || "المستخدم"));
@@ -873,12 +892,14 @@ async function renderAgencies() {
   const box = $("agencies-list");
   const { data: ags } = await sb.rpc("admin_list_agencies2");
   if (!ags || !ags.length) { box.innerHTML = '<p class="sub">مفيش وكالات لسه.</p>'; return; }
+  const asel = $("assign-agency-sel"); asel.innerHTML = "";
+  for (const a of ags.filter((x) => x.kind === "hosting")) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; asel.appendChild(o); }
   box.innerHTML = "";
   for (const a of ags) {
     const row = document.createElement("div"); row.className = "person"; row.style.flexWrap = "wrap";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1"; nm.style.minWidth = "100%";
-    const members = (a.members || []).map((m) => m.display_name || "مستخدم").join("، ");
-    nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + " (كود: " + String(a.id).slice(0, 8) + ")" + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
+    const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
+    nm.textContent = a.name + (a.kind === "charging" ? " 💰 شحن" : " 🎙 استضافة") + (a.suspended ? " ⛔ موقوفة" : "") + " (كود: " + String(a.id).slice(0, 8) + ")" + (a.code ? " — كود: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — مفيش وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — مفيش مضيفين"));
     row.appendChild(nm);
     const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "المركز";
     bc.setAttribute("aria-label", "عرض مركز وكالة " + a.name);
@@ -1618,7 +1639,7 @@ async function openProfile(uid, hint) {
   showView("profile");
   const box = $("profile-box");
   box.innerHTML = '<p class="sub">بنحمّل الملف...</p>';
-  const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, region, created_at").eq("id", uid).maybeSingle();
+  const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, region, created_at, user_code").eq("id", uid).maybeSingle();
   let online = null;
   if (presence) {
     const st = presence.presenceState();
@@ -1637,7 +1658,7 @@ async function openProfile(uid, hint) {
   nm.textContent = name + (online ? " 🟢" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
   head.append(av, nm); box.appendChild(head);
   const meta = document.createElement("p"); meta.className = "sub";
-  meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "");
+  meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "") + (pr && pr.user_code ? " — ID: " + pr.user_code : "");
   box.appendChild(meta);
   await loadLevels([uid]);
   if (lvlNames(uid)) {
@@ -1837,6 +1858,7 @@ async function renderAgencyCenter(c) {
     n.textContent = "الخدمات المالية مش متاحة في التطبيق دلوقتي.";
     box.appendChild(n); return;
   }
+  if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "كود الوكالة للانضمام: " + c.code; box.appendChild(k); }
   const s = document.createElement("p"); s.className = "sub";
   s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقايق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
   box.appendChild(s);
@@ -1849,7 +1871,7 @@ async function renderAgencyCenter(c) {
     const av = document.createElement("span"); av.className = "avatar"; av.textContent = hh.avatar || (hh.display_name || "؟").slice(0, 1);
     row.appendChild(av);
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — متابعين: " + (hh.followers ?? 0);
+    nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " (ID: " + (hh.user_code || "-") + ") — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — متابعين: " + (hh.followers ?? 0);
     row.appendChild(nm);
     const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
     bp.setAttribute("aria-label", "افتح ملف " + (hh.display_name || "المستخدم"));
@@ -1893,12 +1915,27 @@ async function renderHostCenter(c) {
     box.appendChild(t);
   }
 }
+$("join-agency-go").addEventListener("click", async () => {
+  const code = $("join-agency-code").value.trim();
+  if (!code) { say("join-agency-msg", "اكتبي الكود الأول"); return; }
+  const { data, error } = await sb.rpc("join_agency_by_code", { p_code: code });
+  if (error) { say("join-agency-msg", error.message); return; }
+  say("join-agency-msg", "اتضمّيتي لوكالة " + data);
+  $("join-agency-box").hidden = true; $("host-open").hidden = false;
+});
 $("agency-back").addEventListener("click", () => showView(centerBack));
 $("host-back").addEventListener("click", () => showView(centerBack));
 $("agency-open").addEventListener("click", async () => { centerBack = "account"; await openAgencyCenter(); });
 $("host-open").addEventListener("click", async () => { centerBack = "account"; await openHostCenter(); });
 
 // ---------- admin agency panels ----------
+$("assign-go").addEventListener("click", async () => {
+  const n = parseInt($("assign-uid").value.trim(), 10);
+  if (!n) { say("assign-msg", "اكتب ID رقمي"); return; }
+  const { error } = await sb.rpc("admin_assign_agency_by_code", { p_user_code: n, p_agency: $("assign-agency-sel").value });
+  say("assign-msg", error ? error.message : "اتضم للوكالة");
+  if (!error) { $("assign-uid").value = ""; renderAgencies(); renderAdminUsers(); }
+});
 let agencyAgentTarget = null;
 function openAgencyAgentPanel(a) {
   agencyAgentTarget = a;
