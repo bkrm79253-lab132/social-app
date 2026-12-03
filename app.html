@@ -129,7 +129,10 @@ input, select, textarea{
   padding:.75rem .9rem; min-height:46px; color:var(--text); font-family:inherit; font-size:.95rem;
   transition:border-color .15s ease, box-shadow .15s ease;
 }
-textarea{ min-height:auto; line-height:1.6; }
+textarea{ width:100%; min-height:auto; line-height:1.6; }
+input[type=file]{ background:transparent; border-style:dashed; color:var(--muted); font-size:.84rem; padding:.55rem .7rem; }
+input[type=file]::file-selector-button{ background:var(--surface2); color:var(--text); border:1px solid var(--card-border); border-radius:10px; padding:.45rem .8rem; margin-inline-end:.6rem; font-family:inherit; font-size:.84rem; cursor:pointer; }
+#post-composer > * + *{ margin-top:.5rem; }
 input::placeholder, textarea::placeholder{ color:var(--muted); opacity:.9; }
 input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--ring); }
 html.light input, html.light select, html.light textarea{ background:var(--surface2); }
