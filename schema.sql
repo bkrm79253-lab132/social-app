@@ -1448,8 +1448,11 @@ create trigger messages_notify after insert on public.messages for each row exec
 -- ============================================================
 -- 1. lock down room password hashes: generated flag + revoke column read
 alter table public.rooms add column if not exists has_password boolean generated always as (password_hash is not null) stored;
-revoke select (password_hash) on public.rooms from authenticated;
-revoke select (password_hash) on public.rooms from anon;
+-- a table-level GRANT overrides a column-level REVOKE, so revoke the table
+-- privilege and grant only the columns clients need (password_hash excluded)
+revoke select on public.rooms from authenticated;
+revoke select on public.rooms from anon;
+grant select (id, name, seats, info, entry_price, enabled, created_at, owner, has_password) on public.rooms to authenticated;
 
 -- 2. room membership for chat read enforcement
 create table if not exists public.room_members (
