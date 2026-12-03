@@ -1950,3 +1950,100 @@ begin
     where p_search = '' or p.display_name ilike '%' || p_search || '%' or p.user_code::text = trim(p_search)
     order by p.created_at desc limit least(p_limit, 200);
 end $$;
+
+-- ============================================================
+-- v10: random matching (مطابقة عشوائية)
+-- ============================================================
+-- طابور المطابقة: وصول عبر RPC فقط (مفيش سياسات RLS)
+create table if not exists public.match_queue (
+  user_id uuid primary key references auth.users on delete cascade,
+  mode text not null check (mode in ('voice','video')),
+  state text not null default 'waiting' check (state in ('waiting','matched')),
+  matched_call uuid,
+  matched_partner uuid,
+  updated_at timestamptz not null default now()
+);
+alter table public.match_queue enable row level security;
+revoke all on public.match_queue from public, anon, authenticated;
+
+-- بحث عن مطابقة: يسجّل المستخدم في الطابور ويطابقه بأقدم منتظر مناسب
+create or replace function public.match_find(p_mode text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := auth.uid();
+declare v_my record; v_cand record; v_call uuid; v_rate int;
+declare v_mg text; v_name text; v_avatar text; v_gender text;
+begin
+  if v_me is null then raise exception 'not authenticated'; end if;
+  if p_mode not in ('voice','video') then raise exception 'bad mode'; end if;
+  select gender into v_mg from profiles where id = v_me;
+  if exists (select 1 from profiles where id = v_me and suspended) then raise exception 'account suspended'; end if;
+  if exists (select 1 from profiles where id = v_me and not coalesce(is_adult_confirmed,false)) then raise exception 'لازم تؤكد إن عمرك ١٨ سنة أو أكتر'; end if;
+  v_rate := case when p_mode = 'video' then 100 else 50 end;
+
+  -- تنظيف الطابور: المنتظرين المهملين + المطابقات اللي مكالمتها خلصت أو قديمة
+  delete from match_queue where state = 'waiting' and updated_at < now() - interval '60 seconds';
+  delete from match_queue q where q.state = 'matched'
+    and (q.updated_at < now() - interval '10 minutes'
+      or not exists (select 1 from calls c where c.id = q.matched_call and c.ended_at is null));
+
+  -- لو أنا متطابق بمكالمة لسه شغالة، رجّعها (الطرف اللي لسه داخل المكالمة)
+  select * into v_my from match_queue where user_id = v_me for update;
+  if v_my.user_id is not null and v_my.state = 'matched' and v_my.matched_call is not null
+     and exists (select 1 from calls c where c.id = v_my.matched_call and c.ended_at is null) then
+    select display_name, avatar, gender into v_name, v_avatar, v_gender from profiles where id = v_my.matched_partner;
+    return jsonb_build_object('status','matched','call_id', v_my.matched_call,
+      'i_am_caller', exists(select 1 from calls c where c.id = v_my.matched_call and c.caller = v_me),
+      'partner', jsonb_build_object('id', v_my.matched_partner, 'name', v_name, 'avatar', v_avatar, 'gender', v_gender));
+  end if;
+
+  -- إنهاء مكالماتي المعلقة القديمة ومنع التزامن
+  update calls set ended_at = last_beat + interval '45 seconds',
+    seconds = greatest(1, extract(epoch from (last_beat + interval '45 seconds' - started_at))::int)
+    where ended_at is null and last_beat < now() - interval '90 seconds' and (caller = v_me or callee = v_me);
+  if exists (select 1 from calls where ended_at is null and (caller = v_me or callee = v_me)) then
+    raise exception 'فيه مكالمة شغالة بالفعل';
+  end if;
+
+  -- سجّلني في الطابور كمنتظر
+  insert into match_queue (user_id, mode, state, updated_at)
+    values (v_me, p_mode, 'waiting', now())
+    on conflict (user_id) do update set mode = excluded.mode, state = 'waiting', matched_call = null, matched_partner = null, updated_at = now();
+
+  -- دوّر على أقدم منتظر مناسب (نفس النوع، مش محظور، مش موقوف، مش في مكالمة، مش نفس الطرف من دقيقتين، ورصيد الدافع يكفي)
+  select q.user_id, p.display_name, p.gender, p.avatar into v_cand
+  from match_queue q join profiles p on p.id = q.user_id
+  where q.state = 'waiting' and q.mode = p_mode and q.user_id <> v_me
+    and coalesce(p.suspended, false) = false
+    and not exists (select 1 from blocks b where (b.blocker = v_me and b.blocked = q.user_id) or (b.blocker = q.user_id and b.blocked = v_me))
+    and not exists (select 1 from calls c where c.ended_at is null and (c.caller = q.user_id or c.callee = q.user_id))
+    and not exists (select 1 from calls c where c.started_at > now() - interval '2 minutes'
+        and ((c.caller = v_me and c.callee = q.user_id) or (c.caller = q.user_id and c.callee = v_me)))
+    and (not (v_mg = 'male' and p.gender = 'female')
+         or coalesce((select credits from balances where user_id = v_me), 0) >= v_rate)
+    and (not (p.gender = 'male' and v_mg = 'female')
+         or coalesce((select credits from balances where user_id = q.user_id), 0) >= v_rate)
+  order by q.updated_at asc
+  limit 1
+  for update of q skip locked;
+
+  if v_cand.user_id is null then
+    return jsonb_build_object('status','waiting');
+  end if;
+
+  insert into calls (caller, callee, mode) values (v_me, v_cand.user_id, p_mode) returning id into v_call;
+  update match_queue set state = 'matched', matched_call = v_call, matched_partner = v_me, updated_at = now() where user_id = v_cand.user_id;
+  update match_queue set state = 'matched', matched_call = v_call, matched_partner = v_cand.user_id, updated_at = now() where user_id = v_me;
+  return jsonb_build_object('status','matched','call_id', v_call, 'i_am_caller', true,
+    'partner', jsonb_build_object('id', v_cand.user_id, 'name', v_cand.display_name, 'avatar', v_cand.avatar, 'gender', v_cand.gender));
+end $$;
+
+create or replace function public.match_leave() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from match_queue where user_id = auth.uid();
+end $$;
+
+revoke all on function public.match_find(text) from public, anon;
+revoke all on function public.match_leave() from public, anon;
+grant execute on function public.match_find(text) to authenticated;
+grant execute on function public.match_leave() to authenticated;
