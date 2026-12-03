@@ -289,6 +289,11 @@ header.bar h1 { font-size:1.2rem; margin:0; }
       <div class="card">
         <h2>الأشخاص النشطين</h2>
         <p class="sub">كل حد أونلاين دلوقتي. اختار مراسلة أو مكالمة.</p>
+        <div class="composer">
+          <input id="user-search" placeholder="دوّر على حد بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
+          <button id="user-search-btn" aria-label="ابحث">دوّر</button>
+        </div>
+        <div id="search-results" aria-live="polite"></div>
         <div id="people"></div>
       </div>
     </section>
@@ -934,6 +939,15 @@ function postCard(post, pr) {
     card.appendChild(img);
   }
   const actions = document.createElement("div"); actions.className = "person";
+  const bl = document.createElement("button"); bl.className = "secondary"; bl.textContent = "🤍";
+  bl.setAttribute("aria-label", "إعجاب بالبوست");
+  bl.addEventListener("click", async () => {
+    const { data, error } = await sb.rpc("toggle_like", { p_post: post.id });
+    if (error) { alert(error.message); return; }
+    await refreshLike(bl, post.id);
+  });
+  actions.appendChild(bl);
+  refreshLike(bl, post.id);
   const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "💬 تعليقات";
   bc.setAttribute("aria-label", "عرض التعليقات على البوست");
   bc.addEventListener("click", () => toggleComments(card, post));
@@ -1089,6 +1103,41 @@ $("album-back").addEventListener("click", () => showView("people"));
 // ---------- offline ----------
 window.addEventListener("offline", () => { $("offline-banner").hidden = false; });
 window.addEventListener("online", () => { $("offline-banner").hidden = true; });
+
+// ---------- likes + search ----------
+async function refreshLike(btn, postId) {
+  try {
+    const { data } = await sb.rpc("like_counts", { p_posts: [postId] });
+    const row = data && data[0];
+    if (!row) return;
+    btn.textContent = (row.mine ? "❤️" : "🤍") + (row.likes > 0 ? " " + row.likes : "");
+    btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالبوست — " + row.likes + " إعجاب");
+  } catch (e) {}
+}
+async function runUserSearch() {
+  const q = $("user-search").value.trim();
+  const box = $("search-results");
+  if (!q) { box.innerHTML = ""; return; }
+  box.innerHTML = '<p class="sub">بندوّر...</p>';
+  const { data, error } = await sb.rpc("search_users", { p_q: q });
+  box.innerHTML = "";
+  if (error) { box.innerHTML = '<p class="sub">حصلت مشكلة في البحث.</p>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  const h = document.createElement("h2"); h.className = "set-h"; h.textContent = "نتايج البحث"; box.appendChild(h);
+  for (const p of data) {
+    const row = document.createElement("div"); row.className = "person";
+    const av = document.createElement("div"); av.className = "avatar"; av.textContent = p.avatar || (p.display_name || "؟").slice(0, 1);
+    const nm = document.createElement("span"); nm.className = "nm";
+    nm.textContent = (p.display_name || "مستخدم") + (p.gender ? " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")" : "") + (p.region ? " - " + p.region : "");
+    const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
+    bp.setAttribute("aria-label", "الملف الشخصي لـ " + (p.display_name || "مستخدم"));
+    bp.addEventListener("click", () => { profileBack = "people"; openProfile(p.id, p); });
+    row.append(av, nm, bp);
+    box.appendChild(row);
+  }
+}
+$("user-search-btn").addEventListener("click", runUserSearch);
+$("user-search").addEventListener("keydown", (e) => { if (e.key === "Enter") runUserSearch(); });
 
 // ---------- notifications ----------
 async function refreshNotifBadge() {
