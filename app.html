@@ -661,6 +661,18 @@ a{ color:var(--accent); }
     </div>
   </div>
 
+  <div class="modal" id="dlg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+    <div class="card">
+      <h2 id="dlg-title" style="margin:0 0 .5rem">تأكيد</h2>
+      <p id="dlg-text" class="sub" style="margin:0 0 .8rem"></p>
+      <input id="dlg-input" type="text" style="width:100%" hidden />
+      <div style="display:flex;gap:.5rem;margin-top:.8rem">
+        <button id="dlg-ok" class="full">موافق</button>
+        <button id="dlg-cancel" class="full secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <section id="view-setup" hidden>
     <div class="card">
       <h1>أكمل حسابك</h1>
@@ -3068,16 +3080,5 @@ init();
   });
 })();
 </script>
-<div class="modal" id="dlg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
-  <div class="card">
-    <h2 id="dlg-title" style="margin:0 0 .5rem">تأكيد</h2>
-    <p id="dlg-text" class="sub" style="margin:0 0 .8rem"></p>
-    <input id="dlg-input" type="text" style="width:100%" hidden />
-    <div style="display:flex;gap:.5rem;margin-top:.8rem">
-      <button id="dlg-ok" class="full">موافق</button>
-      <button id="dlg-cancel" class="full secondary">إلغاء</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>
