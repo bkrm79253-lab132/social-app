@@ -131,6 +131,11 @@ nav.tabs button.active { color:var(--accent2); }
 .post-card .person { border-bottom:none; }
 textarea { width:100%; border-radius:.6rem; padding:.5rem; font:inherit; border:2px solid var(--card-border); background:var(--bg,#fff); color:inherit; box-sizing:border-box; }
 .offline-banner { position:fixed; top:0; left:0; right:0; background:#c0392b; color:#fff; text-align:center; padding:.35rem; z-index:99; font-size:.85rem; }
+.seats { display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin:.6rem 0; }
+.seat { aspect-ratio:.85; border:2px dashed var(--card-border); border-radius:1rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; padding:.3rem; }
+.seat.taken { border-style:solid; border-color:var(--gold,#c9a227); }
+.seat .avatar { width:2.6rem; height:2.6rem; font-size:1.3rem; display:flex; align-items:center; justify-content:center; }
+.room-info { color:var(--muted); font-size:.85rem; margin:.2rem 0 .5rem; }
 header.bar h1 { font-size:1.2rem; margin:0; }
 </style>
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
@@ -181,6 +186,24 @@ header.bar h1 { font-size:1.2rem; margin:0; }
         <h2 id="album-title">الألبوم</h2>
         <div id="album-list" class="album-grid" aria-live="polite"></div>
         <button class="full secondary" id="album-back">⬅ رجوع</button>
+      </div>
+    </section>
+
+    <section id="view-rooms" hidden>
+      <div class="card">
+        <h2>الغرف الصوتية</h2>
+        <p class="sub">اقعد في قعدة واسمع أو اتكلم. القعدة والمقاعد شغالة، والصوت نفسه جاي قريب.</p>
+        <div id="rooms-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="view-room" hidden>
+      <div class="card">
+        <h2 id="room-title">الغرفة</h2>
+        <p id="room-info" class="room-info"></p>
+        <div id="seats-grid" class="seats" aria-live="polite"></div>
+        <p id="room-listeners" class="sub" aria-live="polite"></p>
+        <button id="room-leave" class="full secondary">🚪 اخرج من الغرفة</button>
       </div>
     </section>
 
@@ -295,6 +318,18 @@ header.bar h1 { font-size:1.2rem; margin:0; }
           <button id="agency-create">إنشاء</button>
         </div>
         <div id="agencies-list"></div>
+        <h3 class="set-h">الغرف الصوتية</h3>
+        <div class="composer">
+          <input id="room-name" placeholder="اسم الغرفة الجديدة" aria-label="اسم الغرفة الجديدة" />
+          <input id="room-seats" inputmode="numeric" placeholder="عدد المقاعد" aria-label="عدد المقاعد" style="max-width:6rem" />
+        </div>
+        <input id="room-info" placeholder="وصف الغرفة (اختياري)" aria-label="وصف الغرفة" />
+        <div class="composer">
+          <input id="room-password" placeholder="كلمة سر (فاضي = عامة)" aria-label="كلمة سر الغرفة، اختياري" />
+          <input id="room-price" inputmode="numeric" placeholder="سعر الدخول (0 = مجاني)" aria-label="سعر دخول الغرفة، صفر يعني مجاني" style="max-width:8rem" />
+        </div>
+        <button id="room-create" class="full secondary">إنشاء غرفة</button>
+        <div id="admin-rooms-list"></div>
         <h3 class="set-h">مكالمات جارية</h3>
         <div id="active-calls-list"></div>
         <button class="full secondary" data-go="account">⬅ رجوع لحسابي</button>
@@ -401,6 +436,7 @@ header.bar h1 { font-size:1.2rem; margin:0; }
   <nav class="tabs" aria-label="التنقل">
     <button data-go="home" class="active"><span class="ico">🏠</span>الرئيسية</button>
     <button data-go="posts"><span class="ico">📰</span>البوستات</button>
+    <button data-go="rooms"><span class="ico">🎙</span>الغرف</button>
     <button data-go="messages"><span class="ico">💬</span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
     <button data-go="calls"><span class="ico">📞</span>المكالمات</button>
     <button data-go="people"><span class="ico">🧑‍🤝‍🧑</span>النشطين</button>
@@ -424,14 +460,15 @@ const $ = (id) => document.getElementById(id);
 const say = (id, t) => ($(id).textContent = t);
 
 function showView(name) {
-  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album"]) {
+  for (const v of ["home","messages","calls","people","account","settings","edit-profile","setup","admin","posts","album","rooms","room"]) {
     $("view-" + v).hidden = v !== name;
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
   if (name === "messages") { showSubTab("msgs"); }
   if (name === "posts") renderPosts();
+  if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
-  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); }
+  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); }
 }
 function showSubTab(name) {
   for (const t of ["msgs","calls","follows"]) {
@@ -729,9 +766,9 @@ async function renderAgencies() {
 async function renderFeatureFlags() {
   if (myRole !== "admin") return;
   const box = $("feature-flags");
-  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled", "posts_enabled"]);
+  const { data: rows } = await sb.from("app_settings").select("key, value").in("key", ["calls_enabled", "dm_enabled", "follows_enabled", "posts_enabled", "rooms_enabled", "rooms_paid_enabled"]);
   const get = (k) => { const r = (rows || []).find((x) => x.key === k); return !r || r.value === "true"; };
-  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"], ["posts_enabled", "البوستات"]];
+  const flags = [["calls_enabled", "المكالمات"], ["dm_enabled", "الرسايل الخاصة"], ["follows_enabled", "المتابعة"], ["posts_enabled", "البوستات"], ["rooms_enabled", "الغرف الصوتية"], ["rooms_paid_enabled", "أسعار دخول الغرف"]];
   box.innerHTML = "";
   for (const [k, label] of flags) {
     const on = get(k);
@@ -1008,6 +1045,154 @@ $("album-back").addEventListener("click", () => showView("people"));
 // ---------- offline ----------
 window.addEventListener("offline", () => { $("offline-banner").hidden = false; });
 window.addEventListener("online", () => { $("offline-banner").hidden = true; });
+
+// ---------- voice rooms ----------
+let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false;
+
+async function loadRooms() {
+  const box = $("rooms-list"); box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, password_hash").order("created_at");
+  box.innerHTML = "";
+  if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
+  for (const r of rooms) {
+    const card = document.createElement("div"); card.className = "post-card";
+    const nm = document.createElement("b"); nm.textContent = "🎙 " + r.name + (r.password_hash ? " 🔒" : "");
+    const meta = document.createElement("span"); meta.className = "sub"; meta.style.margin = "0 .5rem";
+    meta.textContent = r.seats + " مقاعد" + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + (myGender === "male" ? "كوينز" : "فاصوليا") : "");
+    card.append(nm, meta);
+    if (r.info) { const inf = document.createElement("p"); inf.className = "room-info"; inf.textContent = r.info; card.appendChild(inf); }
+    const bj = document.createElement("button"); bj.textContent = "ادخل الغرفة"; bj.className = "secondary"; bj.style.width = "100%";
+    bj.setAttribute("aria-label", "ادخل غرفة " + r.name);
+    bj.addEventListener("click", () => joinRoomGate(r));
+    card.appendChild(bj);
+    box.appendChild(card);
+  }
+}
+
+async function joinRoomGate(r) {
+  let pw = null;
+  if (r.password_hash) {
+    pw = prompt("الغرفة دي بكلمة سر. اكتبها:");
+    if (pw === null) return;
+  }
+  const { error } = await sb.rpc("join_room", { p_room: r.id, p_password: pw });
+  if (error) { alert(error.message); return; }
+  if (r.entry_price > 0) refreshBalance();
+  enterRoom(r);
+}
+
+async function enterRoom(r) {
+  currentRoom = r; mySeat = null; seatMuted = false;
+  $("room-title").textContent = "🎙 " + r.name;
+  $("room-info").textContent = r.info || "";
+  showView("room");
+  roomChan2 = sb.channel("voice-room-" + r.id, { config: { presence: { key: me.id } } });
+  roomChan2.on("presence", { event: "sync" }, renderSeats).subscribe(async (s) => {
+    if (s === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: null, muted: false });
+  });
+}
+
+function renderSeats() {
+  const box = $("seats-grid"); if (!box || !currentRoom) return;
+  const state = roomChan2.presenceState();
+  const occupants = [];
+  for (const k of Object.keys(state)) for (const p of state[k]) occupants.push(p);
+  box.innerHTML = "";
+  const seated = new Map();
+  for (const o of occupants) if (o.seat != null && !myBlocks.has(o.id)) seated.set(o.seat, o);
+  for (let i = 0; i < currentRoom.seats; i++) {
+    const o = seated.get(i);
+    const seat = document.createElement("div"); seat.className = "seat" + (o ? " taken" : "");
+    if (o) {
+      const av = document.createElement("div"); av.className = "avatar"; av.textContent = o.avatar || (o.name || "؟").slice(0, 1);
+      const nm = document.createElement("b"); nm.textContent = o.name || "مستخدم"; nm.style.fontSize = ".8rem";
+      const mic = document.createElement("span"); mic.textContent = o.muted ? "🔇" : "🎙";
+      seat.append(av, nm, mic);
+      if (o.id !== me.id) {
+        seat.setAttribute("role", "button");
+        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + (o.name || "مستخدم") + (o.muted ? " صامت" : "") + " — دوس للإبلاغ أو الحظر");
+        seat.addEventListener("click", () => showSeatActions(o));
+      } else {
+        seat.setAttribute("role", "button");
+        seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
+        seat.addEventListener("click", toggleMuteSeat);
+      }
+    } else {
+      const t = document.createElement("span"); t.className = "sub"; t.textContent = "فاضي";
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "اقعد"; b.style.padding = ".35rem .7rem";
+      b.setAttribute("aria-label", "اقعد في مقعد " + (i + 1));
+      b.addEventListener("click", (e) => { e.stopPropagation(); takeSeat(i); });
+      seat.append(t, b);
+    }
+    box.appendChild(seat);
+  }
+  const listeners = occupants.filter((o) => o.seat == null && !myBlocks.has(o.id));
+  $("room-listeners").textContent = listeners.length ? "بيستمعوا دلوقتي: " + listeners.map((o) => o.name || "مستخدم").join("، ") : "مفيش حد بيستمع دلوقتي";
+}
+
+async function takeSeat(i) {
+  const state = roomChan2.presenceState();
+  for (const k of Object.keys(state)) for (const p of state[k]) if (p.seat === i && p.id !== me.id) { alert("المقعد ده اتاخد"); return; }
+  mySeat = i;
+  await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: i, muted: seatMuted });
+}
+async function toggleMuteSeat() {
+  if (mySeat == null) return;
+  seatMuted = !seatMuted;
+  await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, seat: mySeat, muted: seatMuted });
+}
+function showSeatActions(o) {
+  if (confirm((o.name || "المستخدم ده") + " — تبلغ عنه؟")) {
+    const reason = prompt("سبب البلاغ (اختياري):", "") || "";
+    sb.rpc("report_user", { p_target: o.id, p_reason: reason }).then(() => alert("وصل البلاغ للإدارة. شكرًا."));
+  } else if (confirm("تحظر " + (o.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.")) {
+    sb.rpc("block_user", { p_target: o.id }).then(async () => { await refreshBlocks(); renderSeats(); });
+  }
+}
+$("room-leave").addEventListener("click", () => {
+  if (roomChan2) { sb.removeChannel(roomChan2); roomChan2 = null; }
+  currentRoom = null; mySeat = null;
+  showView("rooms");
+});
+
+// ---------- admin rooms ----------
+async function renderAdminRooms() {
+  if (myRole !== "admin") return;
+  const box = $("admin-rooms-list");
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, enabled, password_hash").order("created_at");
+  if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
+  box.innerHTML = "";
+  for (const r of rooms) {
+    const row = document.createElement("div"); row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+    nm.textContent = r.name + (r.password_hash ? " 🔒" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " ⛔ متوقفة");
+    row.appendChild(nm);
+    const bt = document.createElement("button"); bt.className = "secondary";
+    bt.textContent = r.enabled ? "إيقاف" : "تفعيل";
+    bt.setAttribute("aria-label", (r.enabled ? "إيقاف " : "تفعيل ") + r.name);
+    bt.addEventListener("click", async () => { await sb.rpc("admin_toggle_room", { p_id: r.id, p_enabled: !r.enabled }); renderAdminRooms(); });
+    row.appendChild(bt);
+    const bd = document.createElement("button"); bd.textContent = "🗑"; bd.className = "secondary";
+    bd.setAttribute("aria-label", "امسح غرفة " + r.name);
+    bd.addEventListener("click", async () => {
+      if (!confirm("تمسح غرفة " + r.name + "؟")) return;
+      await sb.rpc("admin_delete_room", { p_id: r.id });
+      renderAdminRooms();
+    });
+    row.appendChild(bd);
+    box.appendChild(row);
+  }
+}
+$("room-create").addEventListener("click", async () => {
+  const nm = ($("room-name").value || "").trim();
+  if (nm.length < 2) { alert("اكتب اسم الغرفة"); return; }
+  const seats = parseInt($("room-seats").value, 10) || 8;
+  const price = parseInt($("room-price").value, 10) || 0;
+  const { error } = await sb.rpc("admin_create_room", { p_name: nm, p_seats: seats, p_info: ($("room-info").value || "").trim(), p_password: $("room-password").value || "", p_price: price });
+  if (error) { alert("مشكلة: " + error.message); return; }
+  $("room-name").value = ""; $("room-seats").value = ""; $("room-info").value = ""; $("room-password").value = ""; $("room-price").value = "";
+  renderAdminRooms();
+});
 
 // ---------- presence + people ----------
 function joinPresence() {
