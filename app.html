@@ -63,7 +63,7 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .greet-row{ display:flex; gap:6px; overflow-x:auto; padding:.45rem 0 .1rem; }
 .greet-row[hidden]{ display:none; }
 .greet-row button{ white-space:nowrap; padding:.3rem .85rem; border-radius:999px; font-size:.85rem; min-height:38px; background:var(--card2); color:var(--text); border:1px solid var(--card-border); }
-body.lite *, body.lite *::before, body.lite *::after{ animation:none!important; transition:none!important; } body.lite{ background-image:none!important; } body.lite .card, body.lite .seat, body.lite .chat-profile, body.lite .set-list{ box-shadow:none!important; backdrop-filter:none!important; } body.lite .avatar.frame{ box-shadow:none!important; } body.lite .gift-grid button, body.lite .greet-row button, body.lite .greet-cards button{ box-shadow:none!important; } .reply-chip{ display:flex; align-items:center; gap:.5rem; background:var(--card2); border:1px solid var(--card-border); border-radius:.6rem; padding:.35rem .6rem; margin:.3rem 0; font-size:.85rem; } .reply-chip span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .quote{ display:block; width:calc(100% - 1rem); min-width:0; box-sizing:border-box; text-align:start; font-size:.78rem; opacity:.95; background:rgba(0,0,0,.22); border-inline-start:3px solid rgba(255,255,255,.6); border-radius:.6rem; padding:.45rem .6rem; margin:.3rem auto .55rem; color:var(--text); } .reply-mini{ display:block; font-size:.66rem; padding:.05rem .45rem; min-height:28px; margin:.35rem 0 0 auto; background:transparent; border:1px solid transparent; color:var(--muted); border-radius:999px; opacity:.7; } #list{ padding-top:.4rem; padding-bottom:1.4rem; } #room-chat-list{ padding-top:.7rem; padding-bottom:.6rem; scroll-padding-top:.7rem; } #room-invite-open,#room-gift-open{ min-height:44px; margin-top:.7rem; } #view-room .subtabs{ margin-top:.6rem; } #view-room .subtabs button{ min-height:44px; min-width:56px; } #room-leave{ min-height:44px; margin-top:1.8rem; } .msg-row.flash .m{ outline:2px solid var(--accent); } .online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
+body.lite *, body.lite *::before, body.lite *::after{ animation:none!important; transition:none!important; } body.lite{ background-image:none!important; } body.lite .card, body.lite .seat, body.lite .chat-profile, body.lite .set-list{ box-shadow:none!important; backdrop-filter:none!important; } body.lite .avatar.frame{ box-shadow:none!important; } body.lite .gift-grid button, body.lite .greet-row button, body.lite .greet-cards button{ box-shadow:none!important; } .reply-chip{ display:flex; align-items:center; gap:.5rem; background:var(--card2); border:1px solid var(--card-border); border-radius:.6rem; padding:.35rem .6rem; margin:.3rem 0; font-size:.85rem; } .reply-chip span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .quote{ display:block; width:calc(100% - 1rem); min-width:0; box-sizing:border-box; text-align:start; font-size:.78rem; opacity:.95; background:rgba(0,0,0,.22); border-inline-start:3px solid rgba(255,255,255,.6); border-radius:.6rem; padding:.45rem .6rem; margin:.3rem auto .55rem; color:var(--text); } .reply-mini{ display:block; font-size:.66rem; padding:.05rem .45rem; min-height:28px; margin:.35rem 0 0 auto; background:transparent; border:1px solid transparent; color:var(--muted); border-radius:999px; opacity:.7; } #list{ padding-top:.4rem; padding-bottom:1.4rem; } #view-room .seat.speaking{ outline:2px solid var(--accent); box-shadow:0 0 0 3px rgba(255,255,255,.10); } #view-room .speaking-lbl{ color:var(--accent); font-weight:700; } #room-chat-list{ padding-top:.7rem; padding-bottom:.6rem; scroll-padding-top:.7rem; } #room-invite-open,#room-gift-open{ min-height:44px; margin-top:.7rem; } #view-room .subtabs{ margin-top:.6rem; } #view-room .subtabs button{ min-height:44px; min-width:56px; } #room-leave{ min-height:44px; margin-top:1.8rem; } .msg-row.flash .m{ outline:2px solid var(--accent); } .online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
 .gift-grid button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:.6rem .2rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); border-radius:12px; font-size:.82rem; min-height:84px; }
 .gift-grid button[aria-pressed="true"]{ outline:2px solid var(--accent); }
 .gift-grid svg, .msg-gift svg, .gift-adm svg{ width:28px; height:28px; fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -1743,6 +1743,7 @@ function watchNotifications() {
 // ---------- voice rooms ----------
 let roomChan2 = null, currentRoom = null, mySeat = null, seatMuted = false, roomClient = null, roomMic = null;
 let roomSeats = new Map(), roomMods = new Set(), roomProfiles = new Map(), roomBans = new Set();
+let speakingUsers = new Set(), speakingTick = null;
 
 async function loadRooms() {
   const box = $("rooms-list");
@@ -1927,6 +1928,11 @@ async function enterRoom(r) {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq.rm_" + r.id }, ({ new: m }) => {
       appendRoomChat(m);
     })
+    .on("broadcast", { event: "speaking" }, ({ payload }) => {
+      if (!payload || !payload.user_id) return;
+      if (payload.on) speakingUsers.add(payload.user_id); else speakingUsers.delete(payload.user_id);
+      renderSeats();
+    })
     .on("broadcast", { event: "seat-invite" }, async ({ payload }) => {
       if (!currentRoom || payload.to !== me.id) return;
       if (!(await uiConfirm((payload.name || "المشرف") + " بيدعوك تقعد على مقعد، توافق؟", { ok: "موافق" }))) return;
@@ -1950,6 +1956,7 @@ async function enterRoom(r) {
     });
     await roomClient.join(t.appId, t.channel, t.token, t.uid);
   } catch (e) { roomClient = null; }
+  if (!speakingTick) speakingTick = setInterval(roomSpeakingTick, 600);
 }
 
 async function refreshRoomMods() {
@@ -2067,6 +2074,17 @@ setInterval(async function () {
     msg(error ? error.message : "اتفك القفلين"); roomState = null; renderRoomState();
   });
 })();
+function roomSpeakingTick() {
+  if (!currentRoom || !roomMic) return;
+  let lvl = 0;
+  try { lvl = roomMic.getVolumeLevel(); } catch (e) { lvl = 0; }
+  const on = lvl > 0.06 && !seatMuted;
+  if (on !== speakingUsers.has(me.id)) {
+    if (on) speakingUsers.add(me.id); else speakingUsers.delete(me.id);
+    if (roomChan2) roomChan2.send({ type: "broadcast", event: "speaking", payload: { user_id: me.id, on: on } });
+    renderSeats();
+  }
+}
 function renderSeats() {
   const box = $("seats-grid"); if (!box || !currentRoom) return;
   const state = roomChan2 ? roomChan2.presenceState() : {};
@@ -2088,6 +2106,7 @@ function renderSeats() {
       seat.append(av, nm, mic);
       if (row.mute_until && new Date(row.mute_until).getTime() > Date.now()) { const mu = document.createElement("small"); mu.className = "sub"; mu.textContent = "مكتوم " + Math.ceil((new Date(row.mute_until).getTime() - Date.now()) / 60000) + " د"; seat.appendChild(mu); }
       seat.setAttribute("role", "button");
+      if (speakingUsers.has(row.user_id)) { seat.classList.add("speaking"); const spk = document.createElement("small"); spk.className = "sub speaking-lbl"; spk.textContent = "بيتكلم"; seat.appendChild(spk); }
       if (row.user_id === me.id) {
         seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
         seat.addEventListener("click", toggleMuteSeat);
@@ -2266,6 +2285,7 @@ async function forceLeaveRoom() {
   await leaveSeatAudio();
   if (roomClient) { try { await roomClient.leave(); } catch (e) {} roomClient = null; }
   if (roomChan2) { sb.removeChannel(roomChan2); roomChan2 = null; }
+  speakingUsers.clear(); if (speakingTick) { clearInterval(speakingTick); speakingTick = null; }
   currentRoom = null; mySeat = null; seatMuted = false;
   $("seat-leave").hidden = true;
   showView("rooms");
