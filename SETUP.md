@@ -28,7 +28,7 @@ This package contains no live keys, no real users and no real data. You create y
 4. Put the Agora App ID in `config.js`.
 
 ## 3. Hosting
-Any static host (GitHub Pages works). Files: `index.html`, `login.html`, `app.html`, `config.js`, `manifest.json`, `sw.js`, icons, `privacy.html`, `terms.html`. The service worker caches pages: bump the version query when you update.
+Any static host (GitHub Pages works). Upload the whole project: `index.html`, `login.html`, `app.html`, `config.js`, `manifest.json`, `sw.js`, `privacy.html`, `terms.html`, and the folders `css/` and `js/` (the app code). `config.example.js` is a template for `config.js`. See `README.md` for the code map and where to change colors, texts, gifts and levels. App icons (`icon-192.png`, `icon-512.png`) are not in the package yet: add your own to the root before publishing to a store. The service worker caches pages: bump the version query when you update.
 
 ## 4. Feature switches (app_settings, admin dashboard)
 `calls_enabled`, `dm_enabled`, `follows_enabled`, `posts_enabled`, `rooms_enabled`, `rooms_paid_enabled` (off by default; room entry price in virtual test coins only). Level gates: `gate_voice_call`, `gate_video_call`, `gate_voice_msg`, `gate_photo` (0 = open to everyone).
