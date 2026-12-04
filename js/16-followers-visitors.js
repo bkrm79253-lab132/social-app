@@ -42,7 +42,7 @@
     var el = document.getElementById("fv-fol-list");
     var f = await sb.from("follows").select("follower").eq("followed", me.id);
     var ids = (f.data || []).map(function (x) { return x.follower; });
-    if (!ids.length) { empty(el, "لسه محدش بيتابعك."); return; }
+    if (!ids.length) { empty(el, "لا يتابعك أحد بعد."); return; }
     var p = await sb.from("profiles").select("id, display_name").in("id", ids);
     el.textContent = "";
     (p.data || []).forEach(function (x) { el.appendChild(row(x.id, x.display_name || "مستخدم")); });
@@ -50,7 +50,7 @@
   async function listVis() {
     var el = document.getElementById("fv-vis-list");
     var v = await sb.rpc("my_visitors");
-    if (!v.data || !v.data.length) { empty(el, "لسه مفيش زوار."); return; }
+    if (!v.data || !v.data.length) { empty(el, "لا يوجد زوار بعد."); return; }
     el.textContent = "";
     v.data.forEach(function (x) { el.appendChild(row(x.id, (x.name || "مستخدم") + " — " + x.visits + " زيارة")); });
   }
