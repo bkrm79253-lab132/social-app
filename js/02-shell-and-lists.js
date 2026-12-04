@@ -322,6 +322,20 @@ async function renderAdminUsers() {
       const { data: d } = await sb.rpc("admin_user_detail", { p_user: u.id });
       const x = (d && d[0]) || {};
       $("admin-user-detail").textContent = (x.display_name || "") + " — " + (x.gender === "female" ? "أنثى" : x.gender === "male" ? "ذكر" : "-") + " — المنطقة: " + (x.region || "-") + " — الوكالة: " + (x.agency_name || "بدون") + " — المكالمات: " + (x.calls_count ?? 0) + " (" + (x.minutes_total ?? 0) + " د) — بلاغات ضده: " + (x.reports_against ?? 0) + " — انضم: " + new Date(x.created_at).toLocaleDateString("ar-EG") + (x.suspended ? " — موقوف" : "");
+      try {
+        const { data: dup } = await sb.rpc("admin_user_duplicates", { p_user: u.id });
+        if (dup) {
+          const parts = [];
+          (dup.same_device || []).forEach((r) => parts.push("نسخة محتملة (نفس الجهاز): " + (r.display_name || "مستخدم") + " #" + (r.user_code || "")));
+          (dup.invited || []).forEach((r) => parts.push("دعاه هذا الحساب: " + (r.display_name || "مستخدم")));
+          if (dup.invited_by) parts.push("هذا الحساب انضم بكود دعوة");
+          if (parts.length) {
+            const dp = document.createElement("p"); dp.className = "sub";
+            dp.textContent = "حسابات محتملة مرتبطة — " + parts.join(" | ");
+            $("admin-user-detail").appendChild(dp);
+          }
+        }
+      } catch (e) {}
     });
     row.appendChild(bdet);
     if (u.id !== me.id && u.role !== "admin") {
