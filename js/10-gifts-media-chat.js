@@ -170,7 +170,7 @@ $("dm-xcall").addEventListener("click", () => dmCall("video", "video_call"));
 
 // media upload
 async function sendMedia(kind, blob, ext, mime) {
-  const path = me.id + "/" + crypto.randomUUID() + "." + ext;
+  const path = room + "/" + crypto.randomUUID() + "." + ext;
   const up = await sb.storage.from("dm-media").upload(path, blob, { contentType: mime });
   if (up.error) { say("chat-status", "الملف ماترفعش: " + up.error.message); return false; }
   const { error } = await sb.from("messages").insert({ room, body: "[[" + kind + ":" + path + "]]", sender: me.id, sender_name: myName });
