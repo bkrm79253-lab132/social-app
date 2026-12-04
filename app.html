@@ -318,7 +318,7 @@ a{ color:var(--accent); }
   <main>
     <section id="view-home">
       <div class="card">
-        <h1>أهلاً <span id="home-name"></span></h1>
+        <h1>أهلاً <span id="home-bik">بيك</span> يا <span id="home-name"></span> في تواصل</h1>
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
         <button id="rnd-open" class="full" aria-label="مطابقة" aria-expanded="false" aria-controls="rnd-choice"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة</button>
         <div id="rnd-choice" hidden role="group" aria-label="نوع المطابقة">
@@ -632,7 +632,6 @@ a{ color:var(--accent); }
           <input id="agency-name" placeholder="اسم الوكالة الجديدة" aria-label="اسم الوكالة الجديدة" />
           <select id="agency-kind" aria-label="نوع الوكالة">
             <option value="hosting">وكالة استضافة</option>
-            <option value="charging">وكالة شحن</option>
           </select>
           <button id="agency-create">إنشاء</button>
         </div>
@@ -1045,7 +1044,7 @@ async function init() {
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
   myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
-  $("home-name").textContent = myName;
+  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بيكي" : "بيك";
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
@@ -3780,7 +3779,7 @@ $("ep-save").addEventListener("click", async () => {
   }).eq("id", me.id);
   if (error) { $("ep-msg").textContent = "حصل خطأ في الحفظ: " + error.message; return; }
   myName = nm; myAvatar = epAvatar || ""; myRegion = rg;
-  $("home-name").textContent = myName; $("acc-name").textContent = myName;
+  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بيكي" : "بيك"; $("acc-name").textContent = myName;
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("ep-msg").textContent = "اتحفظ";
   if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
