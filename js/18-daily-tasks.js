@@ -4,7 +4,7 @@
    كروت الرسايل: كل كارت بيلغي خصم كوين على رسالة خاصة (الولد للبنت).
    ============================================================ */
 (function () {
-  var view = null;
+  var view = null, gSex = "male";
   function quick() {
     var c = document.getElementById("home-quick"); if (c) return c;
     var home = document.getElementById("view-home"), first = home && home.querySelector(".card");
@@ -34,20 +34,21 @@
     var list = document.getElementById("tk-list"), cards = document.getElementById("tk-cards");
     var r = await sb.rpc("tasks_status");
     if (r.error || !r.data) { list.textContent = "مقدرناش نحمّل المهام، جرّب تاني."; return; }
-    var d = r.data;
-    cards.textContent = "كروت رسايلك: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap;
+    var d = r.data; var g = d.my_gender || "male"; gSex = g;
+    if (g === "male") { cards.textContent = "كروت رسايلك: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap; }
+    else { cards.textContent = "مكافآتك فاصوليا بتنزل على رصيدك مباشرة"; }
     list.textContent = "";
     if (!d.tasks.length) { list.textContent = "مفيش مهام النهاردة."; return; }
     d.tasks.forEach(function (t) {
       var row = document.createElement("div"); row.className = "online-row";
       var txt = document.createElement("span"); txt.style.flex = "1";
-      var unit = t.reward_type === "coins" ? "كوينز" : "كروت رسايل";
+      var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "فاصوليا") : "كروت رسايل";
       txt.textContent = t.title + " — " + t.progress + "/" + t.target;
       var sm = document.createElement("small"); sm.textContent = "المكافأة: " + t.reward_amount + " " + unit;
       txt.appendChild(sm); row.appendChild(txt);
       if (t.claimed) { var ok = document.createElement("b"); ok.textContent = "اتسلمت"; row.appendChild(ok); }
       else if (t.claimable) {
-        var b = document.createElement("button"); b.textContent = "استلم المكافأة"; b.setAttribute("aria-label", "استلم مكافأة: " + t.title);
+        var b = document.createElement("button"); var cl = g === "male" ? "استلم المكافأة" : "استلمي المكافأة"; b.textContent = cl; b.setAttribute("aria-label", cl + ": " + t.title);
         b.addEventListener("click", function () { claim(t.id, b); }); row.appendChild(b);
       }
       list.appendChild(row);
@@ -57,7 +58,7 @@
     var msg = document.getElementById("tk-msg"); btn.disabled = true;
     var r = await sb.rpc("claim_task", { p_id: id });
     if (r.error) msg.textContent = r.error.message || "حصلت مشكلة، جرّب تاني.";
-    else { msg.textContent = "تم، خدت " + r.data.reward + " " + (r.data.reward_type === "coins" ? "كوينز" : "كروت رسايل"); if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
+    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "فاصوليا") : "كروت رسايل"; msg.textContent = (gSex === "male" ? "تم، خدت " : "تم، خدتي ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
     load();
   }
   var prev = window.showView;
