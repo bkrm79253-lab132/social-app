@@ -36,6 +36,71 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .person .nm { flex:1; min-width:6rem; }
 .person button { padding:.4rem .7rem; font-size:.85rem; }
 #list { display:flex; flex-direction:column; gap:.5rem; margin:.5rem 0; max-height:45vh; overflow-y:auto; }
+#chat-top{ display:flex; align-items:center; gap:10px; margin:.1rem 0 .55rem; }
+#chat-top #chat-back{ width:40px; min-width:40px; height:40px; padding:0; border-radius:12px; display:flex; align-items:center; justify-content:center; }
+.chat-who{ display:flex; align-items:center; gap:10px; flex:1; }
+.chat-avatar{ width:40px; height:40px; border-radius:50%; background:var(--accent); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; font-weight:600; flex:0 0 40px; }
+.chat-names{ display:flex; flex-direction:column; line-height:1.3; min-width:0; }
+.chat-names b{ font-size:.98rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chat-names small{ color:var(--muted); font-size:.78rem; }
+.chat-profile{ display:flex; gap:12px; align-items:center; background:var(--card2); border:1px solid var(--card-border); border-radius:14px; padding:12px; margin:0 0 .55rem; }
+.cp-avatar{ width:56px; height:56px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:1.35rem; flex:0 0 56px; }
+.cp-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.cp-chips span{ border:1px solid var(--card-border); border-radius:999px; padding:2px 9px; font-size:.75rem; color:var(--muted); }
+.msg-row{ display:flex; gap:8px; align-items:flex-end; }
+.msg-row .m{ max-width:82%; }
+.msg-av{ width:26px; height:26px; border-radius:50%; background:var(--surface2); color:var(--muted); font-size:.72rem; display:flex; align-items:center; justify-content:center; flex:0 0 26px; }
+.time-sep{ text-align:center; color:var(--muted); font-size:.74rem; margin:.35rem 0 .2rem; }
+.dm-actions-bar{ display:flex; gap:8px; margin:.55rem 0 0; }
+.iconbtn{ width:46px; height:46px; padding:0; border-radius:13px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1px solid var(--card-border); color:var(--text); }
+.iconbtn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+.m { max-width:82%; padding:.55rem .85rem; border-radius:1rem; background:rgba(255,255,255,.1); }
+.m.mine { align-self:flex-start; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+.m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
+.composer { display:flex; gap:.5rem; }
+.composer input { flex:1; margin:0; }
+.subtabs { display:flex; gap:.4rem; margin:.4rem 0 .8rem; }
+.subtabs [role="tab"] { flex:1; padding:.5rem .2rem; font-size:.95rem; }
+.subtabs [role="tab"][aria-selected="true"] { outline:2px solid var(--gold,#c9a227); font-weight:bold; }
+.videos { display:flex; flex-direction:column; gap:.6rem; margin-top:.5rem; }
+.video-box { position:relative; width:100%; aspect-ratio:3/4; max-height:38vh; background:#000; border-radius:1rem; overflow:hidden; border:1px solid var(--card-border); }
+.video-box > div { width:100%; height:100%; }
+.video-box.f-soft > div { filter:blur(1.5px) brightness(1.05) saturate(.9); }
+.video-box.f-bright > div { filter:brightness(1.2) contrast(1.05) saturate(1.1); }
+.video-box.f-warm > div { filter:sepia(.35) brightness(1.08) saturate(1.15); }
+.set-h { margin:1.1rem 0 .4rem; color:var(--accent2); font-size:1.05rem; }
+.filter-row { display:flex; gap:.5rem; flex-wrap:wrap; margin:.3rem 0; }
+.filter-btn { flex:1; min-width:4.5rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); padding:.55rem .3rem; border-radius:.7rem; font-family:inherit; font-size:.95rem; cursor:pointer; }
+.filter-btn[aria-checked="true"] { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
+.video-box .tag { position:absolute; bottom:.5rem; inset-inline-start:.5rem; z-index:2; background:rgba(0,0,0,.55); padding:.15rem .6rem; border-radius:.5rem; font-size:.8rem; }
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:20; padding:1rem; }
+.modal[hidden] { display:none; }
+.modal .card { max-width:20rem; text-align:center; }
+.row-actions { display:flex; gap:.5rem; margin-top:.5rem; }
+.row-actions button { flex:1; }
+.invite-btn { font-size:1.2rem !important; padding:1rem .5rem !important; }
+a { color:#a5b4fc; }
+  .check-row { display:flex; align-items:center; gap:.5rem; margin-top:.75rem; font-size:.95rem; color:var(--muted); }
+.check-row input { width:auto; margin:0; }
+
+html.light { --bg:#eef2ff; --bg2:#e0e7ff; --card:#ffffff; --card-border:#d1d5db; --text:#111827; --muted:#4b5563; }
+html.light nav.tabs { background:#ffffff; }
+html.light input, html.light select { background:#f3f4f6; }
+html.light .m { background:rgba(0,0,0,.06); }
+html.light header.bar { background:rgba(255,255,255,.8); }
+#theme-toggle { position:fixed; top:.7rem; inset-inline-end:.7rem; z-index:50; padding:.5rem .7rem; font-size:1rem; }
+
+/* ============ 2026 design system — "حبر ورمل" ============ */
+:root{
+  --bg:#14110D; --bg2:#191510; --surface:#1B1712; --surface2:#231E18;
+  --card:#1B1712; --card2:#201B16; --card-border:rgba(245,239,230,.10);
+  --accent:#C2562F; --accent-ink:#FFF7F1; --accent2:#C9A227; --gold:#C9A227;
+  --text:#F5EFE6; --muted:#A79C8B; --danger:#D25550;
+  --ring:rgba(194,86,47,.24);
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.22);
+}
+
 .m { max-width:82%; padding:.55rem .85rem; border-radius:1rem; background:rgba(255,255,255,.1); }
 .m.mine { align-self:flex-start; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
 .m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
@@ -310,16 +375,29 @@ a{ color:var(--accent); }
         <div id="panel-msgs" role="tabpanel" aria-labelledby="stab-msgs">
           <div id="convo-list"></div>
           <div id="chat-box" hidden>
-            <button id="chat-back" class="secondary" aria-label="رجوع لقايمة الرسايل"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span> رجوع للرسايل</button>
-            <p class="sub" id="room-label">الغرفة العامة</p>
+            <div id="chat-top">
+              <button id="chat-back" class="secondary" aria-label="رجوع لقايمة الرسايل"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+              <div class="chat-who">
+                <span id="chat-avatar" class="chat-avatar" aria-hidden="true">ت</span>
+                <span class="chat-names"><b id="chat-name">الغرفة العامة</b><small id="chat-sub">مكالمات ورسايل</small></span>
+              </div>
+            </div>
+            <div id="chat-profile" class="chat-profile" hidden>
+              <span id="cp-avatar" class="cp-avatar" aria-hidden="true"></span>
+              <div>
+                <b id="cp-name"></b>
+                <div id="cp-chips" class="cp-chips"></div>
+              </div>
+            </div>
+            <p class="sub" id="room-label" hidden>الغرفة العامة</p>
             <div id="list" aria-live="polite"></div>
+            <div class="dm-actions-bar" id="dm-actions" hidden>
+              <button id="dm-report" class="iconbtn" aria-label="إبلاغ عن المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v10"/><path d="M12 17.5v.5"/><circle cx="12" cy="12" r="9"/></svg></span></button>
+              <button id="dm-block" class="iconbtn" aria-label="حظر المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span></button>
+            </div>
             <div class="composer">
               <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
               <button id="send">إرسال</button>
-            </div>
-            <div class="row-actions" id="dm-actions" hidden>
-              <button id="dm-report" class="secondary">إبلاغ</button>
-              <button id="dm-block" class="secondary">حظر</button>
             </div>
             <div id="chat-status" class="status" role="status"></div>
           </div>
@@ -2816,14 +2894,25 @@ async function openDm(otherId, otherName) {
 }
 
 function addMessage(m) {
+  const mine = m.sender === me.id;
+  const row = document.createElement("div");
+  row.className = "msg-row" + (mine ? " mine" : "");
+  if (!mine) {
+    const av = document.createElement("span");
+    av.className = "msg-av"; av.setAttribute("aria-hidden", "true");
+    av.textContent = String(m.sender_name || "م").trim().charAt(0);
+    row.appendChild(av);
+  }
   const div = document.createElement("div");
-  div.className = "m" + (m.sender === me.id ? " mine" : "");
+  div.className = "m" + (mine ? " mine" : "");
   const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
   const text = document.createElement("span"); text.textContent = m.body;
   div.append(who, text);
-  $("list").appendChild(div);
+  row.appendChild(div);
+  $("list").appendChild(row);
   $("list").scrollTop = $("list").scrollHeight;
 }
+
 
 async function joinRoom(name, label) {
   room = name; roomLabel = label || name;
@@ -2834,6 +2923,34 @@ async function joinRoom(name, label) {
   $("list").innerHTML = "";
   if (name.startsWith("dm_")) {
     sb.from("dm_reads").upsert({ user_id: me.id, room: name, last_read_at: new Date().toISOString() }).then(() => {});
+    const sep = document.createElement("div");
+    sep.className = "time-sep";
+    try { sep.textContent = new Date().toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (e) {}
+    $("list").appendChild(sep);
+    const otherId = name.replace("dm_", "").split("_").find((x) => x !== me.id);
+    const shortName = (roomLabel || "").replace("محادثة مع ", "").trim();
+    if ($("chat-name")) $("chat-name").textContent = shortName || "محادثة";
+    if ($("chat-avatar")) $("chat-avatar").textContent = (shortName || "م").charAt(0);
+    if ($("chat-sub")) $("chat-sub").textContent = "رسايل خاصة";
+    if (otherId) {
+      const { data: op } = await sb.from("profiles").select("display_name, age, region, height, weight").eq("id", otherId).maybeSingle();
+      if (op && $("chat-profile")) {
+        $("cp-name").textContent = op.display_name || shortName;
+        $("cp-avatar").textContent = (op.display_name || shortName || "م").charAt(0);
+        const chips = [];
+        if (op.age) chips.push(op.age + " سنة");
+        if (op.region) chips.push(op.region);
+        if (op.height) chips.push(op.height + " سم");
+        if (op.weight) chips.push(op.weight + " كجم");
+        $("cp-chips").innerHTML = chips.map((c) => "<span>" + c + "</span>").join("");
+        $("chat-profile").hidden = false;
+      }
+    }
+  } else {
+    if ($("chat-profile")) $("chat-profile").hidden = true;
+    if ($("chat-name")) $("chat-name").textContent = roomLabel;
+    if ($("chat-avatar")) $("chat-avatar").textContent = "ت";
+    if ($("chat-sub")) $("chat-sub").textContent = "غرفة عامة";
   }
   const { data: history } = await sb.from("messages").select("*").eq("room", room).order("created_at", { ascending: true }).limit(100);
   (history || []).forEach(addMessage);
