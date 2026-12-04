@@ -10,10 +10,10 @@
     var lo = document.getElementById("logout"); if (!lo) return false;
     box = document.createElement("div"); box.id = "inv-box";
     box.innerHTML = '<h3 class="set-h">ادعو أصحابك</h3>' +
-      '<p class="sub" id="inv-note">كل واحد فيكم بياخد 100 كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.</p>' +
+      '<p class="sub" id="inv-note">يحصل كل منكما على 100 كوينز عند دخول صديقك برمزك خلال أول 7 أيام من إنشاء حسابه.</p>' +
       '<p class="sub" id="inv-code" role="status" aria-live="polite"></p>' +
       '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>' +
-      '<div id="inv-redeem" hidden><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="كود دعوة صاحبك" aria-label="كود دعوة صاحبك" />' +
+      '<div id="inv-redeem" hidden><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="رمز دعوة صديقك" aria-label="رمز دعوة صديقك" />' +
       '<button id="inv-go">استخدم الكود</button></div></div>' +
       '<div id="inv-msg" class="status" role="status"></div>';
     lo.before(box);
@@ -24,8 +24,8 @@
   function paint() {
     if (!info) return;
     document.getElementById("inv-code").innerHTML = "";
-    document.getElementById("inv-code").textContent = "كودك: " + info.code + " — دعوت " + info.count + " من " + info.max;
-    document.getElementById("inv-note").textContent = "كل واحد فيكم بياخد " + info.reward + " كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.";
+    document.getElementById("inv-code").textContent = "رمزك: " + info.code + " — دعوت " + info.count + " من " + info.max;
+    document.getElementById("inv-note").textContent = "يحصل كل منكما على " + info.reward + " كوينز عند دخول صديقك برمزك خلال أول 7 أيام من إنشاء حسابه.";
     document.getElementById("inv-redeem").hidden = !info.can_redeem;
   }
   async function load() {
@@ -35,15 +35,15 @@
   async function share() {
     if (!info) await load(); if (!info) return;
     var url = "https://bkrm79253-lab132.github.io/social-app/";
-    var text = "جرّب تطبيق تواصل، واستخدم كود دعوتي " + info.code + " وناخد " + info.reward + " كوينز كل واحد فينا: " + url;
+    var text = "جرّب تطبيق تواصل، واستخدم رمز دعوتي " + info.code + " وناخد " + info.reward + " كوينز لكل منا: " + url;
     if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
   async function redeem() {
     var msg = document.getElementById("inv-msg"), v = document.getElementById("inv-input").value.trim();
-    if (!v) { msg.textContent = "اكتب الكود الأول."; return; }
+    if (!v) { msg.textContent = "اكتب الرمز أولًا."; return; }
     var r = await sb.rpc("redeem_invite", { p_code: v });
-    if (r.error) { msg.textContent = r.error.message || "حصلت مشكلة، جرّب تاني."; return; }
+    if (r.error) { msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
     msg.textContent = "تم، خدت " + r.data.reward + " كوينز";
     try { await refreshBalance(); } catch (e) {}
     load();
