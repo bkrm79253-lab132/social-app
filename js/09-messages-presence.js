@@ -68,17 +68,17 @@ async function renderHomeOnline() {
   const list = $("home-online-list"), st = $("home-online-status");
   if (!list || !me) return;
   list.innerHTML = "";
-  st.textContent = "بندور على المتصلين...";
+  st.textContent = "نبحث عن المتصلين...";
   const since = new Date(Date.now() - 120000).toISOString();
   const { data: rows } = await sb.from("user_presence").select("user_id,last_seen").gte("last_seen", since).order("last_seen", { ascending: false }).limit(60);
   const seen = {}; (rows || []).forEach((r) => { seen[r.user_id] = r.last_seen; });
   const ids = (rows || []).map((r) => r.user_id).filter((x) => x !== me.id && !myBlocks.has(x));
-  if (!ids.length) { st.textContent = "مفيش حد متصل دلوقتي. جرّب تاني بعد شوية."; return; }
+  if (!ids.length) { st.textContent = "لا يوجد أحد متصل الآن. حاول مرة أخرى بعد قليل."; return; }
   const { data: profs } = await sb.from("profiles").select("id,display_name,gender,avatar").in("id", ids);
   const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
   const people = (profs || []).filter((p) => !want || p.gender === want);
-  if (!people.length) { st.textContent = "مفيش حد متصل من الجنس الآخر دلوقتي."; return; }
-  st.textContent = people.length === 1 ? "شخص واحد متصل دلوقتي" : people.length + " " + memberWord(people.length) + " متصلين دلوقتي";
+  if (!people.length) { st.textContent = "لا يوجد أحد متصل من الجنس الآخر الآن."; return; }
+  st.textContent = people.length === 1 ? "شخص واحد متصل الآن" : people.length + " " + memberWord(people.length) + " متصلون الآن";
   await loadGreetCards();
   people.forEach((p) => {
     const row = document.createElement("div"); row.className = "online-row";
@@ -88,7 +88,7 @@ async function renderHomeOnline() {
     const sub = document.createElement("small"); sub.className = "sub"; sub.textContent = presenceText(seen[p.id]);
     box.append(nm, sub);
     const btn = document.createElement("button"); btn.className = "secondary"; btn.textContent = "تحية";
-    btn.setAttribute("aria-label", "كروت تحية لـ " + (p.display_name || "مستخدم") + "، " + presenceText(seen[p.id]));
+    btn.setAttribute("aria-label", "بطاقات تحية إلى " + (p.display_name || "مستخدم") + "، " + presenceText(seen[p.id]));
     btn.addEventListener("click", () => { const old = row.querySelector(".greet-cards"); if (old) { old.remove(); return; } openGreetCards(row, p); });
     row.append(av, box, btn); list.appendChild(row);
   });
@@ -96,13 +96,13 @@ async function renderHomeOnline() {
 function openGreetCards(row, p) {
   const wrap = document.createElement("div"); wrap.className = "greet-cards";
   wrap.setAttribute("role", "group");
-  wrap.setAttribute("aria-label", "كروت تحية لـ " + (p.display_name || "مستخدم"));
+  wrap.setAttribute("aria-label", "بطاقات تحية إلى " + (p.display_name || "مستخدم"));
   const g = p.gender === "female" ? "f" : "m";
   const cards = (greetCardsCache || []).filter((x) => (x.gender || "m") === g);
-  if (!cards.length) { const sm = document.createElement("small"); sm.className = "sub"; sm.textContent = "مفيش كروت متاحة دلوقتي."; wrap.appendChild(sm); }
+  if (!cards.length) { const sm = document.createElement("small"); sm.className = "sub"; sm.textContent = "لا توجد بطاقات متاحة الآن."; wrap.appendChild(sm); }
   cards.forEach((c) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = c.text_ar;
-    b.setAttribute("aria-label", "ابعت: " + c.text_ar);
+    b.setAttribute("aria-label", "إرسال: " + c.text_ar);
     b.addEventListener("click", () => sendGreeting(p, c.text_ar));
     wrap.appendChild(b);
   });
@@ -168,7 +168,7 @@ function msgQuoteEl(m, scope) {
   const q = document.createElement("button");
   q.type = "button"; q.className = "quote";
   q.textContent = (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70);
-  q.setAttribute("aria-label", "ردًا على " + (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70) + "، دوس للانتقال للرسالة الأصلية");
+  q.setAttribute("aria-label", "ردًا على " + (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70) + "، اضغط للانتقال إلى الرسالة الأصلية");
   q.addEventListener("click", (e) => { e.stopPropagation(); jumpToMsg(m.reply_to, scope); });
   return q;
 }
@@ -222,7 +222,7 @@ async function joinRoom(name, label) {
     const shortName = (roomLabel || "").replace("محادثة مع ", "").trim();
     if ($("chat-name")) $("chat-name").textContent = shortName || "محادثة";
     if ($("chat-avatar")) $("chat-avatar").textContent = (shortName || "م").charAt(0);
-    if ($("chat-sub")) $("chat-sub").textContent = "رسايل خاصة"; renderDmPresence(otherId);
+    if ($("chat-sub")) $("chat-sub").textContent = "رسائل خاصة"; renderDmPresence(otherId);
     if (otherId) {
       const { data: op } = await sb.from("profiles").select("display_name, age, region, height, weight").eq("id", otherId).maybeSingle();
       if (op && $("chat-profile")) {
