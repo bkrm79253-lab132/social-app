@@ -2359,3 +2359,26 @@ create policy "img insert own folder" on storage.objects for insert with check (
   and lower(storage.extension(name)) in ('jpg','jpeg','png','webp')
   and coalesce((metadata->>'size')::bigint, 0) <= 10485760
 );
+
+-- d12: إخفاء الزيارة من قائمة الزوار + إصلاح منح التسلسل بعد قفل الصلاحيات
+grant usage, select on sequence public.profiles_user_code_seq to authenticated;
+alter table public.profiles add column if not exists hide_visits boolean not null default false;
+grant update (hide_visits) on public.profiles to authenticated;
+
+CREATE OR REPLACE FUNCTION public.record_profile_visit(p_target uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid();
+begin
+  if v_me is null or p_target is null or p_target=v_me then return; end if;
+  if exists(select 1 from profiles where id=v_me and hide_visits) then return; end if;
+  if not exists(select 1 from profiles where id=p_target) then return; end if;
+  if exists(select 1 from blocks where (blocker=v_me and blocked=p_target) or (blocker=p_target and blocked=v_me)) then return; end if;
+  insert into profile_visits(visited,visitor) values (p_target,v_me)
+  on conflict (visited,visitor) do update
+    set visits = profile_visits.visits + case when profile_visits.last_visit < now()-interval '10 minutes' then 1 else 0 end,
+        last_visit = case when profile_visits.last_visit < now()-interval '10 minutes' then now() else profile_visits.last_visit end;
+end $function$;
