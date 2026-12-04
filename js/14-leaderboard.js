@@ -3,7 +3,7 @@
    Weekly leaderboards (last 7 days): top supporters, top hosts, top rooms. Server side: weekly_board(kind).
    ============================================================ */
 (function () {
-  var KINDS = [["senders", "الداعمين"], ["hosts", "المضيفين"], ["rooms", "الغرف"]];
+  var KINDS = [["senders", "الداعمون"], ["hosts", "المضيفين"], ["rooms", "الغرف"]];
   var cur = "senders", view = null;
   function quick() {
     var c = document.getElementById("home-quick"); if (c) return c;
@@ -43,8 +43,8 @@
     var box = document.getElementById("lb-list"); box.textContent = "ثواني...";
     var r = await sb.rpc("weekly_board", { p_kind: cur });
     box.textContent = "";
-    if (r.error) { box.textContent = "مقدرناش نحمّل الترتيب، جرّب تاني."; return; }
-    if (!r.data || !r.data.length) { box.textContent = "لسه مفيش نشاط في الأسبوع ده."; return; }
+    if (r.error) { box.textContent = "تعذر تحميل الترتيب، حاول مرة أخرى."; return; }
+    if (!r.data || !r.data.length) { box.textContent = "لا يوجد نشاط هذا الأسبوع."; return; }
     var ol = document.createElement("ol"); ol.style.cssText = "list-style:none;padding:0;margin:.4rem 0";
     r.data.forEach(function (x) {
       var li = document.createElement("li"); li.className = "online-row";
