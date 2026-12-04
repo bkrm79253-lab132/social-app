@@ -1207,8 +1207,16 @@ $("admin-user-search").addEventListener("input", () => renderAdminUsers());
 document.querySelector('[data-go="account"]').addEventListener("click", () => { renderReports(); });
 
 async function refreshBalance() {
-  const { data } = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
-  const c = data ? data.credits : 0;
+  let data = null;
+  for (let i = 0; i < 3 && !data; i++) {
+    try {
+      const r = await sb.from("balances").select("credits").eq("user_id", me.id).maybeSingle();
+      if (r && r.data) data = r.data;
+    } catch (e) {}
+    if (!data) await new Promise((res) => setTimeout(res, 350));
+  }
+  if (!data || data.credits === null || data.credits === undefined) return;
+  const c = data.credits;
   myCredits = c;
   const unit = myGender === "male" ? "كوينز" : "فاصوليا";
   $("balance").textContent = c + " " + unit;
