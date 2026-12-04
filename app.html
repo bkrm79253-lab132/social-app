@@ -92,6 +92,13 @@ html.light .switch[aria-checked="true"]{ background:var(--accent); }
 .gift-adm input[type=text]{ flex:1 1 7rem; min-width:7rem; }
 .gift-adm input[type=number]{ min-width:0; }
 #gift-modal .card{ max-width:24rem; text-align:start; max-height:88vh; overflow-y:auto; }
+.file-row{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.4rem 0 0; }
+.file-input{ position:absolute; width:1px; height:1px; padding:0; margin:0; opacity:0; overflow:hidden; clip-path:inset(50%); border:0; }
+.file-btn{ display:inline-flex; align-items:center; gap:.45rem; padding:.6rem .9rem; min-height:46px; border:1px dashed var(--card-border); border-radius:.75rem; background:rgba(0,0,0,.2); color:var(--text); font-size:.92rem; cursor:pointer; }
+.file-btn svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.file-opt{ color:var(--muted); font-size:.8rem; }
+.file-input:focus-visible + .file-btn{ outline:2px solid var(--accent); outline-offset:2px; }
+.file-name{ color:var(--muted); font-size:.82rem; }
 
 .iconbtn{ width:46px; height:46px; padding:0; border-radius:13px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1px solid var(--card-border); color:var(--text); }
 .iconbtn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
@@ -328,7 +335,11 @@ a{ color:var(--accent); }
         <div id="home-feed" role="tabpanel" aria-label="البوستات">
           <div id="post-composer">
             <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب بوست..." aria-label="اكتب بوست جديد"></textarea>
-            <input type="file" id="post-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة للبوست، اختياري، حد أقصى 5 ميجا" />
+            <div class="file-row">
+              <input type="file" id="post-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة للبوست، اختياري، حد أقصى 5 ميجا" />
+              <label for="post-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6"/></svg></span> إضافة صورة<span class="file-opt">اختياري</span></label>
+              <span id="post-image-name" class="file-name" role="status" aria-live="polite"></span>
+            </div>
             <button id="post-send" class="full">انشر</button>
             <div id="post-status" class="status" role="status"></div>
           </div>
@@ -1386,6 +1397,10 @@ let feedMode = "all";
 $("feed-all").addEventListener("click", () => { feedMode = "all"; $("feed-all").setAttribute("aria-selected", "true"); $("feed-following").setAttribute("aria-selected", "false"); renderPosts(); });
 $("feed-following").addEventListener("click", () => { feedMode = "following"; $("feed-following").setAttribute("aria-selected", "true"); $("feed-all").setAttribute("aria-selected", "false"); renderPosts(); });
 
+$("post-image").addEventListener("change", () => {
+  const f = $("post-image").files[0];
+  $("post-image-name").textContent = f ? f.name : "";
+});
 $("post-send").addEventListener("click", async () => {
   const txt = ($("post-text").value || "").trim();
   const file = $("post-image").files[0];
@@ -1402,7 +1417,7 @@ $("post-send").addEventListener("click", async () => {
     }
     const { error } = await sb.from("posts").insert({ author: me.id, body: txt, image_path: imagePath });
     if (error) { say("post-status", "مشكلة: " + error.message); return; }
-    $("post-text").value = ""; $("post-image").value = ""; say("post-status", "اتنشر");
+    $("post-text").value = ""; $("post-image").value = ""; $("post-image-name").textContent = ""; say("post-status", "اتنشر");
     renderPosts();
   } finally { $("post-send").disabled = false; }
 });
