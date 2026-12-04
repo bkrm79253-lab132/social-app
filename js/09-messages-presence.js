@@ -133,6 +133,22 @@ async function sendGreeting(p, text) {
     try { const { data } = await sb.from("profiles").select("hide_last_seen").eq("id", me.id).maybeSingle(); if (data) btn.setAttribute("aria-checked", data.hide_last_seen ? "false" : "true"); } catch (e) {}
   }, 700);
 })();
+(function initHideVisits() {
+  const btn = $("tg-hidevisits");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const on = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", on ? "true" : "false");
+    if (!me) return;
+    const { error } = await sb.from("profiles").update({ hide_visits: !on }).eq("id", me.id);
+    if (error) btn.setAttribute("aria-checked", on ? "false" : "true");
+  });
+  const w = setInterval(async () => {
+    if (!me) return;
+    clearInterval(w);
+    try { const { data } = await sb.from("profiles").select("hide_visits").eq("id", me.id).maybeSingle(); if (data) btn.setAttribute("aria-checked", data.hide_visits ? "false" : "true"); } catch (e) {}
+  }, 700);
+})();
 function dmRoom(a, b) { return "dm_" + [a, b].sort().join("_"); }
 
 async function openDm(otherId, otherName) {
