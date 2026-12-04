@@ -51,7 +51,28 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .msg-row .m{ max-width:82%; }
 .msg-av{ width:26px; height:26px; border-radius:50%; background:var(--surface2); color:var(--muted); font-size:.72rem; display:flex; align-items:center; justify-content:center; flex:0 0 26px; }
 .time-sep{ text-align:center; color:var(--muted); font-size:.74rem; margin:.35rem 0 .2rem; }
-.dm-actions-bar{ display:flex; gap:8px; margin:.55rem 0 0; }
+.dm-actions-bar{ display:flex; gap:8px; margin:.55rem 0 0; flex-wrap:wrap; }
+.iconbtn{ position:relative; }
+.iconbtn .lock{ position:absolute; top:-6px; inset-inline-start:-6px; width:19px; height:19px; border-radius:50%; background:var(--bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; }
+.iconbtn .lock svg{ width:11px; height:11px; fill:none; stroke:currentColor; stroke-width:2; }
+.iconbtn.locked{ opacity:.65; }
+.iconbtn.rec{ background:var(--danger,#b3261e); color:#fff; }
+.greet-row{ display:flex; gap:6px; overflow-x:auto; padding:.45rem 0 .1rem; }
+.greet-row[hidden]{ display:none; }
+.greet-row button{ white-space:nowrap; padding:.3rem .85rem; border-radius:999px; font-size:.85rem; min-height:38px; background:var(--card2); color:var(--text); border:1px solid var(--card-border); }
+.gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
+.gift-grid button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:.6rem .2rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); border-radius:12px; font-size:.82rem; min-height:84px; }
+.gift-grid button[aria-pressed="true"]{ outline:2px solid var(--accent); }
+.gift-grid svg, .msg-gift svg, .gift-adm svg{ width:28px; height:28px; fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.gift-grid small{ color:var(--muted); }
+.msg-gift{ display:flex; align-items:center; gap:6px; }
+.msg-gift svg{ width:22px; height:22px; }
+.media-img{ max-width:100%; max-height:260px; border-radius:10px; display:block; }
+.msg-media audio{ width:210px; max-width:100%; }
+.gift-adm{ display:flex; align-items:center; gap:8px; margin:.4rem 0; }
+.gift-adm input[type=text],.gift-adm input[type=number]{ min-width:0; }
+#gift-modal .card{ max-width:24rem; text-align:start; max-height:88vh; overflow-y:auto; }
+
 .iconbtn{ width:46px; height:46px; padding:0; border-radius:13px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1px solid var(--card-border); color:var(--text); }
 .iconbtn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 
@@ -165,7 +186,7 @@ body::before{ display:none !important; }
 h1{ font-family:inherit; font-size:1.45rem; font-weight:600; letter-spacing:0; color:var(--text); margin:0 0 .35rem; }
 h2{ font-family:inherit; font-size:1.02rem; font-weight:600; letter-spacing:0; color:var(--text); margin:0 0 .6rem; }
 .sub{ color:var(--muted); font-size:.86rem; line-height:1.7; }
-header.bar{ background:var(--surface); border-bottom:1px solid var(--card-border); backdrop-filter:blur(16px); padding:.7rem 1rem; }
+header.bar{ background:var(--surface); border-bottom:1px solid var(--card-border); backdrop-filter:blur(16px); padding:.7rem 1rem; padding-inline-end:3.9rem; }
 html.light header.bar{ background:var(--surface); }
 header.bar h1{ font-size:1.15rem; }
 .badge{ background:transparent; color:var(--text); border:1px solid var(--card-border);
@@ -337,6 +358,7 @@ a{ color:var(--accent); }
           <button id="room-chat-send" aria-label="ابعت الرسالة">ابعت</button>
         </div>
         <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزل من المقعد</button>
+        <button id="room-gift-open" class="full secondary" aria-label="ابعت هدية للغرفة أو لحد على المايك"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/></svg></span> هدايا</button>
         <h2 class="set-h">دعم الغرفة</h2>
         <p class="sub">الدعم من رصيدك التجريبي بس، للتجربة فقط، مش فلوس حقيقية.</p>
         <div class="subtabs" role="group" aria-label="دعم الغرفة">
@@ -392,9 +414,16 @@ a{ color:var(--accent); }
             <p class="sub" id="room-label" hidden>الغرفة العامة</p>
             <div id="list" aria-live="polite"></div>
             <div class="dm-actions-bar" id="dm-actions" hidden>
+              <button id="dm-gift" class="iconbtn" aria-label="ابعت هدية"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-2.5 0-4-1-4-2.5S9.5 2 12 7c2.5-5 4-4.500 4-2.5S14.500 7 12 7z"/></svg></span></button>
+              <button id="dm-vcall" class="iconbtn" aria-label="مكالمة صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span></button>
+              <button id="dm-xcall" class="iconbtn" aria-label="مكالمة فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span></button>
+              <button id="dm-photo" class="iconbtn" aria-label="ابعت صورة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></span></button>
+              <button id="dm-rec" class="iconbtn" aria-label="سجّل رسالة صوتية"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span></button>
+              <input type="file" id="dm-photo-file" accept="image/jpeg,image/png,image/webp" hidden aria-label="اختيار صورة" />
               <button id="dm-report" class="iconbtn" aria-label="إبلاغ عن المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v10"/><path d="M12 17.5v.5"/><circle cx="12" cy="12" r="9"/></svg></span></button>
               <button id="dm-block" class="iconbtn" aria-label="حظر المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span></button>
             </div>
+            <div class="greet-row" id="greet-row" role="group" aria-label="تحيات جاهزة" hidden></div>
             <div class="composer">
               <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
               <button id="send">إرسال</button>
@@ -586,6 +615,19 @@ a{ color:var(--accent); }
         </div>
         <button id="room-create" class="full secondary">إنشاء غرفة</button>
         <div id="admin-rooms-list"></div>
+        <h3 class="set-h">الهدايا</h3>
+        <p class="sub">الأسعار بالرصيد التجريبي بس. تقدر تعدّل الاسم والسعر وتوقف أي هدية.</p>
+        <div id="admin-gifts-list"></div>
+        <h3 class="set-h">تحيات جاهزة</h3>
+        <p class="sub">كل سطر تحية. بتظهر للمستخدمين فوق خانة الكتابة في الشات الخاص.</p>
+        <textarea id="admin-greetings" rows="6" aria-label="التحيات الجاهزة، كل سطر تحية" style="width:100%"></textarea>
+        <button id="admin-greetings-save" class="full secondary">حفظ التحيات</button>
+        <div id="admin-greetings-msg" class="status" role="status"></div>
+        <h3 class="set-h">قفل الميزات بالمستوى</h3>
+        <p class="sub">اكتب أقل مستوى مطلوب لكل ميزة. 0 يعني مفتوحة للكل. المستويات بتتعطى بالإدارة أو بتتكسب من النشاط. مفيش شحن حاليًا.</p>
+        <div id="admin-gates"></div>
+        <button id="admin-gates-save" class="full secondary">حفظ الأقفال</button>
+        <div id="admin-gates-msg" class="status" role="status"></div>
         <h3 class="set-h">المستويات (داعمين ومضيفين)</h3>
         <p class="sub">المستويات بتتعطى بالإدارة أو بتتكسب من النشاط. مفيش شراء.</p>
         <div id="levels-list"></div>
@@ -747,6 +789,23 @@ a{ color:var(--accent); }
     </div>
   </div>
 
+  <div class="modal" id="gift-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gift-title">
+    <div class="card">
+      <h2 id="gift-title" style="margin:0 0 .3rem">هدية</h2>
+      <p class="sub" style="margin:0">الهدايا من رصيدك التجريبي بس. للتجربة فقط، مش فلوس حقيقية.</p>
+      <div id="gift-target-box" hidden>
+        <label for="gift-target" class="sub">لمين؟</label>
+        <select id="gift-target" aria-label="اختار مين يستلم الهدية"></select>
+      </div>
+      <div id="gift-grid" class="gift-grid" role="group" aria-label="قايمة الهدايا"></div>
+      <div id="gift-status" class="status" role="status"></div>
+      <div style="display:flex;gap:.5rem;margin-top:.6rem">
+        <button id="gift-send" class="full">ابعت</button>
+        <button id="gift-close" class="full secondary">قفل</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="dlg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
     <div class="card">
       <h2 id="dlg-title" style="margin:0 0 .5rem">تأكيد</h2>
@@ -896,7 +955,7 @@ function showView(name) {
   currentView = name;
   try { applyViewTheme(name); } catch (e) {}
   if (name === "settings") { refreshPermStatus(); renderThemeSettings(); }
-  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); }
+  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); renderAdminExtras(); }
 }
 function showSubTab(name) {
   for (const t of ["msgs","calls","follows"]) {
@@ -2906,7 +2965,7 @@ function addMessage(m) {
   const div = document.createElement("div");
   div.className = "m" + (mine ? " mine" : "");
   const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
-  const text = document.createElement("span"); text.textContent = m.body;
+  const text = document.createElement("span"); renderBody(text, m);
   div.append(who, text);
   row.appendChild(div);
   $("list").appendChild(row);
@@ -2919,6 +2978,7 @@ async function joinRoom(name, label) {
   if ($("convo-list")) { $("convo-list").hidden = true; $("chat-box").hidden = false; }
   $("room-label").textContent = roomLabel;
   if ($("dm-actions")) $("dm-actions").hidden = !name.startsWith("dm_");
+  refreshChatExtras(name);
   if (roomChan) await sb.removeChannel(roomChan);
   $("list").innerHTML = "";
   if (name.startsWith("dm_")) {
@@ -2958,6 +3018,222 @@ async function joinRoom(name, label) {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq." + room }, (p) => addMessage(p.new))
     .subscribe();
 }
+
+// ---------- gifts, greetings, level gates, media ----------
+const GIFT_ICONS = {
+  heart:'<path d="M12 21s-8-5-8-11a4.500 4.500 0 0 1 8-2.600A4.500 4.500 0 0 1 20 10c0 6-8 11-8 11z"/>',
+  kiss:'<path d="M3 12c3-4 6-4 9-2 3-2 6-2 9 2-3 5-6 6-9 6s-6-1-9-6z"/><path d="M3 12h18"/>',
+  rose:'<circle cx="12" cy="8" r="4"/><path d="M12 12v9"/><path d="M12 17c2-3 4-3 5-3"/>',
+  coffee:'<path d="M5 9h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2"/><path d="M8 4v2M12 4v2"/>',
+  cake:'<path d="M4 20h16v-6H4z"/><path d="M6 14v-3h12v3"/><path d="M12 11V7"/><path d="M12 5v.5"/>',
+  teddy:'<circle cx="12" cy="13" r="6"/><circle cx="7" cy="7" r="2.500"/><circle cx="17" cy="7" r="2.500"/><path d="M10 12v.5M14 12v.5"/>',
+  ring:'<circle cx="12" cy="15" r="5"/><path d="M9 6l3-3 3 3-3 3z"/>',
+  crown:'<path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/>',
+  car:'<path d="M3 15l2-5h14l2 5v3H3z"/><path d="M7 18v2M17 18v2"/>',
+  diamond:'<path d="M6 4h12l4 6-10 11L2 10z"/><path d="M2 10h20"/>',
+  rocket:'<path d="M12 2c4 3 5 8 3 14H9C7 10 8 5 12 2z"/><path d="M9 16l-3 4M15 16l3 4"/><path d="M12 8v.5"/>',
+  castle:'<path d="M3 21V9h3V6h3v3h6V6h3v3h3v12z"/><path d="M10 21v-5h4v5"/>'
+};
+function giftSvg(icon) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (GIFT_ICONS[icon] || GIFT_ICONS.heart) + '</svg>'; }
+let giftCat = [], myRank = 0, gates = {};
+async function loadGiftCat() {
+  if (giftCat.length) return giftCat;
+  const { data } = await sb.from("gift_catalog").select("id,name_ar,icon,price,sort").eq("active", true).order("sort");
+  giftCat = data || []; return giftCat;
+}
+const MEDIA_RE = /^\[\[(img|voice):([0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|png|webp|webm|m4a|ogg|mp4))\]\]$/;
+function renderBody(el, m) {
+  const body = m.body || "";
+  const mm = MEDIA_RE.exec(body);
+  if (mm) {
+    el.className = "msg-media"; el.textContent = mm[1] === "img" ? "بنحمّل الصورة..." : "بنحمّل الرسالة الصوتية...";
+    sb.storage.from("dm-media").createSignedUrl(mm[2], 3600).then(({ data }) => {
+      if (!data || !data.signedUrl) { el.textContent = "الملف مش متاح"; return; }
+      el.textContent = "";
+      if (mm[1] === "img") { const i = document.createElement("img"); i.className = "media-img"; i.src = data.signedUrl; i.alt = "صورة مبعوتة في الشات"; el.appendChild(i); }
+      else { const a = document.createElement("audio"); a.controls = true; a.src = data.signedUrl; a.setAttribute("aria-label", "رسالة صوتية"); el.appendChild(a); }
+    });
+    return;
+  }
+  if (body.startsWith("هدية: ")) {
+    const rest = body.slice(6);
+    const g = giftCat.find((x) => rest.startsWith(x.name_ar));
+    el.className = "msg-gift";
+    el.innerHTML = g ? giftSvg(g.icon) : "";
+    const t = document.createElement("span"); t.textContent = body; el.appendChild(t);
+    return;
+  }
+  el.textContent = body;
+}
+function levelMsg(feature) { const need = gates[feature] || 0; return "الميزة دي بتتفتح من مستوى " + need + ". مستواك دلوقتي " + myRank + "."; }
+async function loadGates() {
+  const [{ data: st }, { data: rk }] = await Promise.all([sb.from("app_settings").select("key,value").like("key", "gate_%"), sb.rpc("my_level_rank")]);
+  gates = {}; (st || []).forEach((r) => { gates[r.key.replace("gate_", "")] = parseInt(r.value, 10) || 0; });
+  myRank = typeof rk === "number" ? rk : 0;
+}
+let greetCache = null;
+async function refreshChatExtras(name) {
+  const isDm = name.startsWith("dm_");
+  const row = $("greet-row"); if (row) row.hidden = !isDm;
+  if (!isDm) return;
+  loadGiftCat();
+  await loadGates();
+  const map = { "dm-vcall": ["voice_call", "مكالمة صوت"], "dm-xcall": ["video_call", "مكالمة فيديو"], "dm-photo": ["photo", "ابعت صورة"], "dm-rec": ["voice_msg", "سجّل رسالة صوتية"] };
+  Object.keys(map).forEach((id) => {
+    const b = $(id); if (!b) return;
+    const [f, label] = map[id];
+    const locked = myRank < (gates[f] || 0);
+    b.classList.toggle("locked", locked);
+    b.setAttribute("aria-label", locked ? label + "، مقفولة. تتفتح من مستوى " + (gates[f] || 0) : label);
+    const old = b.querySelector(".lock"); if (old) old.remove();
+    if (locked) b.insertAdjacentHTML("beforeend", '<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>');
+  });
+  if (!greetCache) { const { data } = await sb.from("greetings").select("text_ar").eq("active", true).order("sort"); greetCache = data || []; }
+  row.innerHTML = "";
+  greetCache.forEach((g) => { const b = document.createElement("button"); b.type = "button"; b.textContent = g.text_ar; b.setAttribute("aria-label", "تحية جاهزة: " + g.text_ar); b.addEventListener("click", () => { $("body").value = g.text_ar; $("body").focus(); }); row.appendChild(b); });
+}
+function otherOfDm() { return (room || "").replace("dm_", "").split("_").find((x) => x !== me.id); }
+function gated(feature) { if (myRank < (gates[feature] || 0)) { say("chat-status", levelMsg(feature)); return true; } return false; }
+
+// gift modal
+let giftCtx = null, giftSel = null;
+async function openGift(ctx) {
+  giftCtx = ctx; giftSel = null; say("gift-status", "");
+  const cat = await loadGiftCat();
+  const grid = $("gift-grid"); grid.innerHTML = "";
+  cat.forEach((g) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", g.name_ar + "، " + g.price);
+    b.innerHTML = giftSvg(g.icon) + "<span></span><small></small>";
+    b.querySelector("span").textContent = g.name_ar; b.querySelector("small").textContent = g.price;
+    b.addEventListener("click", () => { giftSel = g.id; grid.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false")); });
+    grid.appendChild(b);
+  });
+  const tb = $("gift-target-box"), sel = $("gift-target");
+  if (ctx.scope === "dm") { tb.hidden = true; say("gift-title", "هدية لـ " + (ctx.name || "الشخص")); }
+  else {
+    tb.hidden = false; say("gift-title", "هدية في الغرفة");
+    sel.innerHTML = ""; const o = document.createElement("option"); o.value = "room"; o.textContent = "الغرفة كلها"; sel.appendChild(o);
+    const { data: seats } = await sb.from("room_seats").select("user_id").eq("room_id", ctx.room);
+    const ids = (seats || []).map((x) => x.user_id).filter((x) => x && x !== me.id);
+    if (ids.length) {
+      const { data: ps } = await sb.from("profiles").select("id,display_name").in("id", ids);
+      (ps || []).forEach((p) => { const op = document.createElement("option"); op.value = p.id; op.textContent = "على المايك: " + (p.display_name || "مستخدم"); sel.appendChild(op); });
+    }
+  }
+  $("gift-modal").hidden = false; $("gift-grid").querySelector("button") && $("gift-grid").querySelector("button").focus();
+}
+$("gift-close").addEventListener("click", () => { $("gift-modal").hidden = true; });
+$("gift-send").addEventListener("click", async () => {
+  if (!giftSel) { say("gift-status", "اختار هدية الأول"); return; }
+  if (!giftCtx) return;
+  let scope = giftCtx.scope, recv = giftCtx.receiver || null;
+  if (scope === "room") { const v = $("gift-target").value; if (v !== "room") { scope = "seat"; recv = v; } }
+  $("gift-send").disabled = true; say("gift-status", "بنبعت...");
+  const { error } = await sb.rpc("send_gift", { p_gift: giftSel, p_scope: scope, p_room: giftCtx.room || null, p_receiver: recv });
+  $("gift-send").disabled = false;
+  if (error) { say("gift-status", "الهدية ماتبعتتش: " + error.message); return; }
+  say("gift-status", "الهدية اتبعتت"); refreshBalance();
+});
+$("dm-gift").addEventListener("click", () => { const o = otherOfDm(); if (o) openGift({ scope: "dm", receiver: o, name: $("chat-name").textContent }); });
+$("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift({ scope: "room", room: currentRoom.id }); });
+
+// calls from chat
+function dmCall(mode, feature) {
+  if (gated(feature)) return;
+  const o = otherOfDm(); if (!o) return;
+  let meta = null;
+  try { Object.values(presence.presenceState()).forEach((arr) => arr.forEach((x) => { if (x.id === o) meta = x; })); } catch (e) {}
+  if (!meta) { say("chat-status", "الشخص ده مش أونلاين دلوقتي"); return; }
+  invite(meta, mode);
+}
+$("dm-vcall").addEventListener("click", () => dmCall("voice", "voice_call"));
+$("dm-xcall").addEventListener("click", () => dmCall("video", "video_call"));
+
+// media upload
+async function sendMedia(kind, blob, ext, mime) {
+  const path = me.id + "/" + crypto.randomUUID() + "." + ext;
+  const up = await sb.storage.from("dm-media").upload(path, blob, { contentType: mime });
+  if (up.error) { say("chat-status", "الملف ماترفعش: " + up.error.message); return false; }
+  const { error } = await sb.from("messages").insert({ room, body: "[[" + kind + ":" + path + "]]", sender: me.id, sender_name: myName });
+  if (error) { say("chat-status", "الرسالة ماتبعتتش: " + error.message); return false; }
+  say("chat-status", ""); refreshBalance(); return true;
+}
+$("dm-photo").addEventListener("click", () => { if (gated("photo")) return; $("dm-photo-file").click(); });
+$("dm-photo-file").addEventListener("change", async () => {
+  const f = $("dm-photo-file").files[0]; $("dm-photo-file").value = "";
+  if (!f) return;
+  const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[f.type];
+  if (!ext) { say("chat-status", "الصورة لازم تكون JPG أو PNG أو WebP"); return; }
+  if (f.size > 5 * 1024 * 1024) { say("chat-status", "الصورة أكبر من 5 ميجا"); return; }
+  say("chat-status", "بنبعت الصورة..."); await sendMedia("img", f, ext, f.type);
+});
+let recorder = null, recChunks = [], recTimer = null;
+$("dm-rec").addEventListener("click", async () => {
+  const b = $("dm-rec");
+  if (recorder) { clearTimeout(recTimer); recorder.stop(); return; }
+  if (gated("voice_msg")) return;
+  if (!window.MediaRecorder || !navigator.mediaDevices) { say("chat-status", "المتصفح ده مش بيدعم التسجيل"); return; }
+  if (!(await ensureMedia(["mic"]))) return;
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { say("chat-status", "المايك مش متاح"); return; }
+  recChunks = []; recorder = new MediaRecorder(st);
+  const mt = (recorder.mimeType || "audio/webm").split(";")[0];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = async () => {
+    st.getTracks().forEach((t) => t.stop()); recorder = null;
+    b.classList.remove("rec"); b.setAttribute("aria-label", "سجّل رسالة صوتية");
+    const type = mt.includes("mp4") ? "audio/mp4" : mt.includes("ogg") ? "audio/ogg" : "audio/webm";
+    const ext = type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
+    const blob = new Blob(recChunks, { type });
+    if (blob.size < 1500) { say("chat-status", "التسجيل قصير أوي"); return; }
+    say("chat-status", "بنبعت الرسالة الصوتية..."); await sendMedia("voice", blob, ext, type);
+  };
+  recorder.start(); b.classList.add("rec"); b.setAttribute("aria-label", "وقّف التسجيل وابعت"); say("chat-status", "بنسجل... دوس تاني عشان تبعت");
+  recTimer = setTimeout(() => { if (recorder) recorder.stop(); }, 60000);
+});
+
+// admin extras
+async function renderAdminExtras() {
+  const box = $("admin-gifts-list"); box.innerHTML = "";
+  const { data } = await sb.from("gift_catalog").select("*").order("sort");
+  (data || []).forEach((g) => {
+    const r = document.createElement("div"); r.className = "gift-adm";
+    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالرصيد التجريبي" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية شغالة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
+    const [nm, pr] = r.querySelectorAll("input[type=text],input[type=number]"); const ck = r.querySelector("input[type=checkbox]");
+    nm.value = g.name_ar; pr.value = g.price; ck.checked = g.active;
+    r.querySelector("button").addEventListener("click", async () => {
+      const { error } = await sb.rpc("admin_upsert_gift", { p_id: g.id, p_name: nm.value.trim() || g.name_ar, p_icon: g.icon, p_price: parseInt(pr.value, 10), p_sort: g.sort, p_active: ck.checked });
+      if (error) { uiSay("ماتحفظش: " + error.message); return; }
+      giftCat = []; uiSay("اتحفظت");
+    });
+    box.appendChild(r);
+  });
+  const { data: gr } = await sb.from("greetings").select("text_ar").order("sort");
+  $("admin-greetings").value = (gr || []).map((x) => x.text_ar).join("\n");
+  const { data: st } = await sb.from("app_settings").select("key,value").like("key", "gate_%");
+  const gv = {}; (st || []).forEach((r) => { gv[r.key] = r.value; });
+  const names = { gate_voice_call: "مكالمة صوت", gate_video_call: "مكالمة فيديو", gate_voice_msg: "رسالة صوتية", gate_photo: "إرسال صور" };
+  const gb = $("admin-gates"); gb.innerHTML = "";
+  Object.keys(names).forEach((k) => {
+    const d = document.createElement("div"); d.className = "gift-adm";
+    d.innerHTML = '<label style="flex:1"></label><input type="number" min="0" max="50" style="max-width:6rem" />';
+    d.querySelector("label").textContent = names[k]; const inp = d.querySelector("input"); inp.id = "gate-" + k; inp.value = gv[k] || "0"; inp.setAttribute("aria-label", "أقل مستوى مطلوب لـ " + names[k]);
+    gb.appendChild(d);
+  });
+}
+$("admin-greetings-save").addEventListener("click", async () => {
+  const lines = $("admin-greetings").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30);
+  const { error } = await sb.rpc("admin_set_greetings", { p_lines: lines });
+  say("admin-greetings-msg", error ? "ماتحفظش: " + error.message : "اتحفظت"); greetCache = null;
+});
+$("admin-gates-save").addEventListener("click", async () => {
+  for (const k of ["gate_voice_call", "gate_video_call", "gate_voice_msg", "gate_photo"]) {
+    const v = Math.max(0, Math.min(50, parseInt($("gate-" + k).value, 10) || 0));
+    const { error } = await sb.rpc("admin_set_setting", { p_key: k, p_value: String(v) });
+    if (error) { say("admin-gates-msg", "ماتحفظش: " + error.message); return; }
+  }
+  say("admin-gates-msg", "اتحفظت");
+});
 
 $("send").addEventListener("click", sendMsg);
 $("body").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
