@@ -1387,7 +1387,7 @@ declare v_media boolean; v_g_sender text; v_other uuid; v_g_other text; v_bal in
 declare v_clean text;
 begin
   if current_setting('app.gift_msg', true) = '1' then return NEW; end if;
-  v_media := coalesce(NEW.body,'') ~ '^\[\[(img|voice):[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp|webm|m4a|ogg|mp4)\]\]$';
+  v_media := coalesce(NEW.body,'') ~ '^\[\[(img|voice):([0-9a-f-]{36}|dm_[0-9a-f-]{36}_[0-9a-f-]{36})/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|webm|m4a|ogg|mp4)\]\]$';
   if v_media then
     if NEW.room not like 'dm\_%' then raise exception 'الوسائط في المحادثات الخاصة فقط'; end if;
     if user_level_rank(NEW.sender) < gate_required(case when NEW.body like '[[img:%' then 'gate_photo' else 'gate_voice_msg' end) and not exists (select 1 from profiles where id = NEW.sender and role = 'admin') then
@@ -2285,3 +2285,77 @@ begin
   insert into reward_settings(key,value) values (p_key,v) on conflict (key) do update set value=excluded.value;
 end $function$
 ;
+
+-- سياسات التخزين: مجلدات المحادثات وفحص النوع والحجم
+v_g_sender text; v_other uuid; v_g_other text; v_bal int;
+declare v_clean text;
+begin
+  if current_setting('app.gift_msg', true) = '1' then return NEW; end if;
+  v_media := coalesce(NEW.body,'') ~ '^\[\[(img|voice):([0-9a-f-]{36}|dm_[0-9a-f-]{36}_[0-9a-f-]{36})/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|webm|m4a|ogg|mp4)\]\]$';
+  if v_media then
+    if NEW.room not like 'dm\_%' then raise exception 'الوسائط في المحادثات الخاصة فقط'; end if;
+    if user_level_rank(NEW.sender) < gate_required(case when NEW.body like '[[img:%' then 'gate_photo' else 'gate_voice_msg' end) and not exists (select 1 from profiles where id = NEW.sender and role = 'admin') then
+      raise exception 'هذه الميزة مقفولة حتى يصل مستواك إلى المطلوب';
+    end if;
+  end if;
+  v_clean := case when v_media then '' else lower(coalesce(NEW.body, '')) end;
+  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'يُمنع إرسال أرقام الهواتف في المحادثات'; end if;
+  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' then raise exception 'يُمنع ذكر أسماء تطبيقات أخرى في المحادثات'; end if;
+  if v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'يُمنع ذكر أسماء تطبيقات أخرى في المحادثات'; end if;
+  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'يُمنع الكلام الخارج أو الإهانات في المحادثات'; end if;
+  if NEW.room like 'dm_%' then
+    select gender into v_g_sender from profiles where id = NEW.sender;
+    select id into v_other from profiles where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender limit 1;
+    if v_other is not null then
+      if exists (select 1 from blocks where (blocker = NEW.sender and blocked = v_other) or (blocker = v_other and blocked = NEW.sender)) then
+        raise exception 'user blocked';
+      end if;
+      delete from conversation_hides where room = NEW.room and user_id <> NEW.sender;
+      select gender into v_g_other from profiles where id = v_other;
+      insert into balances (user_id) values (NEW.sender), (v_other) on conflict (user_id) do nothing;
+      if v_g_sender = 'male' and v_g_other = 'female'
+         and not (exists (select 1 from follows f1 where f1.follower = NEW.sender and f1.followed = v_other)
+                  and exists (select 1 from follows f2 where f2.follower = v_other and f2.followed = NEW.sender)) then
+        if use_message_card(NEW.sender) then return NEW; end if; select credits into v_bal from balances where user_id = NEW.sender;
+        if v_bal is null or v_bal < rs('dm_cost')::int then raise exception 'لا يوجد رصيد كافٍ للرسائل المدفوعة'; end if;
+        update balances set credits = credits - rs('dm_cost')::int, updated_at = now() where user_id = NEW.sender;
+        update balances set credits = credits + rs('dm_cost')::int, updated_at = now() where user_id = v_other;
+      end if;
+    end if;
+  end if;
+  return NEW;
+end $function$
+;
+
+-- dm-media: قراءة وكتابة داخل مجلدات المحادثات فقط (dm_<uid>_<uid>)، مع فحص النوع والحجم
+drop policy if exists "dm-media read authed" on storage.objects;
+create policy "dm-media read authed" on storage.objects for select using (
+  bucket_id = 'dm-media' and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or ((storage.foldername(name))[1] like 'dm\_%' escape '\' and (storage.foldername(name))[1] like '%' || auth.uid()::text || '%')
+  )
+);
+drop policy if exists "dm-media insert own" on storage.objects;
+create policy "dm-media insert own" on storage.objects for insert with check (
+  bucket_id = 'dm-media'
+  and (storage.foldername(name))[1] like 'dm\_%' escape '\'
+  and (storage.foldername(name))[1] like '%' || auth.uid()::text || '%'
+  and lower(storage.extension(name)) in ('jpg','jpeg','png','webp','webm','m4a','ogg','mp4')
+  and coalesce((metadata->>'size')::bigint, 0) <= 20971520
+);
+drop policy if exists "dm-media delete own" on storage.objects;
+create policy "dm-media delete own" on storage.objects for delete using (
+  bucket_id = 'dm-media' and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or ((storage.foldername(name))[1] like 'dm\_%' escape '\' and (storage.foldername(name))[1] like '%' || auth.uid()::text || '%')
+  )
+);
+
+-- post-images/album-photos: فحص النوع والحجم عند الرفع
+drop policy if exists "img insert own folder" on storage.objects;
+create policy "img insert own folder" on storage.objects for insert with check (
+  bucket_id in ('post-images','album-photos')
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and lower(storage.extension(name)) in ('jpg','jpeg','png','webp')
+  and coalesce((metadata->>'size')::bigint, 0) <= 10485760
+);
