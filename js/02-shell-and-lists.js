@@ -309,14 +309,17 @@ async function renderAdminAlerts() {
     const d = a.detail || {};
         const kinds = { invite_fast: "دعوات سريعة", device_shared: "نفس الجهاز لأكثر من حساب", multi_device: "أجهزة كتير لنفس الحساب" };
     nm.textContent = "⚠️ " + (kinds[a.kind] || a.kind) + ": " + (a.display_name || "مستخدم") + " #" + (a.user_code || "") + (d.count ? " — " + d.count + " مكافأة في ٢٤ ساعة (الحد " + (d.cap ?? 0) + ")" : "") + (d.other_accounts ? " — " + d.other_accounts + " حساب آخر على نفس الجهاز" : "") + (d.devices_24h ? " — " + d.devices_24h + " أجهزة في ٢٤ ساعة" : "");
+    nm.style.display = "block";
     row.appendChild(nm);
+    const acts = document.createElement("div"); acts.className = "row-actions";
     const bf = document.createElement("button"); bf.textContent = "فك التجميد"; bf.className = "secondary";
     bf.setAttribute("aria-label", "فك تجميد مكافآت " + (a.display_name || "المستخدم"));
     bf.addEventListener("click", async () => { await sb.rpc("admin_set_frozen", { p_user: a.user_id, p_frozen: false }); await sb.rpc("admin_suspend_user", { p_target: a.user_id, p_suspend: false }); renderAdminAlerts(); });
-    row.appendChild(bf);
+    acts.appendChild(bf);
     const bx = document.createElement("button"); bx.textContent = "تمت المراجعة"; bx.className = "secondary";
     bx.addEventListener("click", async () => { await sb.rpc("admin_clear_alert", { p_id: a.id }); renderAdminAlerts(); });
-    row.appendChild(bx);
+    acts.appendChild(bx);
+    row.appendChild(acts);
     box.appendChild(row);
   }
 }
