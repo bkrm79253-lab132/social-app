@@ -120,8 +120,10 @@
   window.showView = function (n) {
     var r = prev.apply(this, arguments);
     if (n === "home") maybeAuto();
-    if (n === "tasks") setTimeout(fillInline, 700);
     return r;
   };
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.id === "tk-open") setTimeout(fillInline, 900);
+  });
   var iv = setInterval(function () { try { if (typeof me !== "undefined" && me) { clearInterval(iv); maybeAuto(); } } catch (e) {} }, 800);
 })();
