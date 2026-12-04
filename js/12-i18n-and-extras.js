@@ -130,3 +130,30 @@
     } catch(e){}
   });
 })();
+
+/* ===== تنظيم لوحة الإدارة: أقسام قابلة للطي (تنظيم شكل فقط) ===== */
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".acc-t{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;padding:.35rem 0;color:inherit;font:inherit;letter-spacing:inherit}.acc-t:focus-visible{outline:2px solid var(--accent2,#e07a4f);outline-offset:2px;border-radius:6px}.acc-t::after{content:'';width:.5rem;height:.5rem;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin-inline-end:.3rem}.acc-t[aria-expanded=true]::after{transform:rotate(-135deg)}.acc-body[hidden]{display:none}";
+  document.head.appendChild(st);
+  var done=false;
+  function build(){
+    var v=document.getElementById("view-admin"); if(!v||done) return;
+    var c=v.querySelector(".card"); if(!c) return;
+    var hs=[].slice.call(c.children).filter(function(x){return x.matches&&x.matches("h3.set-h");});
+    if(hs.length<3) return;
+    done=true;
+    hs.forEach(function(h,i){
+      var body=document.createElement("div"); body.className="acc-body";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&n.matches("h3.set-h"))){var nx=n.nextSibling; body.appendChild(n); n=nx;}
+      h.parentNode.insertBefore(body,h.nextSibling);
+      var t=h.textContent.trim(); var b=document.createElement("button"); b.type="button"; b.className="acc-t"; b.textContent=t;
+      h.textContent=""; h.appendChild(b);
+      var open=(i===0); body.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false");
+      b.addEventListener("click",function(){var o=b.getAttribute("aria-expanded")==="true"; b.setAttribute("aria-expanded",o?"false":"true"); body.hidden=o;});
+    });
+  }
+  var v=document.getElementById("view-admin");
+  if(v){ new MutationObserver(function(){ if(!v.hidden) build(); }).observe(v,{attributes:true,attributeFilter:["hidden"]}); if(!v.hidden) build(); }
+})();
