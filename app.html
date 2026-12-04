@@ -2424,7 +2424,7 @@ $("profile-back").addEventListener("click", () => showView(profileBack));
 // ---------- levels ----------
 const levelCache = new Map();
 const levelTs = new Map();
-const LVL_METRIC_AR = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين", support_given: "نقطة دعم وهدايا أعطاها", support_received: "نقطة دعم استلمه", activity: "نقطة نشاط", host_score: "نقطة استضافة" };
+const LVL_METRIC_AR = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين", support_given: "نقطة دعم وهدايا", support_received: "نقطة دعم مستلم", activity: "نقطة نشاط", host_score: "نقطة استضافة" };
 async function loadLevels(ids) {
   const need = [...new Set(ids)].filter((id) => id && (!levelCache.has(id) || Date.now() - (levelTs.get(id) || 0) > 60000));
   if (!need.length) return;
@@ -2435,7 +2435,7 @@ async function loadLevels(ids) {
 }
 function decorateName(el, uid, plain) {
   if (!uid) return;
-  const apply = () => { el.textContent = plain + lvlBadges(uid); const n = lvlNames(uid); if (n) { el.setAttribute("data-i18narialabel", "1"); el.setAttribute("aria-label", plain + " — " + n); } };
+  const apply = () => { el.textContent = plain; const n = lvlNames(uid); if (n) { const b = document.createElement("span"); b.setAttribute("aria-hidden", "true"); b.textContent = lvlBadges(uid); const h = document.createElement("span"); h.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; h.textContent = " — " + n; el.append(b, h); } };
   if (levelCache.has(uid)) apply();
   loadLevels([uid]).then(apply).catch(() => {});
 }
