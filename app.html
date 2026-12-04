@@ -587,6 +587,7 @@ a{ color:var(--accent); }
     <section id="view-admin" hidden>
       <div class="card">
         <h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span> لوحة الإدارة</h2>
+        <p class="sub">التحكم في الميزات والمستويات</p>
         <div id="admin-stats" class="sub"></div>
         <h3 class="set-h">إعلان عام</h3>
         <div class="composer">
@@ -658,12 +659,12 @@ a{ color:var(--accent); }
         <button id="admin-greetings-save" class="full secondary">حفظ التحيات</button>
         <div id="admin-greetings-msg" class="status" role="status"></div>
         <h3 class="set-h">قفل الميزات بالمستوى</h3>
-        <p class="sub">اكتب أقل مستوى مطلوب لكل ميزة. 0 يعني مفتوحة للكل. المستويات بتتعطى بالإدارة أو بتتكسب من النشاط. مفيش شحن حاليًا.</p>
+        <p class="sub">اكتب أقل مستوى مطلوب لكل ميزة. القيمة 0 تعني أنها مفتوحة للجميع. تُكتسب المستويات بالنشاط والتفاعل، ويمكن للإدارة تعيينها يدويًا. لا يوجد شراء حاليًا.</p>
         <div id="admin-gates"></div>
         <button id="admin-gates-save" class="full secondary">حفظ الأقفال</button>
         <div id="admin-gates-msg" class="status" role="status"></div>
         <h3 class="set-h">المستويات (داعمين ومضيفين)</h3>
-        <p class="sub">المستويات بتتعطى بالإدارة أو بتتكسب من النشاط. مفيش شراء.</p>
+        <p class="sub">تُكتسب المستويات بالنشاط والتفاعل، ويمكن للإدارة تعيينها يدويًا. بدون شراء.</p>
         <div id="levels-list"></div>
         <div class="card" style="margin:.5rem 0">
           <b id="lvl-form-title">مستوى جديد</b>
@@ -743,6 +744,7 @@ a{ color:var(--accent); }
     <section id="view-settings" hidden>
       <div class="card">
         <h2>الإعدادات</h2>
+        <p class="sub">الصوت والاهتزاز والتفضيلات</p>
         <h3 class="set-h">المظهر</h3>
         <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
 
@@ -1727,7 +1729,7 @@ async function loadRooms() {
     nm.appendChild(document.createTextNode(" " + r.name));
     if (r.has_password) nm.appendChild(iconEl("lock"));
     const meta = document.createElement("p"); meta.className = "sub"; meta.style.margin = "0 .2rem";
-    meta.textContent = r.seats + " مقاعد — " + (r.members || 0) + " عضو" + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + unit : "");
+    meta.textContent = r.seats + " " + seatWord(r.seats) + " — " + (r.members || 0) + " " + memberWord(r.members || 0) + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + unit : "");
     card.append(nm, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
     sup.textContent = "دعم الغرفة: " + (r.support || 0) + (i === 0 && r.support > 0 ? " — الأكثر دعماً" : "");
@@ -1744,6 +1746,9 @@ async function loadRooms() {
   });
 }
 
+function arPlural(n, one, two, few, many) { n = Math.abs(Number(n) || 0); if (n === 1) return one; if (n === 2) return two; if (n >= 3 && n <= 10) return few; return many; }
+function memberWord(n) { return arPlural(n, "عضو", "عضوان", "أعضاء", "عضو"); }
+function seatWord(n) { return arPlural(n, "مقعد", "مقعدان", "مقاعد", "مقعد"); }
 function iconEl(n) {
   const s = document.createElement("span");
   s.className = "ic";
@@ -1762,7 +1767,7 @@ async function loadRoomMembers(roomId) {
   box.innerHTML = "";
   if (!list.length) { box.innerHTML = '<p class="sub">مفيش أعضاء لسه.</p>'; return; }
   const head = document.createElement("p"); head.className = "sub";
-  head.textContent = list.length + " عضو في الغرفة";
+  head.textContent = list.length + " " + memberWord(list.length) + " في الغرفة";
   box.appendChild(head);
   for (const m of list) {
     const row = document.createElement("div"); row.className = "person";
@@ -2392,7 +2397,7 @@ async function ensureMedia(kinds) {
 }
 async function refreshPermStatus() {
   const el = $("perm-status"); if (!el) return;
-  const t = { granted: "مسموح", denied: "مقفول", prompt: "لسه ما اتطلبش" };
+  const t = { granted: "مسموح", denied: "مرفوض", prompt: "لم يتم الطلب بعد" };
   el.textContent = "المايك: " + t[await permState("mic")] + " — الكاميرا: " + t[await permState("cam")];
 }
 $("perm-check").addEventListener("click", async () => { await ensureMedia(["mic", "cam"]); refreshPermStatus(); });
@@ -2563,7 +2568,7 @@ async function renderAdminRooms() {
   for (const r of rooms) {
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = r.name + (r.has_password ? " (بكلمة سر)" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " مقاعد" + (r.enabled ? "" : " — متوقفة");
+    nm.textContent = r.name + (r.has_password ? " (بكلمة سر)" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " " + seatWord(r.seats) + (r.enabled ? "" : " — متوقفة");
     row.appendChild(nm);
     const bt = document.createElement("button"); bt.className = "secondary";
     bt.textContent = r.enabled ? "إيقاف" : "تفعيل";
