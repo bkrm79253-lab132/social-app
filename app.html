@@ -2946,6 +2946,7 @@ async function rndTick() {
 }
 
 async function rndStart() {
+  if (!rndMode) { say("rnd-status", "اختار نوع المطابقة الأول"); return; }
   if (!$("rnd-adult").checked) { say("rnd-status", "لازم تؤكد إن عمرك ١٨ سنة أو أكتر الأول"); return; }
   localStorage.setItem("rnd-adult-ok", "1");
   sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
