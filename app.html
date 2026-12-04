@@ -650,7 +650,7 @@ a{ color:var(--accent); }
         <button id="room-create" class="full secondary">إنشاء غرفة</button>
         <div id="admin-rooms-list"></div>
         <h3 class="set-h">الهدايا</h3>
-        <p class="sub">الأسعار بالرصيد التجريبي بس. تقدر تعدّل الاسم والسعر وتوقف أي هدية.</p>
+        <p class="sub">الأسعار بالكوينز. تقدر تعدّل الاسم والسعر وتوقف أي هدية.</p>
         <div id="admin-gifts-list"></div>
         <h3 class="set-h">تحيات جاهزة</h3>
         <p class="sub">كل سطر تحية. بتظهر للمستخدمين فوق خانة الكتابة في الشات الخاص.</p>
@@ -2901,7 +2901,7 @@ async function startCall(chan) {
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
-  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم كوينز تجريبية كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
+  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم كوينز كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
   if (callId) {
     if (hbTimer) clearInterval(hbTimer);
     hbTimer = setInterval(async () => {
@@ -2909,7 +2909,7 @@ async function startCall(chan) {
       try {
         const { data: ok } = await sb.rpc("heartbeat_call", { p_call: callId });
         await refreshBalance();
-        if (ok === false) { await endCall(false); say("call-status", "المكالمة اتقفلت (الرصيد التجريبي خلص)"); }
+        if (ok === false) { await endCall(false); say("call-status", "المكالمة اتقفلت (الرصيد خلص)"); }
       } catch (e) {}
     }, 15000);
   }
@@ -3237,7 +3237,7 @@ async function renderAdminExtras() {
   const { data } = await sb.from("gift_catalog").select("*").order("sort");
   (data || []).forEach((g) => {
     const r = document.createElement("div"); r.className = "gift-adm";
-    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالرصيد التجريبي" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية شغالة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
+    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالكوينز" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية شغالة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
     const [nm, pr] = r.querySelectorAll("input[type=text],input[type=number]"); const ck = r.querySelector("input[type=checkbox]");
     nm.value = g.name_ar; pr.value = g.price; ck.checked = g.active;
     r.querySelector("button").addEventListener("click", async () => {
