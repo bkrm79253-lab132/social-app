@@ -63,7 +63,7 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .greet-row{ display:flex; gap:6px; overflow-x:auto; padding:.45rem 0 .1rem; }
 .greet-row[hidden]{ display:none; }
 .greet-row button{ white-space:nowrap; padding:.3rem .85rem; border-radius:999px; font-size:.85rem; min-height:38px; background:var(--card2); color:var(--text); border:1px solid var(--card-border); }
-body.lite *, body.lite *::before, body.lite *::after{ animation:none!important; transition:none!important; } body.lite{ background-image:none!important; } body.lite .card, body.lite .seat, body.lite .chat-profile, body.lite .set-list{ box-shadow:none!important; backdrop-filter:none!important; } body.lite .avatar.frame{ box-shadow:none!important; } body.lite .gift-grid button, body.lite .greet-row button, body.lite .greet-cards button{ box-shadow:none!important; } .online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
+body.lite *, body.lite *::before, body.lite *::after{ animation:none!important; transition:none!important; } body.lite{ background-image:none!important; } body.lite .card, body.lite .seat, body.lite .chat-profile, body.lite .set-list{ box-shadow:none!important; backdrop-filter:none!important; } body.lite .avatar.frame{ box-shadow:none!important; } body.lite .gift-grid button, body.lite .greet-row button, body.lite .greet-cards button{ box-shadow:none!important; } .reply-chip{ display:flex; align-items:center; gap:.5rem; background:var(--card2); border:1px solid var(--card-border); border-radius:.6rem; padding:.35rem .6rem; margin:.3rem 0; font-size:.85rem; } .reply-chip span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .quote{ display:block; width:100%; text-align:start; font-size:.78rem; opacity:.9; background:rgba(255,255,255,.06); border-inline-start:3px solid var(--accent); border-radius:.4rem; padding:.25rem .45rem; margin:.15rem 0 .3rem; color:var(--text); } .reply-mini{ font-size:.72rem; padding:.1rem .5rem; min-height:30px; margin-top:.25rem; background:transparent; border:1px solid var(--card-border); color:var(--muted); border-radius:999px; } .msg-row.flash .m{ outline:2px solid var(--accent); } .online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
 .gift-grid button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:.6rem .2rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); border-radius:12px; font-size:.82rem; min-height:84px; }
 .gift-grid button[aria-pressed="true"]{ outline:2px solid var(--accent); }
 .gift-grid svg, .msg-gift svg, .gift-adm svg{ width:28px; height:28px; fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -387,6 +387,7 @@ a{ color:var(--accent); }
         <div id="room-members" aria-live="polite"></div>
         <h2 class="set-h">شات الغرفة</h2>
         <div id="room-chat-list" style="max-height:30vh; overflow-y:auto; display:flex; flex-direction:column; gap:.4rem" aria-live="polite"></div>
+        <div id="reply-room-chip" class="reply-chip" hidden><span id="reply-room-text"></span> <button id="reply-room-cancel" class="secondary" aria-label="إلغاء الرد">إلغاء</button></div>
         <div class="composer">
           <input id="room-chat-input" placeholder="اكتب رسالة..." aria-label="اكتب رسالة في شات الغرفة" maxlength="300" />
           <button id="room-chat-send" aria-label="ابعت الرسالة">ابعت</button>
@@ -458,6 +459,7 @@ a{ color:var(--accent); }
               <button id="dm-block" class="iconbtn" aria-label="حظر المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span></button>
             </div>
             <div class="greet-row" id="greet-row" role="group" aria-label="تحيات جاهزة" hidden></div>
+            <div id="reply-chip" class="reply-chip" hidden><span id="reply-chip-text"></span> <button id="reply-chip-cancel" class="secondary" aria-label="إلغاء الرد">إلغاء</button></div>
             <div class="composer">
               <input id="body" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
               <button id="send">إرسال</button>
@@ -2104,15 +2106,19 @@ function appendRoomChat(m) {
   const box = $("room-chat-list"); if (!box || !currentRoom) return;
   if (box.dataset.loaded !== "1") return;
   const d = document.createElement("div"); d.className = "m" + (m.sender === me.id ? " mine" : "");
+  if (m.id) d.setAttribute("data-mid", m.id);
   const sm = document.createElement("small"); sm.textContent = m.sender_name || "مستخدم";
   d.appendChild(sm);
+  const rq = msgQuoteEl(m, "room");
+  if (rq) d.appendChild(rq);
   d.appendChild(document.createTextNode(m.body || ""));
+  d.appendChild(replyMini(m, "room"));
   box.appendChild(d);
   box.scrollTop = box.scrollHeight;
 }
 async function loadRoomChat(roomId) {
   const box = $("room-chat-list"); box.innerHTML = ""; box.dataset.loaded = "";
-  const { data } = await sb.from("messages").select("sender, sender_name, body, created_at").eq("room", "rm_" + roomId).order("created_at", { ascending: false }).limit(50);
+  const { data } = await sb.from("messages").select("id, sender, sender_name, body, created_at, reply_to, reply_body, reply_name").eq("room", "rm_" + roomId).order("created_at", { ascending: false }).limit(50);
   box.dataset.loaded = "1";
   for (const m of (data || []).reverse()) appendRoomChat(m);
 }
@@ -2121,7 +2127,7 @@ $("room-chat-send").addEventListener("click", async () => {
   const body = inp.value.trim();
   if (!body || !currentRoom) return;
   inp.value = "";
-  const { error } = await sb.from("messages").insert({ room: "rm_" + currentRoom.id, sender: me.id, sender_name: myName, body: body.slice(0, 300) });
+  const isReply = replyCtx && replyCtx.scope === "room" ? replyCtx : null; clearReply("room"); const { error } = await sb.from("messages").insert({ room: "rm_" + currentRoom.id, sender: me.id, sender_name: myName, body: body.slice(0, 300), reply_to: isReply ? isReply.id : null, reply_body: isReply ? isReply.body : null, reply_name: isReply ? isReply.name : null });
   if (error) alert(error.message);
 });
 $("room-chat-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("room-chat-send").click(); });
@@ -3119,10 +3125,48 @@ async function openDm(otherId, otherName) {
   await joinRoom(dmRoom(me.id, otherId), "محادثة مع " + (otherName || "مستخدم"));
 }
 
+let replyCtx = null;
+function chipEls(scope) { return scope === "room" ? { chip: $("reply-room-chip"), txt: $("reply-room-text") } : { chip: $("reply-chip"), txt: $("reply-chip-text") }; }
+function setReply(m, scope) {
+  replyCtx = { id: m.id, name: m.sender_name || "مستخدم", body: String(m.body || "").slice(0, 80), scope: scope || "dm" };
+  const c = chipEls(replyCtx.scope);
+  if (c.chip && c.txt) { c.txt.textContent = "بترد على " + replyCtx.name + ": " + replyCtx.body; c.chip.hidden = false; }
+}
+function clearReply(scope) {
+  if (!replyCtx || replyCtx.scope === scope) replyCtx = null;
+  const c = chipEls(scope); if (c.chip) c.chip.hidden = true;
+}
+function jumpToMsg(id, scope) {
+  if (!id) return;
+  const box = scope === "room" ? $("room-chat-list") : $("list");
+  const el = box ? box.querySelector('[data-mid="' + id + '"]') : null;
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 1600);
+}
+function msgQuoteEl(m, scope) {
+  if (!m.reply_body) return null;
+  const q = document.createElement("button");
+  q.type = "button"; q.className = "quote";
+  q.textContent = (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70);
+  q.setAttribute("aria-label", "ردًا على " + (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70) + "، دوس للانتقال للرسالة الأصلية");
+  q.addEventListener("click", (e) => { e.stopPropagation(); jumpToMsg(m.reply_to, scope); });
+  return q;
+}
+function replyMini(m, scope) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "reply-mini"; b.textContent = "رد";
+  b.setAttribute("aria-label", "رد على " + (m.sender_name || "رسالة"));
+  b.addEventListener("click", (e) => { e.stopPropagation(); setReply(m, scope); const inp = scope === "room" ? $("room-chat-input") : $("body"); if (inp) inp.focus(); });
+  return b;
+}
+(function initReplyChips(){ const c1 = $("reply-chip-cancel"); if (c1) c1.addEventListener("click", () => clearReply("dm")); const c2 = $("reply-room-cancel"); if (c2) c2.addEventListener("click", () => clearReply("room")); })();
 function addMessage(m) {
   const mine = m.sender === me.id;
   const row = document.createElement("div");
   row.className = "msg-row" + (mine ? " mine" : "");
+  if (m.id) row.setAttribute("data-mid", m.id);
   if (!mine) {
     const av = document.createElement("span");
     av.className = "msg-av"; av.setAttribute("aria-hidden", "true");
@@ -3133,7 +3177,9 @@ function addMessage(m) {
   div.className = "m" + (mine ? " mine" : "");
   const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
   const text = document.createElement("span"); renderBody(text, m);
-  div.append(who, text);
+  const qq = msgQuoteEl(m, "dm");
+  if (qq) div.appendChild(qq);
+  div.append(who, text, replyMini(m, "dm"));
   row.appendChild(div);
   $("list").appendChild(row);
   $("list").scrollTop = $("list").scrollHeight;
@@ -3416,7 +3462,7 @@ async function sendMsg() {
     return;
   }
   $("body").value = "";
-  const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName });
+  const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName, reply_to: (replyCtx && replyCtx.scope === "dm") ? replyCtx.id : null, reply_body: (replyCtx && replyCtx.scope === "dm") ? replyCtx.body : null, reply_name: (replyCtx && replyCtx.scope === "dm") ? replyCtx.name : null }); clearReply("dm");;
   if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
   else { say("chat-status", ""); if (room.startsWith("dm_")) refreshBalance(); }
 }
