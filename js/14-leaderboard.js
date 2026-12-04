@@ -33,7 +33,7 @@
     b.addEventListener("click", open);
     view.querySelector("#lb-back").addEventListener("click", function () { showView("home"); });
   }
-  function sync() { view.querySelectorAll("#lb-tabs button").forEach(function (t) { var on = t.dataset.k === cur; t.setAttribute("aria-pressed", on ? "true" : "false"); t.classList.toggle("active", on); }); }
+  function sync() { view.querySelectorAll("#lb-tabs button").forEach(function (t) { var on = t.dataset.k === cur; t.setAttribute("aria-pressed", on ? "true" : "false"); t.classList.toggle("active", on); t.classList.toggle("secondary", !on); }); }
   function open() {
     document.querySelectorAll("main > section").forEach(function (s) { s.hidden = true; });
     view.hidden = false; sync(); load(); window.scrollTo(0, 0);
