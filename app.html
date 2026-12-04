@@ -490,52 +490,87 @@
 
     <section id="view-settings" hidden>
       <div class="card">
-        <h2>الإعدادات</h2>
+        <h2 id="set-title" tabindex="-1">الإعدادات</h2>
         <p class="sub">الصوت والاهتزاز والتفضيلات</p>
-        <h3 class="set-h">المظهر</h3>
-        <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
+        <div id="set-entries" role="group" aria-label="أقسام الإعدادات">
+          <button class="full secondary set-entry" data-setg="setg-appearance">المظهر والسمات</button>
+          <button class="full secondary set-entry" data-setg="setg-lang">اللغة</button>
+          <button class="full secondary set-entry" data-setg="setg-cosmetics">التجميلات</button>
+          <button class="full secondary set-entry" data-setg="setg-notif">الإشعارات والمكالمات</button>
+          <button class="full secondary set-entry" data-setg="setg-perf">الأداء</button>
+          <button class="full secondary set-entry" data-setg="setg-perm">الصلاحيات</button>
+          <button class="full secondary set-entry" data-setg="setg-share">المشاركة</button>
+          <button class="full secondary set-entry" data-setg="setg-legal">قانوني</button>
+          <button class="full secondary set-entry" data-setg="setg-account">الحساب</button>
+        </div>
+        <button id="set-back" class="full secondary" hidden>رجوع</button>
 
-        <h3 class="set-h">الثيمات</h3>
-        <p class="themes-hint" id="themes-hint">اختار ثيم لكل قسم لوحده. التغيير بيتطبق على طول وبيتحفظ لحسابك.</p>
-        <div id="themes-box"></div>
-
-        <h3 class="set-h">اللغة</h3>
-        <select id="lang-select" aria-label="لغة التطبيق">
-          <option value="ar">العربي</option>
-          <option value="en">English</option>
-          <option value="fr">Français</option>
-          <option value="tr">Türkçe</option>
-          <option value="es">Español</option>
-        </select>
-
-        <h3 class="set-h">فلاتر الفيديو</h3>
-        <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
-          <button class="filter-btn" data-filter="none" role="radio" aria-checked="true">بدون</button>
-          <button class="filter-btn" data-filter="soft" role="radio" aria-checked="false">ناعم</button>
-          <button class="filter-btn" data-filter="bright" role="radio" aria-checked="false">مشرق</button>
-          <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
+        <div class="set-group" id="setg-appearance" hidden>
+          <h3 class="set-h" id="setg-appearance-h" tabindex="-1">المظهر والسمات</h3>
+          <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
+          <p class="themes-hint" id="themes-hint">اختار ثيم لكل قسم لوحده. التغيير بيتطبق على طول وبيتحفظ لحسابك.</p>
+          <div id="themes-box"></div>
         </div>
 
-        <h3 class="set-h">الإشعارات والمكالمات</h3>
-        <div class="set-list" role="group" aria-label="الإشعارات والمكالمات">
-          <div class="set-row"><span class="set-lbl" id="lbl-sound">صوت المكالمات</span><button id="tg-sound" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound"><span class="knob" aria-hidden="true"></span></button></div>
-          <div class="set-row"><span class="set-lbl" id="lbl-vibrate">اهتزاز المكالمات</span><button id="tg-vibrate" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-vibrate"><span class="knob" aria-hidden="true"></span></button></div>
-          <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div><div class="set-row"><span class="set-lbl" id="lbl-lastseen">إظهار آخر ظهور</span><button id="tg-lastseen" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-lastseen"><span class="knob" aria-hidden="true"></span></button></div>
+        <div class="set-group" id="setg-lang" hidden>
+          <h3 class="set-h" id="setg-lang-h" tabindex="-1">اللغة</h3>
+          <select id="lang-select" aria-label="لغة التطبيق">
+            <option value="ar">العربي</option>
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="tr">Türkçe</option>
+            <option value="es">Español</option>
+          </select>
         </div>
 
-        <h3 class="set-h">الأداء</h3> <div class="set-list" role="group" aria-label="الأداء"> <div class="set-row"><span class="set-lbl" id="lbl-lite">وضع التخفيف (أقل حركة وخلفيات)</span><button id="tg-lite" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-lite"><span class="knob" aria-hidden="true"></span></button></div> </div> <h3 class="set-h">الصلاحيات</h3>
-        <p id="perm-status" class="sub" role="status"></p>
-        <button id="perm-check" class="full secondary">المايك والكاميرا</button>
+        <div class="set-group" id="setg-cosmetics" hidden>
+          <h3 class="set-h" id="setg-cosmetics-h" tabindex="-1">التجميلات</h3>
+          <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
+            <button class="filter-btn" data-filter="none" role="radio" aria-checked="true">بدون</button>
+            <button class="filter-btn" data-filter="soft" role="radio" aria-checked="false">ناعم</button>
+            <button class="filter-btn" data-filter="bright" role="radio" aria-checked="false">مشرق</button>
+            <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
+          </div>
+        </div>
 
-        <h3 class="set-h">المشاركة</h3>
-        <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
+        <div class="set-group" id="setg-notif" hidden>
+          <h3 class="set-h" id="setg-notif-h" tabindex="-1">الإشعارات والمكالمات</h3>
+          <div class="set-list" role="group" aria-label="الإشعارات والمكالمات">
+            <div class="set-row"><span class="set-lbl" id="lbl-sound">صوت المكالمات</span><button id="tg-sound" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound"><span class="knob" aria-hidden="true"></span></button></div>
+            <div class="set-row"><span class="set-lbl" id="lbl-vibrate">اهتزاز المكالمات</span><button id="tg-vibrate" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-vibrate"><span class="knob" aria-hidden="true"></span></button></div>
+            <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div>
+            <div class="set-row"><span class="set-lbl" id="lbl-lastseen">إظهار آخر ظهور</span><button id="tg-lastseen" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-lastseen"><span class="knob" aria-hidden="true"></span></button></div>
+          </div>
+        </div>
 
-        <h3 class="set-h">قانوني</h3>
-        <p class="sub"><a href="privacy.html">سياسة الخصوصية</a> — <a href="terms.html">شروط الخدمة</a></p>
+        <div class="set-group" id="setg-perf" hidden>
+          <h3 class="set-h" id="setg-perf-h" tabindex="-1">الأداء</h3>
+          <div class="set-list" role="group" aria-label="الأداء">
+            <div class="set-row"><span class="set-lbl" id="lbl-lite">وضع التخفيف (أقل حركة وخلفيات)</span><button id="tg-lite" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-lite"><span class="knob" aria-hidden="true"></span></button></div>
+          </div>
+        </div>
 
-        <h3 class="set-h">الحساب</h3>
-        <button id="logout2" class="danger full">تسجيل خروج</button>
-        <button id="delete-account" class="danger full" aria-label="حذف حسابي نهائيا">حذف حسابي نهائيًا</button>
+        <div class="set-group" id="setg-perm" hidden>
+          <h3 class="set-h" id="setg-perm-h" tabindex="-1">الصلاحيات</h3>
+          <p id="perm-status" class="sub" role="status"></p>
+          <button id="perm-check" class="full secondary">المايك والكاميرا</button>
+        </div>
+
+        <div class="set-group" id="setg-share" hidden>
+          <h3 class="set-h" id="setg-share-h" tabindex="-1">المشاركة</h3>
+          <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
+        </div>
+
+        <div class="set-group" id="setg-legal" hidden>
+          <h3 class="set-h" id="setg-legal-h" tabindex="-1">قانوني</h3>
+          <p class="sub"><a href="privacy.html">سياسة الخصوصية</a> — <a href="terms.html">شروط الخدمة</a></p>
+        </div>
+
+        <div class="set-group" id="setg-account" hidden>
+          <h3 class="set-h" id="setg-account-h" tabindex="-1">الحساب</h3>
+          <button id="logout2" class="danger full">تسجيل خروج</button>
+          <button id="delete-account" class="danger full" aria-label="حذف حسابي نهائيا">حذف حسابي نهائيًا</button>
+        </div>
       </div>
     </section>
   </main>
@@ -671,7 +706,8 @@
 <script src="js/18-daily-tasks.js?v=4"></script>
 <script src="js/19-admin-rewards.js?v=2"></script>
 <script src="js/20-profile-tidy.js?v=1"></script>
+    <script src="js/21-settings-tidy.js?v=1"></script>
 <script src="js/17-a11y-nav.js?v=2"></script>
-<script src="js/12-i18n-and-extras.js?v=12"></script>
+<script src="js/12-i18n-and-extras.js?v=13"></script>
 </body>
 </html>
