@@ -5,7 +5,7 @@
    ============================================================ */
 (function () {
   var dlg = null, lastFocus = null;
-  function unit(t) { return t === "coins" ? "كوينز" : "بطاقات رسائل"; }
+  function unit(t) { return t === "coins" ? "كوينز" : "بطاقات الدردشة"; }
   function injectCss() {
     if (document.getElementById("ci-css")) return;
     var st = document.createElement("style");
