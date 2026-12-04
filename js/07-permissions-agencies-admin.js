@@ -77,9 +77,11 @@ async function renderAgencyCenter(c) {
   }
   if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "رمز الوكالة للانضمام: " + c.code; box.appendChild(k); }
   const s = document.createElement("p"); s.className = "sub";
-  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقائق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
+  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقائق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي دقائق الغرف: " + (c.total_room_minutes ?? 0) + " — إجمالي الرسائل: " + (c.total_messages ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
   box.appendChild(s);
   const hosts = c.hosts || [];
+  const allT = hosts.flatMap((x) => x.tasks || []);
+  if (allT.length) { const tp = document.createElement("p"); tp.className = "sub"; tp.textContent = "هدف اليوم الإجمالي: " + allT.reduce((a, x) => a + (x.progress || 0), 0) + " من " + allT.reduce((a, x) => a + (x.target || 0), 0) + " — مهام مكتملة: " + allT.filter((x) => x.done).length + "/" + allT.length; box.appendChild(tp); }
   if (!hosts.length) { const p0 = document.createElement("p"); p0.className = "sub"; p0.textContent = "لا يوجد مضيفون في الوكالة بعد."; box.appendChild(p0); return; }
   const t = document.createElement("h3"); t.className = "set-h"; t.textContent = "المضيفين"; box.appendChild(t);
   await loadLevels(hosts.map((x) => x.id));
@@ -88,7 +90,8 @@ async function renderAgencyCenter(c) {
     const av = document.createElement("span"); av.className = "avatar"; av.textContent = hh.avatar || (hh.display_name || "؟").slice(0, 1);
     row.appendChild(av);
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " (ID: " + (hh.user_code || "-") + ") — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — متابعين: " + (hh.followers ?? 0);
+    const tks = hh.tasks || []; const tdn = tks.filter((x) => x.done).length;
+    nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " (ID: " + (hh.user_code || "-") + ") — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — رسائل: " + (hh.messages ?? 0) + " — متابعين: " + (hh.followers ?? 0) + (tks.length ? " — مهام اليوم: " + tdn + "/" + tks.length : "");
     row.appendChild(nm);
     const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
     bp.setAttribute("aria-label", "افتح ملف " + (hh.display_name || "المستخدم"));
