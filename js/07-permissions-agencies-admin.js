@@ -8,8 +8,8 @@
    ============================================================ */
 // ---------- permissions (asked when needed, with a short explanation) ----------
 const PERM_INFO = {
-  mic: { name: "microphone", label: "المايك", why: "عشان صوتك يوصل للطرف التاني. مش بنسجل صوتك." },
-  cam: { name: "camera", label: "الكاميرا", why: "عشان الطرف التاني يشوفك في مكالمة الفيديو. مش بنسجل الفيديو." },
+  mic: { name: "microphone", label: "المايك", why: "لكي يصل صوتك إلى الطرف الآخر. لا نسجل صوتك." },
+  cam: { name: "camera", label: "الكاميرا", why: "لكي يراك الطرف الآخر في مكالمة الفيديو. لا نسجل الفيديو." },
 };
 async function permState(kind) {
   try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: PERM_INFO[kind].name })).state; } catch (e) {}
@@ -31,11 +31,11 @@ async function ensureMedia(kinds) {
   if (states.every((x) => x === "granted")) return true;
   const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
   if (states.some((x) => x === "denied")) {
-    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، وبعدين جرب تاني.", "تمام", "");
+    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، ثم حاول مرة أخرى.", "تمام", "");
     return false;
   }
   const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
-  const go = await permDialog("محتاجين " + labels, why + " هتظهرلك رسالة من النظام، دوس سماح.", "كمّل", "مش دلوقتي");
+  const go = await permDialog("محتاجين " + labels, why + " ستظهر لك رسالة من النظام، اضغط سماح.", "كمّل", "ليس الآن");
   if (!go) return false;
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
@@ -58,7 +58,7 @@ let centerBack = "account";
 async function openAgencyCenter(agId) {
   const { data, error } = await sb.rpc("agency_center", agId ? { p_agency: agId } : {});
   if (error) { alert("مشكلة: " + error.message); return; }
-  if (!data) { alert("مفيش وكالة مرتبطة بحسابك لسه."); return; }
+  if (!data) { alert("لا توجد وكالة مرتبطة بحسابك بعد."); return; }
   await renderAgencyCenter(data);
   showView("agency");
 }
@@ -72,15 +72,15 @@ async function renderAgencyCenter(c) {
   if (c.agent_name) { const g = document.createElement("p"); g.className = "sub"; g.textContent = "الوكيل: " + c.agent_name; box.appendChild(g); }
   if (c.kind === "charging") {
     const n = document.createElement("p"); n.className = "sub";
-    n.textContent = "الخدمات المالية مش متاحة في التطبيق دلوقتي.";
+    n.textContent = "الخدمات المالية غير متاحة في التطبيق حاليًا.";
     box.appendChild(n); return;
   }
-  if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "كود الوكالة للانضمام: " + c.code; box.appendChild(k); }
+  if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "رمز الوكالة للانضمام: " + c.code; box.appendChild(k); }
   const s = document.createElement("p"); s.className = "sub";
-  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقايق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
+  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقائق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
   box.appendChild(s);
   const hosts = c.hosts || [];
-  if (!hosts.length) { const p0 = document.createElement("p"); p0.className = "sub"; p0.textContent = "مفيش مضيفين في الوكالة لسه."; box.appendChild(p0); return; }
+  if (!hosts.length) { const p0 = document.createElement("p"); p0.className = "sub"; p0.textContent = "لا يوجد مضيفون في الوكالة بعد."; box.appendChild(p0); return; }
   const t = document.createElement("h3"); t.className = "set-h"; t.textContent = "المضيفين"; box.appendChild(t);
   await loadLevels(hosts.map((x) => x.id));
   for (const hh of hosts) {
@@ -110,12 +110,12 @@ async function renderHostCenter(c) {
   head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " — الوكالة موقوفة" : "") + " — انضمّيتي " + new Date(c.joined).toLocaleDateString("ar-EG");
   box.appendChild(head);
   const s = document.createElement("p"); s.className = "sub";
-  s.textContent = "دقايق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقايق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
+  s.textContent = "دقائق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقايق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
   box.appendChild(s);
   await loadLevels([me.id]);
   const ln = lvlNames(me.id);
   const lp = document.createElement("p"); lp.className = "sub";
-  lp.textContent = ln ? "مستوياتك: " + ln : "لسه مفيش مستوى. كمّلي نشاط عشان توصلي لأول مستوى.";
+  lp.textContent = ln ? "مستوياتك: " + ln : "لا يوجد مستوى بعد. أكملي نشاطًا لتصلي إلى أول مستوى.";
   box.appendChild(lp);
   const { data: mt } = await sb.rpc("my_level_metrics");
   const mv = {}; for (const r of (mt || [])) mv[r.metric] = r.value;
@@ -133,7 +133,7 @@ async function renderHostCenter(c) {
 }
 $("join-agency-go").addEventListener("click", async () => {
   const code = $("join-agency-code").value.trim();
-  if (!code) { say("join-agency-msg", "اكتبي الكود الأول"); return; }
+  if (!code) { say("join-agency-msg", "اكتبي الرمز أولًا"); return; }
   const { data, error } = await sb.rpc("join_agency_by_code", { p_code: code });
   if (error) { say("join-agency-msg", error.message); return; }
   say("join-agency-msg", "اتضمّيتي لوكالة " + data);
@@ -156,7 +156,7 @@ let agencyAgentTarget = null;
 function openAgencyAgentPanel(a) {
   agencyAgentTarget = a;
   $("agency-agent-title").textContent = "تعيين وكيل: " + a.name;
-  $("agency-agent-current").textContent = a.agent_name ? "الوكيل الحالي: " + a.agent_name : "مفيش وكيل معيّن.";
+  $("agency-agent-current").textContent = a.agent_name ? "الوكيل الحالي: " + a.agent_name : "لا يوجد وكيل معيّن.";
   $("agency-agent-remove").hidden = !a.agent_id;
   $("agency-agent-results").innerHTML = ""; $("agency-agent-q").value = "";
   $("agency-agent-panel").hidden = false;
@@ -167,7 +167,7 @@ $("agency-agent-go").addEventListener("click", async () => {
   const q = $("agency-agent-q").value.trim(); const box = $("agency-agent-results"); box.innerHTML = "";
   if (!q || !agencyAgentTarget) return;
   const { data } = await sb.rpc("search_users", { p_q: q });
-  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">لا يوجد أحد بهذا الاسم.</p>'; return; }
   for (const p of data) {
     const b = document.createElement("button"); b.className = "secondary full";
     b.textContent = (p.display_name || "مستخدم") + (p.region ? " - " + p.region : "");
@@ -225,10 +225,10 @@ async function renderAdminRooms() {
     bt.setAttribute("aria-label", (r.enabled ? "إيقاف " : "تفعيل ") + r.name);
     bt.addEventListener("click", async () => { await sb.rpc("admin_toggle_room", { p_id: r.id, p_enabled: !r.enabled }); renderAdminRooms(); });
     row.appendChild(bt);
-    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
-    bd.setAttribute("aria-label", "امسح غرفة " + r.name);
+    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> حذف'; bd.className = "secondary"; bd.setAttribute("aria-label", "حذف");
+    bd.setAttribute("aria-label", "حذف غرفة " + r.name);
     bd.addEventListener("click", async () => {
-      if (!(await uiConfirm("تمسح غرفة " + r.name + "؟", { ok: "امسح", danger: true }))) return;
+      if (!(await uiConfirm("تمسح غرفة " + r.name + "؟", { ok: "حذف", danger: true }))) return;
       await sb.rpc("admin_delete_room", { p_id: r.id });
       renderAdminRooms();
     });
