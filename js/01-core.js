@@ -56,3 +56,23 @@ const ICONS = {
 };
 const svgIc = (n) => '<span class="ic" aria-hidden="true">' + ICONS[n] + '</span>';
 const say = (id, t) => ($(id).textContent = t);
+
+/* تسجيل بصمة الجهاز لكشف الحسابات المتعددة (مرة يوميًا) */
+(function(){
+  function devId(){
+    try{
+      var k="devid_v1", v=localStorage.getItem(k);
+      if(!v){ v=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(String(Date.now())+"-"+Math.random().toString(36).slice(2)); localStorage.setItem(k,v); }
+      return v;
+    }catch(e){ return null; }
+  }
+  function mark(){
+    try{
+      var d=devId(); if(!d||typeof me==="undefined"||!me) return;
+      var day=new Date().toISOString().slice(0,10), k="devid_sent_"+day;
+      if(localStorage.getItem(k)) return;
+      sb.rpc("record_device",{p_device:d}).then(function(r){ if(!r.error){ try{localStorage.setItem(k,"1");}catch(e){} } });
+    }catch(e){}
+  }
+  var iv=setInterval(function(){ try{ if(typeof me!=="undefined"&&me){ clearInterval(iv); mark(); } }catch(e){} },1000);
+})();
