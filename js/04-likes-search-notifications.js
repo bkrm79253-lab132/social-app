@@ -14,7 +14,7 @@ async function refreshLike(btn, postId) {
     if (!row) return;
     btn.innerHTML = svgIc("heart") + (row.likes > 0 ? " " + row.likes : "");
     btn.style.color = row.mine ? "var(--danger)" : "";
-    btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالبوست — " + row.likes + " إعجاب");
+    btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالمنشور — " + row.likes + " إعجاب");
   } catch (e) {}
 }
 async function runUserSearch() {
@@ -25,7 +25,7 @@ async function runUserSearch() {
   const { data, error } = await sb.rpc("search_users", { p_q: q });
   box.innerHTML = "";
   if (error) { box.innerHTML = '<p class="sub">حصلت مشكلة في البحث.</p>'; return; }
-  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">لا يوجد أحد بهذا الاسم.</p>'; return; }
   const h = document.createElement("h2"); h.className = "set-h"; h.textContent = "نتايج البحث"; box.appendChild(h);
   for (const p of data) {
     const row = document.createElement("div"); row.className = "person";
@@ -60,7 +60,7 @@ async function renderNotifications() {
   const box = $("notif-list"); box.innerHTML = '<p class="sub">بنحمّل الإشعارات...</p>';
   const { data } = await sb.from("notifications").select("id, kind, body, read, created_at, room").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
   box.innerHTML = "";
-  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش إشعارات لسه.</p>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">لا توجد إشعارات بعد.</p>'; return; }
   for (const n of data) {
     const row = document.createElement("div"); row.className = "person";
     if (!n.read) row.style.fontWeight = "700";
@@ -75,7 +75,7 @@ async function renderNotifications() {
       go.setAttribute("aria-label", "ادخل الغرفة اللي اتدعيت ليها");
       go.addEventListener("click", async () => {
         const { data: rlist2 } = await sb.rpc("rooms_list"); const rm = (rlist2 || []).find((x) => x.id === n.room);
-        if (!rm) { alert("الغرفة دي مش موجودة"); return; }
+        if (!rm) { alert("هذه الغرفة غير موجودة"); return; }
         await joinRoomGate(rm);
       });
       row.append(go);
