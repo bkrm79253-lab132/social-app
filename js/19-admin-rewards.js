@@ -6,7 +6,7 @@
 (function () {
   var KINDS = [["room_minutes", "دقائق في الغرف"], ["follow_girls", "متابعة فتيات"], ["message_girls", "رسائل لفتيات"], ["call_girls", "مكالمات مع فتيات"], ["gift_girls", "هدايا لفتيات"], ["recv_gift_value", "هدايا مستلمة بقيمة"]];
   var AUD = [["all", "الكل"], ["male", "للأولاد"], ["female", "للفتيات"]];
-  var SET = [["checkin_reward_type", "نوع مكافأة الحضور (cards بطاقات أو coins كوينز)"], ["checkin_cards", "بطاقات الحضور لكل يوم في السلسلة، مفصولة بفاصلة (الرقم الأخير يتكرر)"], ["checkin_coins", "كوينز الحضور لكل يوم، مفصولة بفاصلة"], ["cards_daily_cap", "أقصى بطاقات في اليوم من كل المصادر"], ["cards_max_balance", "أقصى رصيد بطاقات للشخص"], ["invite_reward", "مكافأة الدعوة بالكوينز لكل طرف"], ["invite_max", "أقصى عدد دعوات للرمز"], ["call_rate_voice", "سعر الدقيقة في المكالمة الصوتية (كوينز)"], ["call_rate_video", "سعر الدقيقة في مكالمة الفيديو (كوينز)"], ["starting_balance", "الرصيد الابتدائي للحسابات الجديدة (كوينز)"], ["dm_cost", "تكلفة الرسالة الخاصة المدفوعة بين غير المتابِعين (كوينز)"], ["support_max", "الحد الأقصى للدعم في المرة الواحدة (كوينز)"]];
+  var SET = [["checkin_reward_type", "نوع مكافأة الحضور (cards بطاقات دردشة أو coins كوينز)"], ["checkin_cards", "بطاقات الدردشة لكل يوم في السلسلة، مفصولة بفاصلة (الرقم الأخير يتكرر)"], ["checkin_coins", "كوينز الحضور لكل يوم، مفصولة بفاصلة"], ["cards_daily_cap", "أقصى بطاقات دردشة في اليوم من كل المصادر"], ["cards_max_balance", "أقصى رصيد بطاقات دردشة للشخص"], ["invite_reward", "مكافأة الدعوة بالكوينز لكل طرف"], ["invite_max", "أقصى عدد دعوات للرمز"], ["call_rate_voice", "سعر الدقيقة في المكالمة الصوتية (كوينز)"], ["call_rate_video", "سعر الدقيقة في مكالمة الفيديو (كوينز)"], ["starting_balance", "الرصيد الابتدائي للحسابات الجديدة (كوينز)"], ["dm_cost", "تكلفة الرسالة الخاصة المدفوعة بين غير المتابِعين (كوينز)"], ["support_max", "الحد الأقصى للدعم في المرة الواحدة (كوينز)"]];
   var built = false, body = null;
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
   function field(label, input) { var w = el("label", { style: "display:block;margin:.3rem 0" }); w.appendChild(el("span", { class: "sub" }, label)); w.appendChild(input); return w; }
@@ -40,7 +40,7 @@
     var title = el("input", { type: "text", maxlength: "80" }); title.value = d.title;
     var kind = el("select"); KINDS.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.kind) o.selected = true; kind.appendChild(o); });
     var target = num(d.target, 1, 1000), mins = num(d.min_seconds, 0, 3600), rtype = el("select");
-    [["cards", "بطاقات رسائل"], ["coins", "كوينز (فاصوليا للفتيات)"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
+    [["cards", "بطاقات الدردشة"], ["coins", "كوينز (فاصوليا للفتيات)"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
     var amt = num(d.reward_amount, 1, 1000), sort = num(d.sort, 0, 999);
     var aud = el("select"); AUD.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === (d.audience || "all")) o.selected = true; aud.appendChild(o); });
     var en = el("input", { type: "checkbox" }); en.checked = !!d.enabled;
