@@ -99,7 +99,7 @@
     finally { btn.disabled = false; }
   }
   async function maybeAuto() {
-    if (!me) return;
+    try { if (typeof me === "undefined" || !me) return; } catch (e) { return; }
     var t = new Date();
     var key = "ci_dlg_" + t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
     try { if (localStorage.getItem(key)) return; } catch (e) {}
@@ -123,5 +123,5 @@
     if (n === "tasks") setTimeout(fillInline, 700);
     return r;
   };
-  var iv = setInterval(function () { if (window.me) { clearInterval(iv); maybeAuto(); } }, 800);
+  var iv = setInterval(function () { try { if (typeof me !== "undefined" && me) { clearInterval(iv); maybeAuto(); } } catch (e) {} }, 800);
 })();
