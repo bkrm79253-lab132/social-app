@@ -568,6 +568,7 @@ a{ color:var(--accent); }
         <p class="sub">رقمك: <b id="acc-id"></b></p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">رصيدك: <b id="acc-balance"></b></p>
+        <div id="acc-levels" aria-live="polite"></div>
         <h3 class="set-h">ألبوم صوري</h3>
         <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة للألبوم</label></div>
         <div id="album-msg" class="status" role="status"></div>
@@ -1420,6 +1421,24 @@ async function refreshBalance() {
   const unit = myGender === "male" ? "كوينز" : "فاصوليا";
   $("balance").textContent = c + " " + unit;
   $("acc-balance").textContent = c + " " + unit;
+  renderAccLevels();
+}
+async function renderAccLevels() {
+  try {
+    const box = $("acc-levels"); if (!box || !me) return;
+    levelTs.set(me.id, 0); await loadLevels([me.id]);
+    const { data: mt } = await sb.rpc("my_level_metrics");
+    const mv = {}; for (const r of (mt || [])) mv[r.metric] = r.value;
+    const { data: lvls } = await sb.from("levels").select("kind, name, badge, rank, metric, threshold").order("rank");
+    box.innerHTML = "";
+    for (const kind of ["supporter", "host"]) {
+      const mine = lvlOf(me.id)[kind];
+      const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
+      const p = document.createElement("p"); p.className = "sub";
+      p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — الجاي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
+      box.appendChild(p);
+    }
+  } catch (e) {}
 }
 
 // ---------- posts ----------
