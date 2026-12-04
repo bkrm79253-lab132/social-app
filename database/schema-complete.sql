@@ -3596,3 +3596,53 @@ begin
   end if;
 end $function$
 ;
+
+-- d14: إزالة حد الـ20 استخدام لكود الدعوة مع إبقاء حمايات الإساءة
+
+CREATE OR REPLACE FUNCTION public.my_invite()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_code text; v_n int;
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  select code into v_code from invite_codes where user_id=v_me;
+  while v_code is null loop
+    begin
+      insert into invite_codes(user_id,code) values (v_me, upper(substr(md5(random()::text||clock_timestamp()::text||v_me::text),1,6))) returning code into v_code;
+    exception when unique_violation then
+      select code into v_code from invite_codes where user_id=v_me;
+    end;
+  end loop;
+  select count(*) into v_n from invite_redemptions where inviter=v_me;
+  return jsonb_build_object('code',v_code,'count',v_n,'reward',rs('invite_reward')::int,
+    'redeemed', exists(select 1 from invite_redemptions where invitee=v_me),
+    'can_redeem', (select created_at > now()-interval '7 days' from profiles where id=v_me) and not exists(select 1 from invite_redemptions where invitee=v_me));
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.redeem_invite(p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_inv uuid; v_code text := upper(trim(coalesce(p_code,''))); v_created timestamptz; v_bal int; v_rw int := rs('invite_reward')::int;
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if exists(select 1 from invite_redemptions where invitee=v_me) then raise exception 'لقد استخدمت كود دعوة من قبل'; end if;
+  if exists(select 1 from user_devices d join user_devices d2 on d2.device_id=d.device_id and d2.user_id<>d.user_id where d.user_id=v_me) then
+    raise exception 'كود الدعوة غير متاح من هذا الجهاز';
+  end if;
+  select created_at into v_created from profiles where id=v_me;
+  if v_created is null or v_created < now()-interval '7 days' then raise exception 'كود الدعوة للحسابات الجديدة فقط، في أول 7 أيام'; end if;
+  select user_id into v_inv from invite_codes where code=v_code;
+  if v_inv is null or v_inv=v_me or is_effectively_suspended(v_inv) then raise exception 'الكود غير صحيح'; end if;
+  insert into invite_redemptions(invitee,inviter,code,reward) values (v_me,v_inv,v_code,v_rw);
+  update balances set credits=credits+v_rw, updated_at=now() where user_id in (v_me,v_inv);
+  select credits into v_bal from balances where user_id=v_me;
+  return jsonb_build_object('reward',v_rw,'balance',v_bal);
+end $function$;
+
