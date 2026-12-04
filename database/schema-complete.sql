@@ -835,11 +835,12 @@ begin
   if v_call.id is null then raise exception 'call not found'; end if;
   select gender into v_g_caller from profiles where id = v_call.caller;
   select gender into v_g_callee from profiles where id = v_call.callee;
-  rate := case when v_call.mode = 'video' then 100 else 50 end;
+  rate := case when v_call.mode = 'video' then rs('call_rate_video')::int else rs('call_rate_voice')::int end;
   if v_g_caller = 'male' and v_g_callee = 'female' then payer := v_call.caller; payee := v_call.callee;
   elsif v_g_callee = 'male' and v_g_caller = 'female' then payer := v_call.callee; payee := v_call.caller;
   else payer := null; payee := null; end if;
 end $function$
+;
 ;
 CREATE OR REPLACE FUNCTION public.check_caller_not_suspended()
  RETURNS trigger
@@ -939,9 +940,10 @@ CREATE OR REPLACE FUNCTION public.ensure_balance()
  SET search_path TO 'public'
 AS $function$
 begin
-  insert into public.balances (user_id, credits) values (new.id, 10000) on conflict (user_id) do nothing;
+  insert into public.balances (user_id, credits) values (new.id, rs('starting_balance')::int) on conflict (user_id) do nothing;
   return new;
 end $function$
+;
 ;
 CREATE OR REPLACE FUNCTION public.feature_enabled(p_key text)
  RETURNS boolean
@@ -1387,16 +1389,16 @@ begin
   if current_setting('app.gift_msg', true) = '1' then return NEW; end if;
   v_media := coalesce(NEW.body,'') ~ '^\[\[(img|voice):[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp|webm|m4a|ogg|mp4)\]\]$';
   if v_media then
-    if NEW.room not like 'dm\_%' then raise exception 'الوسائط في الشات الخاص بس'; end if;
+    if NEW.room not like 'dm\_%' then raise exception 'الوسائط في المحادثات الخاصة فقط'; end if;
     if user_level_rank(NEW.sender) < gate_required(case when NEW.body like '[[img:%' then 'gate_photo' else 'gate_voice_msg' end) and not exists (select 1 from profiles where id = NEW.sender and role = 'admin') then
-      raise exception 'الميزة دي مقفولة لحد ما مستواك يوصل للمطلوب';
+      raise exception 'هذه الميزة مقفولة حتى يصل مستواك إلى المطلوب';
     end if;
   end if;
   v_clean := case when v_media then '' else lower(coalesce(NEW.body, '')) end;
-  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'ممنوع تبعت أرقام هواتف في الشات'; end if;
-  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
-  if v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'ممنوع ذكر أسماء تطبيقات تانية في الشات'; end if;
-  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'ممنوع الكلام الخارج أو الإهانات في الشات'; end if;
+  if regexp_replace(v_clean, '[^0-9٠-٩۰-۹]', '', 'g') ~ '[0-9٠-٩۰-۹]{8,}' then raise exception 'يُمنع إرسال أرقام الهواتف في المحادثات'; end if;
+  if v_clean ~* 'w[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t[\s.\-_]*s[\s.\-_]*a[\s.\-_]*p' or v_clean ~* 't[\s.\-_]*e[\s.\-_]*l[\s.\-_]*e[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 'i[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a[\s.\-_]*g[\s.\-_]*r[\s.\-_]*a[\s.\-_]*m' or v_clean ~* 's[\s.\-_]*n[\s.\-_]*a[\s.\-_]*p[\s.\-_]*c[\s.\-_]*h[\s.\-_]*a[\s.\-_]*t' then raise exception 'يُمنع ذكر أسماء تطبيقات أخرى في المحادثات'; end if;
+  if v_clean ~ '(و[\s.\-_]*ا[\s.\-_]*ت[\s.\-_]*س|ت[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ت[\s.\-_]*ي[\s.\-_]*ل[\s.\-_]*ي[\s.\-_]*ج[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|ا[\s.\-_]*ن[\s.\-_]*س[\s.\-_]*ت[\s.\-_]*(ا|ج)[\s.\-_]*ر[\s.\-_]*ا[\s.\-_]*م|س[\s.\-_]*ن[\s.\-_]*ا[\s.\-_]*ب)' then raise exception 'يُمنع ذكر أسماء تطبيقات أخرى في المحادثات'; end if;
+  if v_clean ~ '(خ[\s.\-_]*ر[\s.\-_]*ا|ك[\s.\-_]*س|ز[\s.\-_]*ب|ش[\s.\-_]*ر[\s.\-_]*م[\s.\-_]*و[\s.\-_]*ط|ع[\s.\-_]*ا[\s.\-_]*ر|ق[\s.\-_]*ح[\s.\-_]*ب|f[\s.\-_]*u[\s.\-_]*c[\s.\-_]*k|s[\s.\-_]*h[\s.\-_]*i[\s.\-_]*t|b[\s.\-_]*i[\s.\-_]*t[\s.\-_]*c[\s.\-_]*h)' then raise exception 'يُمنع الكلام الخارج أو الإهانات في المحادثات'; end if;
   if NEW.room like 'dm_%' then
     select gender into v_g_sender from profiles where id = NEW.sender;
     select id into v_other from profiles where id::text = any (string_to_array(substring(NEW.room from 4), '_')) and id <> NEW.sender limit 1;
@@ -1410,15 +1412,16 @@ begin
       if v_g_sender = 'male' and v_g_other = 'female'
          and not (exists (select 1 from follows f1 where f1.follower = NEW.sender and f1.followed = v_other)
                   and exists (select 1 from follows f2 where f2.follower = v_other and f2.followed = NEW.sender)) then
-        select credits into v_bal from balances where user_id = NEW.sender;
-        if v_bal is null or v_bal < 1 then raise exception 'مفيش رصيد كفاية للرسايل المدفوعة'; end if;
-        update balances set credits = credits - 1, updated_at = now() where user_id = NEW.sender;
-        update balances set credits = credits + 1, updated_at = now() where user_id = v_other;
+        if use_message_card(NEW.sender) then return NEW; end if; select credits into v_bal from balances where user_id = NEW.sender;
+        if v_bal is null or v_bal < rs('dm_cost')::int then raise exception 'لا يوجد رصيد كافٍ للرسائل المدفوعة'; end if;
+        update balances set credits = credits - rs('dm_cost')::int, updated_at = now() where user_id = NEW.sender;
+        update balances set credits = credits + rs('dm_cost')::int, updated_at = now() where user_id = v_other;
       end if;
     end if;
   end if;
   return NEW;
 end $function$
+;
 ;
 CREATE OR REPLACE FUNCTION public.my_level_metrics()
  RETURNS TABLE(metric text, value integer)
@@ -1703,16 +1706,16 @@ begin
   if v_me is null then raise exception 'not authenticated'; end if;
   if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
   select * into v_g from gift_catalog where id = p_gift and active;
-  if not found then raise exception 'الهدية مش متاحة'; end if;
-  if p_scope not in ('dm','room','seat') then raise exception 'نوع الإرسال غلط'; end if;
+  if not found then raise exception 'الهدية غير متاحة'; end if;
+  if p_scope not in ('dm','room','seat') then raise exception 'نوع الإرسال غير صحيح'; end if;
   if p_scope = 'room' then
-    if not exists (select 1 from room_members m where m.room_id = p_room and m.user_id = v_me) then raise exception 'ادخل الغرفة الأول'; end if;
+    if not exists (select 1 from room_members m where m.room_id = p_room and m.user_id = v_me) then raise exception 'ادخل الغرفة أولًا'; end if;
     select owner into v_to from rooms where id = p_room and enabled;
-    if not found then raise exception 'الغرفة مش موجودة'; end if;
+    if not found then raise exception 'الغرفة غير موجودة'; end if;
     v_msg_room := 'rm_' || p_room::text; v_label := 'للغرفة كلها';
   elsif p_scope = 'seat' then
-    if not exists (select 1 from room_members m where m.room_id = p_room and m.user_id = v_me) then raise exception 'ادخل الغرفة الأول'; end if;
-    if not exists (select 1 from room_seats s where s.room_id = p_room and s.user_id = p_receiver) then raise exception 'الشخص ده مش على المايك'; end if;
+    if not exists (select 1 from room_members m where m.room_id = p_room and m.user_id = v_me) then raise exception 'ادخل الغرفة أولًا'; end if;
+    if not exists (select 1 from room_seats s where s.room_id = p_room and s.user_id = p_receiver) then raise exception 'هذا الشخص ليس على المايك'; end if;
     v_to := p_receiver; v_msg_room := 'rm_' || p_room::text;
     select display_name into v_label from profiles where id = p_receiver; v_label := 'لـ ' || coalesce(v_label,'مستخدم');
   else
@@ -1720,12 +1723,12 @@ begin
     v_msg_room := 'dm_' || (select string_agg(x::text, '_' order by x::text collate "C") from unnest(array[v_me, p_receiver]) x);
     select display_name into v_label from profiles where id = p_receiver; v_label := 'لـ ' || coalesce(v_label,'مستخدم');
   end if;
-  if v_to is null then raise exception 'مفيش مستلم للهدية'; end if;
-  if v_to = v_me then raise exception 'مينفعش تبعت هدية لنفسك'; end if;
+  if v_to is null then raise exception 'لا يوجد مستلم للهدية'; end if;
+  if v_to = v_me then raise exception 'لا يمكنك إرسال هدية لنفسك'; end if;
   if exists (select 1 from blocks where (blocker = v_me and blocked = v_to) or (blocker = v_to and blocked = v_me)) then raise exception 'user blocked'; end if;
-  insert into balances (user_id, credits) values (v_me, 10000), (v_to, 10000) on conflict (user_id) do nothing;
+  insert into balances (user_id, credits) values (v_me, rs('starting_balance')::int), (v_to, rs('starting_balance')::int) on conflict (user_id) do nothing;
   select credits into v_bal from balances where user_id = v_me for update;
-  if v_bal < v_g.price then raise exception 'رصيدك التجريبي مش كفاية'; end if;
+  if v_bal < v_g.price then raise exception 'رصيدك التجريبي غير كافٍ'; end if;
   update balances set credits = credits - v_g.price, updated_at = now() where user_id = v_me;
   update balances set credits = credits + v_g.price, updated_at = now() where user_id = v_to;
   insert into gifts (sender, receiver, gift_name, cost, room_id) values (v_me, v_to, v_g.name_ar, v_g.price, p_room);
@@ -1737,6 +1740,7 @@ begin
   end if;
   return v_bal - v_g.price;
 end $function$
+;
 ;
 CREATE OR REPLACE FUNCTION public.set_seat_muted(p_room uuid, p_muted boolean)
  RETURNS void
@@ -1824,12 +1828,12 @@ declare v_me uuid := auth.uid(); v_bal int; v_owner uuid; v_total bigint;
 begin
   if v_me is null then raise exception 'not authenticated'; end if;
   if public.is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
-  if p_amount is null or p_amount <= 0 then raise exception 'مبلغ الدعم غلط'; end if;
-  if p_amount > 1000 then raise exception 'أقصى دعم في المرة 1000'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'مبلغ الدعم غير صحيح'; end if;
+  if p_amount > rs('support_max')::int then raise exception 'الحد الأقصى للدعم في المرة الواحدة'; end if;
   select r.owner, r.support into v_owner, v_total from public.rooms r where r.id = p_room and r.enabled;
-  if not found then raise exception 'الغرفة مش موجودة'; end if;
+  if not found then raise exception 'الغرفة غير موجودة'; end if;
   if not exists (select 1 from public.room_members m where m.room_id = p_room and m.user_id = v_me) then
-    raise exception 'ادخل الغرفة الأول وبعدين ادعمها';
+    raise exception 'ادخل الغرفة أولًا ثم ادعمها';
   end if;
   insert into public.balances (user_id, credits) values (v_me, 10000) on conflict (user_id) do nothing;
   select b.credits into v_bal from public.balances b where b.user_id = v_me for update;
@@ -1845,6 +1849,7 @@ begin
   update public.rooms set support = support + p_amount where id = p_room returning support into v_total;
   return v_total;
 end $function$
+;
 ;
 CREATE OR REPLACE FUNCTION public.take_seat(p_room uuid, p_seat integer, p_password text DEFAULT NULL::text)
  RETURNS void
@@ -2252,3 +2257,31 @@ alter publication supabase_realtime add table public.room_seats;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('album-photos', 'album-photos', true, 5242880, '{image/jpeg,image/png,image/webp}') on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('dm-media', 'dm-media', false, 5242880, '{image/jpeg,image/png,image/webp,audio/webm,audio/mp4,audio/ogg}') on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('post-images', 'post-images', true, 5242880, '{image/jpeg,image/png,image/webp}') on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- إعدادات الاقتصاد التجريبي (قيم قابلة للتعديل من لوحة الإدارة)
+CREATE OR REPLACE FUNCTION public.admin_set_reward_setting(p_key text, p_value text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v text := trim(coalesce(p_value,'')); x int; lim int;
+begin
+  if not is_admin() then raise exception 'للأدمن بس'; end if;
+  if p_key='checkin_reward_type' then
+    if v not in ('cards','coins') then raise exception 'نوع المكافأة: cards أو coins'; end if;
+  elsif p_key in ('checkin_cards','checkin_coins') then
+    if v !~ '^[0-9]+(,[0-9]+){0,29}$' then raise exception 'اكتب أرقام مفصولة بفاصلة، زي 1,1,2,2,3'; end if;
+    for x in select unnest(string_to_array(v,','))::int loop
+      lim := (case when p_key='checkin_cards' then 50 else 1000 end);
+      if x > lim then raise exception 'رقم كبير أوي'; end if;
+    end loop;
+  elsif p_key in ('cards_daily_cap','cards_max_balance','invite_reward','invite_max','call_rate_voice','call_rate_video','starting_balance','dm_cost','support_max') then
+    if v !~ '^[0-9]{1,6}$' then raise exception 'اكتب رقم صحيح'; end if;
+    x := v::int;
+    if (p_key='cards_daily_cap' and x>100) or (p_key='cards_max_balance' and x>1000) or (p_key='invite_reward' and x>10000) or (p_key='invite_max' and x>1000) then raise exception 'الرقم خارج الحد المسموح'; end if;
+    if (p_key in ('call_rate_voice','call_rate_video') and x>10000) or (p_key='starting_balance' and x>100000) or (p_key='dm_cost' and x>100) or (p_key='support_max' and x<1) then raise exception 'الرقم خارج الحد المسموح'; end if;
+  else raise exception 'إعداد غير معروف'; end if;
+  insert into reward_settings(key,value) values (p_key,v) on conflict (key) do update set value=excluded.value;
+end $function$
+;
