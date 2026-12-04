@@ -3001,6 +3001,7 @@ function fmtSeen(iso) {
 }
 function presenceText(iso) { if (!iso) return ""; return Date.now() - new Date(iso).getTime() < 120000 ? "متصل الآن" : fmtSeen(iso); }
 async function touchPresence() { if (!me) return; try { await sb.from("user_presence").upsert({ user_id: me.id, last_seen: new Date().toISOString() }); } catch (e) {} }
+setTimeout(function () { touchPresence(); }, 1500);
 setInterval(() => { if (me) touchPresence(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) touchPresence(); });
 async function renderDmPresence(otherId) {
@@ -3044,7 +3045,7 @@ async function renderHomeOnline() {
   const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
   const people = (profs || []).filter((p) => !want || p.gender === want);
   if (!people.length) { st.textContent = "مفيش حد متصل من الجنس الآخر دلوقتي."; return; }
-  st.textContent = people.length + " " + memberWord(people.length) + " متصلين دلوقتي";
+  st.textContent = people.length === 1 ? "شخص واحد متصل دلوقتي" : people.length + " " + memberWord(people.length) + " متصلين دلوقتي";
   await loadGreetCards();
   people.forEach((p) => {
     const row = document.createElement("div"); row.className = "online-row";
