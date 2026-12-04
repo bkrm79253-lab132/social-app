@@ -41,7 +41,7 @@ async function loadRooms() {
     const bj = document.createElement("button");
     bj.className = r.is_member ? "secondary" : "";
     bj.style.width = "100%";
-    bj.textContent = r.is_member ? "ارجع للغرفة" : "ادخل الغرفة";
+    bj.textContent = r.is_member ? "العودة إلى الغرفة" : "ادخل الغرفة";
     bj.setAttribute("aria-label", (r.is_member ? "ارجع إلى غرفة: " : "ادخل الغرفة: ") + r.name);
     bj.addEventListener("click", () => joinRoomGate(r));
     card.appendChild(bj);
