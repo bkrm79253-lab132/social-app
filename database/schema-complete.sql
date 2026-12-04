@@ -3747,3 +3747,142 @@ begin
   delete from admin_alerts where id=p_id;
 end $function$;
 
+-- d17: كشف النُسخ (نفس الجهاز/أجهزة كتير) + تجميد المكافآت + حظر تلقائي اختياري + فك التجميد من الأدمن
+CREATE OR REPLACE FUNCTION public.record_device(p_device text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_others int; v_mine int;
+begin
+  if v_me is null or p_device is null or length(p_device) > 100 then return; end if;
+  insert into user_devices(user_id, device_id) values (v_me, p_device)
+  on conflict (user_id, device_id) do update set last_seen = now();
+  select count(distinct user_id) into v_others from user_devices where device_id=p_device and user_id<>v_me;
+  if v_others > 0 and not exists(select 1 from admin_alerts where kind='device_shared' and user_id=v_me and created_at > now()-interval '1 day') then
+    insert into admin_alerts(kind,user_id,detail) values ('device_shared',v_me,jsonb_build_object('other_accounts',v_others));
+    update profiles set rewards_frozen=true where id=v_me;
+    if rs('clone_autoban')='1' then update profiles set suspended=true where id=v_me; end if;
+  end if;
+  select count(*) into v_mine from user_devices where user_id=v_me and first_seen > now()-interval '1 day';
+  if v_mine >= 3 and not exists(select 1 from admin_alerts where kind='multi_device' and user_id=v_me and created_at > now()-interval '1 day') then
+    insert into admin_alerts(kind,user_id,detail) values ('multi_device',v_me,jsonb_build_object('devices_24h',v_mine));
+    update profiles set rewards_frozen=true where id=v_me;
+    if rs('clone_autoban')='1' then update profiles set suspended=true where id=v_me; end if;
+  end if;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.redeem_invite(p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_inv uuid; v_code text := upper(trim(coalesce(p_code,''))); v_created timestamptz; v_bal int; v_rw int := rs('invite_reward')::int; v_cap int := rs('invite_daily_cap')::int; v_today int;
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if (select rewards_frozen from profiles where id=v_me) then raise exception 'مكافآتك مجمّدة لحين مراجعة الإدارة'; end if;
+  if exists(select 1 from invite_redemptions where invitee=v_me) then raise exception 'لقد استخدمت كود دعوة من قبل'; end if;
+  if exists(select 1 from user_devices d join user_devices d2 on d2.device_id=d.device_id and d2.user_id<>d.user_id where d.user_id=v_me) then
+    raise exception 'كود الدعوة غير متاح من هذا الجهاز';
+  end if;
+  select created_at into v_created from profiles where id=v_me;
+  if v_created is null or v_created < now()-interval '7 days' then raise exception 'كود الدعوة للحسابات الجديدة فقط، في أول 7 أيام'; end if;
+  select user_id into v_inv from invite_codes where code=v_code;
+  if v_inv is null or v_inv=v_me or is_effectively_suspended(v_inv) then raise exception 'الكود غير صحيح'; end if;
+  if v_cap > 0 then
+    select count(*) into v_today from invite_redemptions where inviter=v_inv and created_at > now()-interval '1 day';
+    if v_today >= v_cap then raise exception 'هذا الكود وصل للحد اليومي، جرّب بكرة'; end if;
+  end if;
+  insert into invite_redemptions(invitee,inviter,code,reward) values (v_me,v_inv,v_code,v_rw);
+  update balances set credits=credits+v_rw, updated_at=now() where user_id in (v_me,v_inv);
+  select credits into v_bal from balances where user_id=v_me;
+  return jsonb_build_object('reward',v_rw,'balance',v_bal);
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.daily_checkin()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_today date := cairo_day(); v_prev int; v_s int; v_r int; v_g int; v_ins int; v_t text := rs('checkin_reward_type');
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if (select rewards_frozen from profiles where id=v_me) then raise exception 'مكافآتك مجمّدة لحين مراجعة الإدارة'; end if;
+  select streak into v_s from daily_checkins where user_id=v_me and day=v_today;
+  if found then return jsonb_build_object('already',true,'streak',v_s,'reward',0,'type',v_t); end if;
+  if device_has_other_claim(v_me, v_today) then raise exception 'تم تسجيل الحضور اليوم من حساب آخر على نفس الجهاز'; end if;
+  select streak into v_prev from daily_checkins where user_id=v_me and day=v_today-1;
+  v_s := coalesce(v_prev,0)+1; v_r := checkin_reward_for(v_s);
+  insert into daily_checkins(user_id,day,streak,reward) values (v_me,v_today,v_s,v_r) on conflict do nothing;
+  get diagnostics v_ins = row_count;
+  if v_ins=0 then return jsonb_build_object('already',true,'streak',v_s,'reward',0,'type',v_t); end if;
+  if v_t='cards' then v_g := grant_cards(v_me, v_r, 'checkin');
+  else update balances set credits=credits+v_r, updated_at=now() where user_id=v_me; v_g := v_r; end if;
+  return jsonb_build_object('already',false,'streak',v_s,'reward',v_g,'type',v_t);
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.claim_task(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); d task_defs; p int; g int; v_bal int;
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if (select rewards_frozen from profiles where id=v_me) then raise exception 'مكافآتك مجمّدة لحين مراجعة الإدارة'; end if;
+  select * into d from task_defs where id=p_id and enabled;
+  if not found then raise exception 'المهمة غير موجودة'; end if;
+  if d.audience <> 'all' and (select gender from profiles where id=v_me) is distinct from d.audience then raise exception 'هذه المهمة ليست لك'; end if;
+  if exists(select 1 from task_claims where user_id=v_me and def_id=d.id and day=cairo_day()) then raise exception 'استلمت مكافأة هذه المهمة اليوم'; end if;
+  if device_has_other_claim(v_me, cairo_day()) then raise exception 'تم استلام مكافآت اليوم من حساب آخر على نفس الجهاز'; end if;
+  p := task_progress(v_me,d);
+  if p < d.target then raise exception 'المهمة لم تكتمل بعد'; end if;
+  if d.reward_type='cards' then
+    g := grant_cards(v_me, d.reward_amount, 'task:'||d.id);
+    if g=0 then raise exception 'وصلت إلى الحد اليومي للبطاقات'; end if;
+  else
+    update balances set credits=credits+d.reward_amount, updated_at=now() where user_id=v_me; g := d.reward_amount;
+  end if;
+  insert into task_claims(user_id,def_id,day,reward) values (v_me,d.id,cairo_day(),g);
+  select credits into v_bal from balances where user_id=v_me;
+  return jsonb_build_object('reward',g,'reward_type',d.reward_type,'balance',v_bal,'cards',(select coalesce(cards,0) from user_cards where user_id=v_me));
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.admin_set_reward_setting(p_key text, p_value text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare x int;
+begin
+  if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
+  if p_key in ('cards_daily_cap','cards_max_balance','invite_reward','invite_max','call_rate_voice','call_rate_video','starting_balance','dm_cost','support_max','invite_daily_cap','clone_autoban') then
+    x := p_value::int;
+    if (p_key='cards_daily_cap' and x>100) or (p_key='cards_max_balance' and x>1000) or (p_key='invite_reward' and x>10000) or (p_key='invite_max' and x>1000) or (p_key='invite_daily_cap' and (x<0 or x>1000)) or (p_key='clone_autoban' and x not in (0,1)) then raise exception 'الرقم خارج الحد المسموح'; end if;
+  end if;
+  insert into reward_settings(key,value) values (p_key,p_value) on conflict (key) do update set value=excluded.value;
+end $function$
+;
+
+alter table public.profiles add column if not exists rewards_frozen boolean not null default false;
+insert into reward_settings(key,value) values ('clone_autoban','1') on conflict (key) do nothing;
+
+CREATE OR REPLACE FUNCTION public.admin_set_frozen(p_user uuid, p_frozen boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
+  update profiles set rewards_frozen=p_frozen where id=p_user;
+end $function$;
+
