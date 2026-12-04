@@ -8,12 +8,12 @@
   var box = null, open = { fol: false, vis: false };
   function build() {
     if (box) return true;
-    var lv = document.getElementById("acc-levels"); if (!lv) return false;
+    var lv = document.getElementById("fv-slot") || document.getElementById("acc-levels"); if (!lv) return false;
     box = document.createElement("div"); box.id = "fv-box";
     box.innerHTML = '<h3 class="set-h">المتابعين والزوار</h3>' +
       '<button id="fv-fol" class="full secondary" aria-expanded="false" aria-controls="fv-fol-list" style="margin:.3rem 0">المتابعين (0)</button><div id="fv-fol-list" hidden></div>' +
       '<button id="fv-vis" class="full secondary" aria-expanded="false" aria-controls="fv-vis-list" style="margin:.3rem 0">زوار البروفايل (0)</button><div id="fv-vis-list" hidden></div>';
-    lv.after(box);
+    lv.appendChild(box);
     box.querySelector("#fv-fol").addEventListener("click", function () { toggle("fol"); });
     box.querySelector("#fv-vis").addEventListener("click", function () { toggle("vis"); });
     return true;
