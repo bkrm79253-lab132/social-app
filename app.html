@@ -63,7 +63,7 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .greet-row{ display:flex; gap:6px; overflow-x:auto; padding:.45rem 0 .1rem; }
 .greet-row[hidden]{ display:none; }
 .greet-row button{ white-space:nowrap; padding:.3rem .85rem; border-radius:999px; font-size:.85rem; min-height:38px; background:var(--card2); color:var(--text); border:1px solid var(--card-border); }
-.gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
+.online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
 .gift-grid button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:.6rem .2rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); border-radius:12px; font-size:.82rem; min-height:84px; }
 .gift-grid button[aria-pressed="true"]{ outline:2px solid var(--accent); }
 .gift-grid svg, .msg-gift svg, .gift-adm svg{ width:28px; height:28px; fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -330,9 +330,9 @@ a{ color:var(--accent); }
       <div class="card">
         <div class="subtabs" role="tablist" aria-label="محتوى الرئيسية">
           <button role="tab" id="feed-all" aria-selected="true" aria-controls="home-feed">منشورات</button>
-          <button role="tab" id="feed-following" aria-selected="false" aria-controls="home-feed">المتابعات</button>
+          <button role="tab" id="feed-following" aria-selected="false" aria-controls="home-feed">المتابعات</button> <button role="tab" id="feed-online" aria-selected="false" aria-controls="home-online">متصل الآن</button>
         </div>
-        <div id="home-feed" role="tabpanel" aria-label="البوستات">
+        <div id="home-online" role="tabpanel" aria-label="متصل الآن" hidden> <p id="home-online-status" class="sub" role="status"></p> <div id="home-online-list"></div> </div> <div id="home-feed" role="tabpanel" aria-label="البوستات">
           <div id="post-composer">
             <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب بوست..." aria-label="اكتب بوست جديد"></textarea>
             <div class="file-row">
@@ -654,8 +654,8 @@ a{ color:var(--accent); }
         <p class="sub">الأسعار بالكوينز. تقدر تعدّل الاسم والسعر وتوقف أي هدية.</p>
         <div id="admin-gifts-list"></div>
         <h3 class="set-h">تحيات جاهزة</h3>
-        <p class="sub">كل سطر تحية. بتظهر للمستخدمين فوق خانة الكتابة في الشات الخاص.</p>
-        <textarea id="admin-greetings" rows="6" aria-label="التحيات الجاهزة، كل سطر تحية" style="width:100%"></textarea>
+        <p class="sub">كروت بداية الكلام: تحية وسؤال يفتح موضوع. بتظهر فوق خانة الكتابة في الشات، وفي تاب متصل الآن في الرئيسية.</p>
+        <textarea id="admin-greetings-m" rows="5" aria-label="كروت التحية لولد، صيغة مذكرة، كل سطر كارت" style="width:100%"></textarea> <textarea id="admin-greetings-f" rows="5" aria-label="كروت التحية لبنت، صيغة مؤنثة، كل سطر كارت" style="width:100%;margin-top:.4rem"></textarea>
         <button id="admin-greetings-save" class="full secondary">حفظ التحيات</button>
         <div id="admin-greetings-msg" class="status" role="status"></div>
         <h3 class="set-h">قفل الميزات بالمستوى</h3>
@@ -773,7 +773,7 @@ a{ color:var(--accent); }
         <div class="set-list" role="group" aria-label="الإشعارات والمكالمات">
           <div class="set-row"><span class="set-lbl" id="lbl-sound">صوت المكالمات</span><button id="tg-sound" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound"><span class="knob" aria-hidden="true"></span></button></div>
           <div class="set-row"><span class="set-lbl" id="lbl-vibrate">اهتزاز المكالمات</span><button id="tg-vibrate" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-vibrate"><span class="knob" aria-hidden="true"></span></button></div>
-          <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div>
+          <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div><div class="set-row"><span class="set-lbl" id="lbl-lastseen">إظهار آخر ظهور</span><button id="tg-lastseen" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-lastseen"><span class="knob" aria-hidden="true"></span></button></div>
         </div>
 
         <h3 class="set-h">الصلاحيات</h3>
@@ -982,7 +982,7 @@ function showView(name) {
   }
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === (name === "people" ? "home" : name === "room" ? "rooms" : name)));
   if (name === "messages") { showSubTab("msgs"); }
-  if (name === "home") { renderPosts(); renderPeople(); }
+  if (name === "home") { homeTab("feed"); renderPosts(); renderPeople(); }
   if (name === "rooms") loadRooms();
   if (name === "account") renderMyAlbum();
   if (name === "notifications") renderNotifications();
@@ -1396,10 +1396,10 @@ async function refreshBalance() {
 
 // ---------- posts ----------
 let feedMode = "all";
-$("feed-all").addEventListener("click", () => { feedMode = "all"; $("feed-all").setAttribute("aria-selected", "true"); $("feed-following").setAttribute("aria-selected", "false"); renderPosts(); });
-$("feed-following").addEventListener("click", () => { feedMode = "following"; $("feed-following").setAttribute("aria-selected", "true"); $("feed-all").setAttribute("aria-selected", "false"); renderPosts(); });
+$("feed-all").addEventListener("click", () => { homeTab("feed"); feedMode = "all"; $("feed-all").setAttribute("aria-selected", "true"); $("feed-following").setAttribute("aria-selected", "false"); renderPosts(); });
+$("feed-following").addEventListener("click", () => { homeTab("feed"); feedMode = "following"; $("feed-following").setAttribute("aria-selected", "true"); $("feed-all").setAttribute("aria-selected", "false"); renderPosts(); });
 
-$("post-image").addEventListener("change", () => {
+$("feed-online").addEventListener("click", () => { showHomeOnline(); }); $("post-image").addEventListener("change", () => {
   const f = $("post-image").files[0];
   $("post-image-name").textContent = f ? f.name : "";
 });
@@ -2986,6 +2986,119 @@ $("report").addEventListener("click", async () => {
 });
 
 // ---------- messages ----------
+// ---------- presence, home online tab, starter cards ----------
+let homeOnlineTimer = null, dmPresenceTimer = null, greetCardsCache = null, dmPartnerGender = null;
+function fmtSeen(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), now = new Date();
+  let t = "";
+  try { t = d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); } catch (e) { t = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  if (d.toDateString() === now.toDateString()) return "آخر ظهور الساعة " + t;
+  if (new Date(now.getTime() - 86400000).toDateString() === d.toDateString()) return "آخر ظهور امبارح الساعة " + t;
+  let ds = "";
+  try { ds = d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (e) { ds = d.toLocaleDateString(); }
+  return "آخر ظهور " + ds + " الساعة " + t;
+}
+function presenceText(iso) { if (!iso) return ""; return Date.now() - new Date(iso).getTime() < 120000 ? "متصل الآن" : fmtSeen(iso); }
+async function touchPresence() { if (!me) return; try { await sb.from("user_presence").upsert({ user_id: me.id, last_seen: new Date().toISOString() }); } catch (e) {} }
+setInterval(() => { if (me) touchPresence(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) touchPresence(); });
+async function renderDmPresence(otherId) {
+  if (dmPresenceTimer) { clearInterval(dmPresenceTimer); dmPresenceTimer = null; }
+  if (!otherId || !$("chat-sub")) return;
+  const tick = async () => {
+    if (!room.startsWith("dm_")) return;
+    try { const { data } = await sb.from("user_presence").select("last_seen").eq("user_id", otherId).maybeSingle(); $("chat-sub").textContent = data && data.last_seen ? presenceText(data.last_seen) : "آخر ظهور غير متاح"; } catch (e) {}
+  };
+  await tick();
+  dmPresenceTimer = setInterval(tick, 45000);
+}
+async function loadGreetCards() {
+  if (!greetCardsCache) { const { data } = await sb.from("greetings").select("text_ar,gender").eq("active", true).order("sort"); greetCardsCache = data || []; }
+  return greetCardsCache;
+}
+function homeTab(which) {
+  const on = which === "online";
+  if ($("home-online")) $("home-online").hidden = !on;
+  if ($("home-feed")) $("home-feed").hidden = on;
+  if ($("feed-online")) $("feed-online").setAttribute("aria-selected", on ? "true" : "false");
+  if (on) { $("feed-all").setAttribute("aria-selected", "false"); $("feed-following").setAttribute("aria-selected", "false"); }
+}
+async function showHomeOnline() {
+  homeTab("online");
+  await renderHomeOnline();
+  if (homeOnlineTimer) clearInterval(homeOnlineTimer);
+  homeOnlineTimer = setInterval(() => { if ($("home-online") && !$("home-online").hidden) renderHomeOnline(); }, 30000);
+}
+async function renderHomeOnline() {
+  const list = $("home-online-list"), st = $("home-online-status");
+  if (!list || !me) return;
+  list.innerHTML = "";
+  st.textContent = "بندور على المتصلين...";
+  const since = new Date(Date.now() - 120000).toISOString();
+  const { data: rows } = await sb.from("user_presence").select("user_id,last_seen").gte("last_seen", since).order("last_seen", { ascending: false }).limit(60);
+  const seen = {}; (rows || []).forEach((r) => { seen[r.user_id] = r.last_seen; });
+  const ids = (rows || []).map((r) => r.user_id).filter((x) => x !== me.id && !myBlocks.has(x));
+  if (!ids.length) { st.textContent = "مفيش حد متصل دلوقتي. جرّب تاني بعد شوية."; return; }
+  const { data: profs } = await sb.from("profiles").select("id,display_name,gender,avatar").in("id", ids);
+  const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
+  const people = (profs || []).filter((p) => !want || p.gender === want);
+  if (!people.length) { st.textContent = "مفيش حد متصل من الجنس الآخر دلوقتي."; return; }
+  st.textContent = people.length + " " + memberWord(people.length) + " متصلين دلوقتي";
+  await loadGreetCards();
+  people.forEach((p) => {
+    const row = document.createElement("div"); row.className = "online-row";
+    const av = document.createElement("span"); av.className = "chat-avatar"; av.setAttribute("aria-hidden", "true"); av.textContent = (p.display_name || "م").charAt(0);
+    const box = document.createElement("div"); box.style.flex = "1"; box.style.minWidth = "0";
+    const nm = document.createElement("b"); nm.textContent = p.display_name || "مستخدم";
+    const sub = document.createElement("small"); sub.className = "sub"; sub.textContent = presenceText(seen[p.id]);
+    box.append(nm, sub);
+    const btn = document.createElement("button"); btn.className = "secondary"; btn.textContent = "تحية";
+    btn.setAttribute("aria-label", "كروت تحية لـ " + (p.display_name || "مستخدم") + "، " + presenceText(seen[p.id]));
+    btn.addEventListener("click", () => { const old = row.querySelector(".greet-cards"); if (old) { old.remove(); return; } openGreetCards(row, p); });
+    row.append(av, box, btn); list.appendChild(row);
+  });
+}
+function openGreetCards(row, p) {
+  const wrap = document.createElement("div"); wrap.className = "greet-cards";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "كروت تحية لـ " + (p.display_name || "مستخدم"));
+  const g = p.gender === "female" ? "f" : "m";
+  const cards = (greetCardsCache || []).filter((x) => (x.gender || "m") === g);
+  if (!cards.length) { const sm = document.createElement("small"); sm.className = "sub"; sm.textContent = "مفيش كروت متاحة دلوقتي."; wrap.appendChild(sm); }
+  cards.forEach((c) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = c.text_ar;
+    b.setAttribute("aria-label", "ابعت: " + c.text_ar);
+    b.addEventListener("click", () => sendGreeting(p, c.text_ar));
+    wrap.appendChild(b);
+  });
+  row.appendChild(wrap);
+}
+async function sendGreeting(p, text) {
+  const st = $("home-online-status");
+  if (!me || !p || !text) return;
+  if (myGender === "male" && myCredits < 1) { st.textContent = "رصيدك غير كافٍ لإرسال رسالة."; return; }
+  const { error } = await sb.from("messages").insert({ room: dmRoom(me.id, p.id), body: text.slice(0, 300), sender: me.id, sender_name: myName });
+  if (error) { st.textContent = "التحية ماتبعتتش: " + error.message; return; }
+  st.textContent = "اتبعتت التحية لـ " + (p.display_name || "مستخدم");
+  refreshBalance();
+}
+(function initLastSeen() {
+  const btn = $("tg-lastseen");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const on = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", on ? "true" : "false");
+    if (!me) return;
+    const { error } = await sb.from("profiles").update({ hide_last_seen: !on }).eq("id", me.id);
+    if (error) btn.setAttribute("aria-checked", on ? "false" : "true");
+  });
+  const w = setInterval(async () => {
+    if (!me) return;
+    clearInterval(w);
+    try { const { data } = await sb.from("profiles").select("hide_last_seen").eq("id", me.id).maybeSingle(); if (data) btn.setAttribute("aria-checked", data.hide_last_seen ? "false" : "true"); } catch (e) {}
+  }, 700);
+})();
 function dmRoom(a, b) { return "dm_" + [a, b].sort().join("_"); }
 
 async function openDm(otherId, otherName) {
@@ -3032,7 +3145,7 @@ async function joinRoom(name, label) {
     const shortName = (roomLabel || "").replace("محادثة مع ", "").trim();
     if ($("chat-name")) $("chat-name").textContent = shortName || "محادثة";
     if ($("chat-avatar")) $("chat-avatar").textContent = (shortName || "م").charAt(0);
-    if ($("chat-sub")) $("chat-sub").textContent = "رسايل خاصة";
+    if ($("chat-sub")) $("chat-sub").textContent = "رسايل خاصة"; renderDmPresence(otherId);
     if (otherId) {
       const { data: op } = await sb.from("profiles").select("display_name, age, region, height, weight").eq("id", otherId).maybeSingle();
       if (op && $("chat-profile")) {
@@ -3132,9 +3245,9 @@ async function refreshChatExtras(name) {
     const old = b.querySelector(".lock"); if (old) old.remove();
     if (locked) b.insertAdjacentHTML("beforeend", '<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>');
   });
-  if (!greetCache) { const { data } = await sb.from("greetings").select("text_ar").eq("active", true).order("sort"); greetCache = data || []; }
+  if (!dmPartnerGender) { const oid = otherOfDm(); if (oid) { const { data: opg } = await sb.from("profiles").select("gender").eq("id", oid).maybeSingle(); dmPartnerGender = (opg && opg.gender) || null; } } if (!greetCache) { const { data } = await sb.from("greetings").select("text_ar,gender").eq("active", true).order("sort"); greetCache = data || []; }
   row.innerHTML = "";
-  greetCache.forEach((g) => { const b = document.createElement("button"); b.type = "button"; b.textContent = g.text_ar; b.setAttribute("aria-label", "تحية جاهزة: " + g.text_ar); b.addEventListener("click", () => { $("body").value = g.text_ar; $("body").focus(); }); row.appendChild(b); });
+  greetCache.filter((x) => (x.gender || "m") === (dmPartnerGender === "female" ? "f" : "m")).forEach((g) => { const b = document.createElement("button"); b.type = "button"; b.textContent = g.text_ar; b.setAttribute("aria-label", "تحية جاهزة: " + g.text_ar); b.addEventListener("click", () => { $("body").value = g.text_ar; $("body").focus(); }); row.appendChild(b); });
 }
 function otherOfDm() { return (room || "").replace("dm_", "").split("_").find((x) => x !== me.id); }
 function gated(feature) { if (myRank < (gates[feature] || 0)) { say("chat-status", levelMsg(feature)); return true; } return false; }
@@ -3252,8 +3365,8 @@ async function renderAdminExtras() {
     });
     box.appendChild(r);
   });
-  const { data: gr } = await sb.from("greetings").select("text_ar").order("sort");
-  $("admin-greetings").value = (gr || []).map((x) => x.text_ar).join("\n");
+  const { data: gr } = await sb.from("greetings").select("text_ar,gender").order("sort");
+  $("admin-greetings-m").value = (gr || []).filter((x) => (x.gender || "m") === "m").map((x) => x.text_ar).join("\n"); $("admin-greetings-f").value = (gr || []).filter((x) => x.gender === "f").map((x) => x.text_ar).join("\n");
   const { data: st } = await sb.from("app_settings").select("key,value").like("key", "gate_%");
   const gv = {}; (st || []).forEach((r) => { gv[r.key] = r.value; });
   const names = { gate_voice_call: "مكالمة صوت", gate_video_call: "مكالمة فيديو", gate_voice_msg: "رسالة صوتية", gate_photo: "إرسال صور" };
@@ -3266,8 +3379,8 @@ async function renderAdminExtras() {
   });
 }
 $("admin-greetings-save").addEventListener("click", async () => {
-  const lines = $("admin-greetings").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30);
-  const { error } = await sb.rpc("admin_set_greetings", { p_lines: lines });
+  const linesM = $("admin-greetings-m").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30); const linesF = $("admin-greetings-f").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30);
+  const r1 = await sb.rpc("admin_set_greetings", { p_lines: linesM, p_gender: "m" }); const r2 = await sb.rpc("admin_set_greetings", { p_lines: linesF, p_gender: "f" }); const error = r1.error || r2.error;
   say("admin-greetings-msg", error ? "ماتحفظش: " + error.message : "اتحفظت"); greetCache = null;
 });
 $("admin-gates-save").addEventListener("click", async () => {
