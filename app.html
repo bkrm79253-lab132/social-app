@@ -704,6 +704,10 @@ a{ color:var(--accent); }
             <option value="call_minutes">دقايق مكالمات</option>
             <option value="room_minutes">دقايق في الغرف</option>
             <option value="followers">عدد المتابعين</option>
+            <option value="support_given">للداعم: دعم وهدايا أعطاها</option>
+            <option value="host_score">للمضيف: دعم مستلم + نشاط الغرف + المتابعين</option>
+            <option value="support_received">دعم مستلم بس</option>
+            <option value="activity">نشاط الغرف + المتابعين</option>
           </select>
           <input id="lvl-threshold" inputmode="numeric" placeholder="الحد المطلوب (رقم)" aria-label="الحد المطلوب للكسب" />
           <label class="check-row"><input type="checkbox" id="lvl-frame" /> إطار حوالين الصورة</label>
@@ -2247,6 +2251,7 @@ function appendRoomChat(m) {
   if (m.id) d.setAttribute("data-mid", m.id);
   const sm = document.createElement("small"); sm.textContent = m.sender_name || "مستخدم";
   if (!(m.reply_body && m.reply_name && m.reply_name === sm.textContent)) d.appendChild(sm);
+  decorateName(sm, m.sender, m.sender_name || "مستخدم");
   const rq = msgQuoteEl(m, "room");
   if (rq) d.appendChild(rq);
   d.appendChild(document.createTextNode(m.body || ""));
@@ -2399,12 +2404,21 @@ $("profile-back").addEventListener("click", () => showView(profileBack));
 
 // ---------- levels ----------
 const levelCache = new Map();
+const levelTs = new Map();
+const LVL_METRIC_AR = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين", support_given: "نقطة دعم وهدايا أعطاها", support_received: "نقطة دعم استلمه", activity: "نقطة نشاط", host_score: "نقطة استضافة" };
 async function loadLevels(ids) {
-  const need = [...new Set(ids)].filter((id) => id && !levelCache.has(id));
+  const need = [...new Set(ids)].filter((id) => id && (!levelCache.has(id) || Date.now() - (levelTs.get(id) || 0) > 60000));
   if (!need.length) return;
   const { data } = await sb.rpc("get_user_levels", { p_users: need.slice(0, 100) });
-  for (const id of need) levelCache.set(id, {});
-  for (const r of (data || [])) levelCache.get(r.user_id)[r.kind] = r;
+  const fresh = new Map(need.map((id) => [id, {}]));
+  for (const r of (data || [])) fresh.get(r.user_id)[r.kind] = r;
+  for (const [id, v] of fresh) { levelCache.set(id, v); levelTs.set(id, Date.now()); }
+}
+function decorateName(el, uid, plain) {
+  if (!uid) return;
+  const apply = () => { el.textContent = plain + lvlBadges(uid); const n = lvlNames(uid); if (n) { el.setAttribute("data-i18narialabel", "1"); el.setAttribute("aria-label", plain + " — " + n); } };
+  if (levelCache.has(uid)) apply();
+  loadLevels([uid]).then(apply).catch(() => {});
 }
 function lvlOf(uid) { return levelCache.get(uid) || {}; }
 function lvlBadges(uid) { const l = lvlOf(uid); return (l.supporter ? " " + l.supporter.badge : "") + (l.host ? " " + l.host.badge : ""); }
@@ -2424,11 +2438,12 @@ async function renderAdminLevels() {
   const { data } = await sb.from("levels").select("*").order("kind").order("rank");
   adminLevels = data || [];
   const box = $("levels-list"); box.innerHTML = "";
-  const mname = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين" };
+  const mname = LVL_METRIC_AR; let lastKind = null;
   for (const l of adminLevels) {
+    if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمين (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — ترتيب " + l.rank + " — " + (l.metric ? mname[l.metric] + " ≥ " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
+    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " ≥ " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
     const be = document.createElement("button"); be.className = "secondary"; be.textContent = "تعديل";
     be.setAttribute("aria-label", "تعديل مستوى " + l.name);
     be.addEventListener("click", () => {
@@ -2611,20 +2626,19 @@ async function renderHostCenter(c) {
   const lp = document.createElement("p"); lp.className = "sub";
   lp.textContent = ln ? "مستوياتك: " + ln : "لسه مفيش مستوى. كمّلي نشاط عشان توصلي لأول مستوى.";
   box.appendChild(lp);
-  const { data: lvls } = await sb.from("levels").select("name, badge, rank, metric, threshold").eq("kind", "host").order("rank");
-  const mname = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين" };
-  const vals = { call_minutes: c.call_minutes ?? 0, room_minutes: c.room_minutes ?? 0, followers: c.followers ?? 0 };
-  const byMetric = {};
-  for (const l of (lvls || [])) {
-    if (!l.metric || vals[l.metric] >= l.threshold) continue;
-    if (!byMetric[l.metric] || l.rank < byMetric[l.metric].rank) byMetric[l.metric] = l;
+  const { data: mt } = await sb.rpc("my_level_metrics");
+  const mv = {}; for (const r of (mt || [])) mv[r.metric] = r.value;
+  const { data: lvls } = await sb.from("levels").select("kind, name, badge, rank, metric, threshold").order("rank");
+  for (const kind of ["supporter", "host"]) {
+    const mine = lvlOf(me.id)[kind];
+    const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
+    const p = document.createElement("p"); p.className = "sub"; p.setAttribute("data-lvl-kind", kind);
+    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — الجاي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
+    box.appendChild(p);
   }
-  const targets = Object.values(byMetric).sort((a, b) => a.rank - b.rank);
-  if (targets.length) {
-    const t = document.createElement("p"); t.className = "sub";
-    t.textContent = "المستوى الجاي: " + targets.map((l) => l.badge + " " + l.name + " (باقي " + (l.threshold - vals[l.metric]) + " " + (mname[l.metric] || l.metric) + ")").join(" — ");
-    box.appendChild(t);
-  }
+  const cp = document.createElement("p"); cp.className = "sub";
+  cp.textContent = "دعم وهدايا أعطيتها: " + (mv.support_given ?? 0) + " — دعم وهدايا استلمتها: " + (mv.support_received ?? 0);
+  box.appendChild(cp);
 }
 $("join-agency-go").addEventListener("click", async () => {
   const code = $("join-agency-code").value.trim();
@@ -3318,7 +3332,7 @@ function addMessage(m) {
   }
   const div = document.createElement("div");
   div.className = "m" + (mine ? " mine" : "");
-  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
+  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم"; decorateName(who, m.sender, m.sender_name || "مستخدم");
   const text = document.createElement("span"); renderBody(text, m);
   const qq = msgQuoteEl(m, "dm");
   if (qq) div.appendChild(qq);
