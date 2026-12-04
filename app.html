@@ -39,7 +39,8 @@
           <button role="tab" id="feed-following" aria-selected="false" aria-controls="home-feed">المتابعات</button> <button role="tab" id="feed-online" aria-selected="false" aria-controls="home-online">متصل الآن</button>
         </div>
         <div id="home-online" role="tabpanel" aria-label="متصل الآن" hidden> <p id="home-online-status" class="sub" role="status"></p> <div id="home-online-list"></div> </div> <div id="home-feed" role="tabpanel" aria-label="البوستات">
-          <div id="post-composer">
+          <button id="composer-open" class="full secondary" aria-expanded="false" aria-controls="post-composer">+ منشور جديد</button>
+          <div id="post-composer" hidden>
             <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب بوست..." aria-label="اكتب بوست جديد"></textarea>
             <div class="file-row">
               <input type="file" id="post-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة للبوست، اختياري، حد أقصى 5 ميجا" />
@@ -274,7 +275,11 @@
         <p class="sub">رقمك: <b id="acc-id"></b></p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">رصيدك: <b id="acc-balance"></b></p>
-        <div id="acc-levels" aria-live="polite"></div>
+        <div id="acc-entries">
+          <button id="lv-open" class="full secondary" style="margin:.4rem 0">المستوى</button>
+          <div id="fv-slot"></div>
+          <div id="tk-slot"></div>
+        </div>
         <button id="agency-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز الوكالة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/></svg></span> مركز الوكالة</button>
         <button id="host-open" class="full secondary" hidden style="margin:.4rem 0" aria-label="مركز المضيف"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg></span> مركز المضيف</button>
         <button class="full secondary" data-go="settings"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.15-1.4l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.4-1.4L13.7 2h-3.4l-.45 2.6a7 7 0 0 0-2.4 1.4l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .5.05 1 .15 1.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.4 1.4l.45 2.6h3.4l.45-2.6a7 7 0 0 0 2.4-1.4l2.3 1 2-3.4-2-1.5c.1-.45.15-.9.15-1.4z"/></svg></span> الإعدادات</button>
@@ -296,6 +301,14 @@
         <h3 class="set-h">المحظورين</h3>
         <div id="blocked-list"><p class="sub">مفيش حد محظور.</p></div>
         <button id="logout" class="danger full">تسجيل خروج</button>
+      </div>
+    </section>
+
+    <section id="view-levels" hidden>
+      <div class="card">
+        <h2 id="lv-title" tabindex="-1">المستوى</h2>
+        <div id="acc-levels" aria-live="polite"></div>
+        <button id="lv-back" class="full secondary">رجوع</button>
       </div>
     </section>
 
@@ -651,13 +664,14 @@
 })();
 </script>
 
-<script src="js/13-checkin.js?v=2"></script>
+<script src="js/13-checkin.js?v=3"></script>
 <script src="js/14-leaderboard.js?v=2"></script>
 <script src="js/15-invite.js?v=2"></script>
-<script src="js/16-followers-visitors.js?v=1"></script>
-<script src="js/18-daily-tasks.js?v=3"></script>
+<script src="js/16-followers-visitors.js?v=2"></script>
+<script src="js/18-daily-tasks.js?v=4"></script>
 <script src="js/19-admin-rewards.js?v=2"></script>
+<script src="js/20-profile-tidy.js?v=1"></script>
 <script src="js/17-a11y-nav.js?v=2"></script>
-<script src="js/12-i18n-and-extras.js?v=11"></script>
+<script src="js/12-i18n-and-extras.js?v=12"></script>
 </body>
 </html>
