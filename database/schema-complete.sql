@@ -3002,7 +3002,7 @@ begin
   if p < d.target then raise exception 'المهمة لم تكتمل بعد'; end if;
   if d.reward_type='cards' then
     g := grant_cards(v_me, d.reward_amount, 'task:'||d.id);
-    if g=0 then raise exception 'وصلت إلى الحد اليومي للبطاقات'; end if;
+    if g=0 then raise exception 'وصلت إلى الحد اليومي لبطاقات الدردشة'; end if;
   else
     update balances set credits=credits+d.reward_amount, updated_at=now() where user_id=v_me; g := d.reward_amount;
   end if;
@@ -3846,7 +3846,7 @@ begin
   if p < d.target then raise exception 'المهمة لم تكتمل بعد'; end if;
   if d.reward_type='cards' then
     g := grant_cards(v_me, d.reward_amount, 'task:'||d.id);
-    if g=0 then raise exception 'وصلت إلى الحد اليومي للبطاقات'; end if;
+    if g=0 then raise exception 'وصلت إلى الحد اليومي لبطاقات الدردشة'; end if;
   else
     update balances set credits=credits+d.reward_amount, updated_at=now() where user_id=v_me; g := d.reward_amount;
   end if;
