@@ -50,6 +50,7 @@
   window.showView = function (name) {
     if (depth > 0) return prev.apply(this, arguments);
     var opener = document.activeElement, restore = null, kind = "forward";
+    var s1 = activeSection(); if (s1) { var c1 = s1.id.replace(/^view-/, ""); if (c1 !== cur) { cur = c1; if (!stack.length || stack[stack.length - 1].v !== c1) stack = [{ v: c1 }]; } }
     if (cur === null) { kind = "boot"; stack = [{ v: name }]; }
     else if (name === cur) kind = "same";
     else if (stack.length > 1 && stack[stack.length - 2].v === name) {
