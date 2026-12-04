@@ -408,7 +408,7 @@ a{ color:var(--accent); }
           <button id="room-chat-send" aria-label="ابعت الرسالة">ابعت</button>
         </div>
         <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزل من المقعد</button>
-                <button id="room-invite-open" class="full secondary" aria-label="ادعو صاحبك للغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صاحبك</button>
+                <button id="room-invite-open" class="full secondary" aria-label="ادعُ صاحبك للغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صاحبك</button>
         <div id="room-invite-box" hidden>
           <h2 class="set-h">ادعو مين؟</h2>
           <p class="sub">هيوصله إشعار، ولما يضغط عليه يفتح الغرفة على طول.</p>
@@ -3489,8 +3489,8 @@ $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift(
     if (!data || !data.length) { list.innerHTML = '<p class="sub">مفيش حد تابعك أو بتتابعه لسه.</p>'; return; }
     for (const p of data) {
       const b = document.createElement("button"); b.className = "full secondary";
-      b.textContent = "ادعو " + (p.display_name || "مستخدم");
-      b.setAttribute("aria-label", "ادعو " + (p.display_name || "مستخدم") + " للغرفة");
+      b.textContent = "ادعُ " + (p.display_name || "مستخدم");
+      b.setAttribute("aria-label", "ادعُ " + (p.display_name || "مستخدم") + " للغرفة");
       b.addEventListener("click", async () => {
         b.disabled = true;
         const { data: res, error: e2 } = await sb.rpc("room_invite", { p_room: currentRoom.id, p_target: p.id });
