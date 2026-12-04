@@ -82,7 +82,7 @@
   try { history.replaceState({ v: "home" }, ""); } catch (e) {}
   window.addEventListener("popstate", function () {
     if (ignore > 0) { ignore--; if (pending) { var p = pending; pending = null; p(); } return; }
-    if (blocked()) { history.pushState({ v: cur }, ""); say("اطلع من الشاشة دي بالزرار الأول: خروج أو إنهاء."); return; }
+    if (blocked()) { history.pushState({ v: cur }, ""); say("اخرج من هذه الشاشة بالزر أولًا: خروج أو إنهاء."); return; }
     if (stack.length > 1) { fromPop = true; try { window.showView(stack[stack.length - 2].v); } finally { fromPop = false; } }
   });
 
