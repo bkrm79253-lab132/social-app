@@ -45,6 +45,7 @@
     });
   }
 
+  (function () { var s0 = activeSection(); if (s0) { cur = s0.id.replace(/^view-/, ""); stack = [{ v: cur }]; } })();
   var prev = window.showView;
   window.showView = function (name) {
     if (depth > 0) return prev.apply(this, arguments);
