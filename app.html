@@ -565,11 +565,11 @@ a{ color:var(--accent); }
           <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></span>
         </button>
-        <p class="sub">ID: <b id="acc-id"></b></p>
+        <p class="sub">رقمك: <b id="acc-id"></b></p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
         <p class="sub">رصيدك: <b id="acc-balance"></b></p>
         <h3 class="set-h">ألبوم صوري</h3>
-        <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
+        <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة للألبوم</label></div>
         <div id="album-msg" class="status" role="status"></div>
         <div id="my-album" class="album-grid"></div>
         <div id="join-agency-box" hidden>
