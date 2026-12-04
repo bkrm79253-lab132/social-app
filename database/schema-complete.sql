@@ -749,12 +749,12 @@ CREATE OR REPLACE FUNCTION public.agency_center(p_agency uuid DEFAULT NULL::uuid
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int;
+declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int; tmsg int; trm int;
 begin
   if p_agency is null then
     select * into a from agencies where agent_id = auth.uid();
   else
-    if not is_admin() then raise exception 'not admin'; end if;
+    if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
     select * into a from agencies where id = p_agency;
   end if;
   if not found then return null; end if;
@@ -770,15 +770,19 @@ begin
         ag.created_at) as r
       from agencies ag where ag.kind = 'hosting') x where x.id = a.id;
     select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar', p.avatar, 'gender', p.gender, 'user_code', p.user_code,
-        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'))
+        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'),
+        'messages', (select count(*)::int from messages m where m.sender = p.id),
+        'tasks', coalesce((select jsonb_agg(jsonb_build_object('title', d.title, 'target', d.target, 'progress', least(task_progress(p.id, d), d.target), 'done', (task_progress(p.id, d) >= d.target)) order by d.sort, d.id)
+                           from task_defs d where d.enabled and (d.audience = 'all' or d.audience = 'female')), '[]'::jsonb))
         order by p.display_name), '[]'::jsonb) into hosts from profiles p where p.agency_id = a.id;
-    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int
-      into hc, tm, tf from profiles p where p.agency_id = a.id;
-    res := res || jsonb_build_object('code', a.code, 'rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'hosts', hosts);
+    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int,
+           coalesce(sum(user_metric(p.id,'room_minutes')),0)::int
+      into hc, tm, tf, trm from profiles p where p.agency_id = a.id;
+    select coalesce(count(*),0)::int into tmsg from messages m join profiles p on p.id = m.sender where p.agency_id = a.id;
+    res := res || jsonb_build_object('code', a.code, 'rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'total_room_minutes', trm, 'total_messages', tmsg, 'hosts', hosts);
   end if;
   return res;
-end $function$
-;
+end $function$;
 CREATE OR REPLACE FUNCTION public.block_locked_room_chat()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2884,7 +2888,7 @@ CREATE OR REPLACE FUNCTION public.agency_center(p_agency uuid DEFAULT NULL::uuid
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int;
+declare a agencies%rowtype; res jsonb; rk int; tot int; hosts jsonb; hc int; tm int; tf int; tmsg int; trm int;
 begin
   if p_agency is null then
     select * into a from agencies where agent_id = auth.uid();
@@ -2905,15 +2909,19 @@ begin
         ag.created_at) as r
       from agencies ag where ag.kind = 'hosting') x where x.id = a.id;
     select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar', p.avatar, 'gender', p.gender, 'user_code', p.user_code,
-        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'))
+        'call_minutes', user_metric(p.id,'call_minutes'), 'room_minutes', user_metric(p.id,'room_minutes'), 'followers', user_metric(p.id,'followers'),
+        'messages', (select count(*)::int from messages m where m.sender = p.id),
+        'tasks', coalesce((select jsonb_agg(jsonb_build_object('title', d.title, 'target', d.target, 'progress', least(task_progress(p.id, d), d.target), 'done', (task_progress(p.id, d) >= d.target)) order by d.sort, d.id)
+                           from task_defs d where d.enabled and (d.audience = 'all' or d.audience = 'female')), '[]'::jsonb))
         order by p.display_name), '[]'::jsonb) into hosts from profiles p where p.agency_id = a.id;
-    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int
-      into hc, tm, tf from profiles p where p.agency_id = a.id;
-    res := res || jsonb_build_object('code', a.code, 'rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'hosts', hosts);
+    select count(*)::int, coalesce(sum(user_metric(p.id,'call_minutes')),0)::int, coalesce(sum(user_metric(p.id,'followers')),0)::int,
+           coalesce(sum(user_metric(p.id,'room_minutes')),0)::int
+      into hc, tm, tf, trm from profiles p where p.agency_id = a.id;
+    select coalesce(count(*),0)::int into tmsg from messages m join profiles p on p.id = m.sender where p.agency_id = a.id;
+    res := res || jsonb_build_object('code', a.code, 'rank', rk, 'agencies_total', tot, 'host_count', hc, 'total_call_minutes', tm, 'total_followers', tf, 'total_room_minutes', trm, 'total_messages', tmsg, 'hosts', hosts);
   end if;
   return res;
-end $function$
-;
+end $function$;
 CREATE OR REPLACE FUNCTION public.block_user(p_target uuid)
  RETURNS void
  LANGUAGE plpgsql
