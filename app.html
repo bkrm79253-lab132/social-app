@@ -76,6 +76,17 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .msg-media audio{ width:210px; max-width:100%; }
 .gift-adm{ display:flex; align-items:center; gap:8px; margin:.4rem 0; }
 .gift-adm{ flex-wrap:wrap; }
+.set-list{ background:var(--card2); border:1px solid var(--card-border); border-radius:14px; overflow:hidden; margin:.4rem 0 .9rem; }
+.set-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:.7rem .9rem; border-bottom:1px solid var(--card-border); }
+.set-row:last-child{ border-bottom:0; }
+.set-lbl{ font-size:.95rem; }
+.switch{ position:relative; width:52px; min-width:52px; height:30px; border-radius:999px; background:rgba(255,255,255,.18); border:1px solid var(--card-border); padding:0; }
+.switch .knob{ position:absolute; top:3px; inset-inline-start:3px; width:22px; height:22px; border-radius:50%; background:var(--text); }
+.switch[aria-checked="true"]{ background:var(--accent); border-color:var(--accent); }
+.switch[aria-checked="true"] .knob{ inset-inline-start:25px; background:#fff; }
+html.light .switch{ background:rgba(0,0,0,.14); }
+html.light .switch[aria-checked="true"]{ background:var(--accent); }
+#lang-select{ width:100%; min-height:48px; margin:.2rem 0 .9rem; }
 .gift-adm input[type=text]{ flex:1 1 7rem; min-width:7rem; }
 .gift-adm input[type=number]{ min-width:0; }
 #gift-modal .card{ max-width:24rem; text-align:start; max-height:88vh; overflow-y:auto; }
@@ -724,13 +735,13 @@ a{ color:var(--accent); }
         <div id="themes-box"></div>
 
         <h3 class="set-h">اللغة</h3>
-        <div class="filter-row" role="radiogroup" aria-label="اختيار لغة التطبيق" id="lang-row">
-          <button class="filter-btn" data-lang="ar" role="radio" aria-checked="true">العربي</button>
-          <button class="filter-btn" data-lang="en" role="radio" aria-checked="false">English</button>
-          <button class="filter-btn" data-lang="fr" role="radio" aria-checked="false">Français</button>
-          <button class="filter-btn" data-lang="tr" role="radio" aria-checked="false">Türkçe</button>
-          <button class="filter-btn" data-lang="es" role="radio" aria-checked="false">Español</button>
-        </div>
+        <select id="lang-select" aria-label="لغة التطبيق">
+          <option value="ar">العربي</option>
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="tr">Türkçe</option>
+          <option value="es">Español</option>
+        </select>
 
         <h3 class="set-h">فلاتر الفيديو</h3>
         <div class="filter-row" role="radiogroup" aria-label="فلاتر الفيديو">
@@ -740,13 +751,11 @@ a{ color:var(--accent); }
           <button class="filter-btn" data-filter="warm" role="radio" aria-checked="false">دافئ</button>
         </div>
 
-        <h3 class="set-h">إعدادات المكالمات</h3>
-        <div class="filter-row">
-          <button id="tg-sound" class="filter-btn" role="switch" aria-checked="false">الصوت</button>
-          <button id="tg-vibrate" class="filter-btn" role="switch" aria-checked="false">الاهتزاز</button>
-        </div>
-        <div class="filter-row">
-          <button id="tg-dnd" class="filter-btn" role="switch" aria-checked="false">عدم الإزعاج</button>
+        <h3 class="set-h">الإشعارات والمكالمات</h3>
+        <div class="set-list" role="group" aria-label="الإشعارات والمكالمات">
+          <div class="set-row"><span class="set-lbl" id="lbl-sound">صوت المكالمات</span><button id="tg-sound" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound"><span class="knob" aria-hidden="true"></span></button></div>
+          <div class="set-row"><span class="set-lbl" id="lbl-vibrate">اهتزاز المكالمات</span><button id="tg-vibrate" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-vibrate"><span class="knob" aria-hidden="true"></span></button></div>
+          <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div>
         </div>
 
         <h3 class="set-h">الصلاحيات</h3>
@@ -3400,7 +3409,7 @@ function stopRing() { if (ringTimer) { clearInterval(ringTimer); ringTimer = nul
 function messagePing() { beep(0.25, 660); if (!prefs("muteVibrate", false) && navigator.vibrate) navigator.vibrate(200); }
 
 // notification toggles
-function syncToggle(id, on, labelOn, labelOff) { const b = $(id); b.setAttribute("aria-checked", on ? "true" : "false"); b.innerHTML = on ? labelOn : labelOff; }
+function syncToggle(id, on, labelOn, labelOff) { const b = $(id); if (!b) return; b.setAttribute("aria-checked", on ? "true" : "false"); }
 function initNotifToggles() {
   syncToggle("tg-sound", !prefs("muteSound", false), svgIc("sound") + " الصوت: شغال", svgIc("mute") + " الصوت: مكتوم");
   syncToggle("tg-vibrate", !prefs("muteVibrate", false), svgIc("vibrate") + " الاهتزاز: شغال", svgIc("vibrate") + " الاهتزاز: مكتوم");
@@ -3512,12 +3521,11 @@ init();
     document.documentElement.dir = L.dir;
     document.body.dir = L.dir;
     busy = true; walk(document.body); busy = false;
-    document.querySelectorAll("#lang-row [data-lang]").forEach(function(b){ b.setAttribute("aria-checked", b.dataset.lang === lang ? "true" : "false"); });
+    var lsel = document.getElementById("lang-select"); if (lsel) lsel.value = lang;
     try { localStorage.setItem("lang", lang); } catch(e){}
   }
-  document.querySelectorAll("#lang-row [data-lang]").forEach(function(b){
-    b.addEventListener("click", function(){ lang = b.dataset.lang; apply(); });
-  });
+  var lsel2 = document.getElementById("lang-select");
+  if (lsel2) lsel2.addEventListener("change", function(){ lang = lsel2.value; apply(); });
   new MutationObserver(function(){ if (busy) return; busy = true; walk(document.body); busy = false; }).observe(document.body, {childList:true, subtree:true, characterData:true});
   apply();
 
