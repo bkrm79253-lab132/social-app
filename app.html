@@ -2032,12 +2032,14 @@ setInterval(async function () {
   });
   if ($("room-chatlock-5")) $("room-chatlock-5").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 5, p_mic_min: 0 });
+    const keepOther = (roomState && roomState.mic_locked_until && new Date(roomState.mic_locked_until).getTime() > Date.now()) ? Math.max(1, Math.ceil((new Date(roomState.mic_locked_until).getTime() - Date.now()) / 60000)) : 0;
+    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 5, p_mic_min: keepOther });
     msg(error ? error.message : "الشات مهدّي ٥ دقايق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
   });
   if ($("room-miclock-5")) $("room-miclock-5").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 0, p_mic_min: 5 });
+    const keepOther = (roomState && roomState.chat_locked_until && new Date(roomState.chat_locked_until).getTime() > Date.now()) ? Math.max(1, Math.ceil((new Date(roomState.chat_locked_until).getTime() - Date.now()) / 60000)) : 0;
+    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: keepOther, p_mic_min: 5 });
     msg(error ? error.message : "الغرفة استماع فقط ٥ دقايق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
   });
   if ($("room-unlock-all")) $("room-unlock-all").addEventListener("click", async function () {
@@ -2078,7 +2080,7 @@ function renderSeats() {
       const lkk = seatLocks.get(i);
       const t = document.createElement("span"); t.className = "sub";
       t.textContent = lkk ? (lkk.kind === "password" ? "مقفول بكلمة سر" : "مقفول لمستوى " + (lkk.level || 0)) : "فاضي";
-      const b = document.createElement("button"); b.className = "secondary"; b.textContent = lkk ? "مقفول" : "اقعد"; b.style.padding = ".35rem .7rem";
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "اقعد"; b.style.padding = ".35rem .7rem";
       b.setAttribute("aria-label", (lkk ? "مقعد " + (i + 1) + " مقفول، دوس عشان تحاول تقعد" : "اقعد في مقعد " + (i + 1)));
       b.addEventListener("click", (e) => { e.stopPropagation(); takeSeat(i); });
       seat.append(t, b);
