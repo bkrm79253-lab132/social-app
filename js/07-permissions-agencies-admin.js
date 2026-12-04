@@ -1,0 +1,248 @@
+/* ============================================================
+   js/07-permissions-agencies-admin.js - الصلاحيات والوكالات ولوحة الإدارة
+   Permissions, agencies and admin panels
+   Mic/camera permission dialogs, agency and host centers, admin agency panels, admin rooms.
+   
+   ملاحظة: ملفات js/ بتتحمّل بالترتيب (01 ثم 02 ...) من app.html وكلها في نفس النطاق العام.
+   Note: the files in js/ load in numeric order from app.html and share one global scope.
+   ============================================================ */
+// ---------- permissions (asked when needed, with a short explanation) ----------
+const PERM_INFO = {
+  mic: { name: "microphone", label: "المايك", why: "عشان صوتك يوصل للطرف التاني. مش بنسجل صوتك." },
+  cam: { name: "camera", label: "الكاميرا", why: "عشان الطرف التاني يشوفك في مكالمة الفيديو. مش بنسجل الفيديو." },
+};
+async function permState(kind) {
+  try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: PERM_INFO[kind].name })).state; } catch (e) {}
+  return "prompt";
+}
+function permDialog(title, why, okText, noText) {
+  return new Promise((resolve) => {
+    const m = $("perm-modal"); const prev = document.activeElement;
+    $("perm-title").textContent = title; $("perm-why").textContent = why;
+    $("perm-ok").textContent = okText; $("perm-no").textContent = noText || ""; $("perm-no").hidden = !noText;
+    m.hidden = false; $("perm-ok").focus();
+    const done = (v) => { m.hidden = true; $("perm-ok").onclick = $("perm-no").onclick = null; m.onkeydown = null; if (prev && prev.focus) prev.focus(); resolve(v); };
+    $("perm-ok").onclick = () => done(true); $("perm-no").onclick = () => done(false);
+    m.onkeydown = (e) => { if (e.key === "Escape") done(false); };
+  });
+}
+async function ensureMedia(kinds) {
+  const states = await Promise.all(kinds.map(permState));
+  if (states.every((x) => x === "granted")) return true;
+  const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
+  if (states.some((x) => x === "denied")) {
+    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، وبعدين جرب تاني.", "تمام", "");
+    return false;
+  }
+  const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
+  const go = await permDialog("محتاجين " + labels, why + " هتظهرلك رسالة من النظام، دوس سماح.", "كمّل", "مش دلوقتي");
+  if (!go) return false;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
+    st.getTracks().forEach((t) => t.stop());
+    return true;
+  } catch (e) {
+    await permDialog("الصلاحية متوافقش عليها", "من غير " + labels + " مش هنقدر نكمّل. تقدر تفعّلها من إعدادات المتصفح.", "تمام", "");
+    return false;
+  }
+}
+async function refreshPermStatus() {
+  const el = $("perm-status"); if (!el) return;
+  const t = { granted: "مسموح", denied: "مرفوض", prompt: "لم يتم الطلب بعد" };
+  el.textContent = "المايك: " + t[await permState("mic")] + " — الكاميرا: " + t[await permState("cam")];
+}
+$("perm-check").addEventListener("click", async () => { await ensureMedia(["mic", "cam"]); refreshPermStatus(); });
+
+// ---------- agency & host centers ----------
+let centerBack = "account";
+async function openAgencyCenter(agId) {
+  const { data, error } = await sb.rpc("agency_center", agId ? { p_agency: agId } : {});
+  if (error) { alert("مشكلة: " + error.message); return; }
+  if (!data) { alert("مفيش وكالة مرتبطة بحسابك لسه."); return; }
+  await renderAgencyCenter(data);
+  showView("agency");
+}
+async function renderAgencyCenter(c) {
+  const box = $("agency-center-body"); box.innerHTML = "";
+  $("agency-title").textContent = "مركز الوكالة";
+  const h = document.createElement("p"); h.className = "sub";
+  h.textContent = c.name + " — " + (c.kind === "charging" ? "وكالة شحن" : "وكالة استضافة") + (c.suspended ? " — موقوفة" : "") + " — اتعملت " + new Date(c.created_at).toLocaleDateString("ar-EG");
+  box.appendChild(h);
+  if (c.details) { const d = document.createElement("p"); d.textContent = c.details; box.appendChild(d); }
+  if (c.agent_name) { const g = document.createElement("p"); g.className = "sub"; g.textContent = "الوكيل: " + c.agent_name; box.appendChild(g); }
+  if (c.kind === "charging") {
+    const n = document.createElement("p"); n.className = "sub";
+    n.textContent = "الخدمات المالية مش متاحة في التطبيق دلوقتي.";
+    box.appendChild(n); return;
+  }
+  if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "كود الوكالة للانضمام: " + c.code; box.appendChild(k); }
+  const s = document.createElement("p"); s.className = "sub";
+  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقايق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
+  box.appendChild(s);
+  const hosts = c.hosts || [];
+  if (!hosts.length) { const p0 = document.createElement("p"); p0.className = "sub"; p0.textContent = "مفيش مضيفين في الوكالة لسه."; box.appendChild(p0); return; }
+  const t = document.createElement("h3"); t.className = "set-h"; t.textContent = "المضيفين"; box.appendChild(t);
+  await loadLevels(hosts.map((x) => x.id));
+  for (const hh of hosts) {
+    const row = document.createElement("div"); row.className = "person";
+    const av = document.createElement("span"); av.className = "avatar"; av.textContent = hh.avatar || (hh.display_name || "؟").slice(0, 1);
+    row.appendChild(av);
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+    nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " (ID: " + (hh.user_code || "-") + ") — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — متابعين: " + (hh.followers ?? 0);
+    row.appendChild(nm);
+    const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
+    bp.setAttribute("aria-label", "افتح ملف " + (hh.display_name || "المستخدم"));
+    bp.addEventListener("click", () => { profileBack = "agency"; openProfile(hh.id, { name: hh.display_name, avatar: hh.avatar }); });
+    row.appendChild(bp);
+    box.appendChild(row);
+  }
+}
+async function openHostCenter() {
+  const { data, error } = await sb.rpc("host_center");
+  if (error) { alert("مشكلة: " + error.message); return; }
+  if (!data) { alert("مركز المضيف بيفتح للمضيفات بعد ما ينضمّوا لوكالة استضافة."); return; }
+  await renderHostCenter(data);
+  showView("host");
+}
+async function renderHostCenter(c) {
+  const box = $("host-center-body"); box.innerHTML = "";
+  const head = document.createElement("p"); head.className = "sub";
+  head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " — الوكالة موقوفة" : "") + " — انضمّيتي " + new Date(c.joined).toLocaleDateString("ar-EG");
+  box.appendChild(head);
+  const s = document.createElement("p"); s.className = "sub";
+  s.textContent = "دقايق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقايق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
+  box.appendChild(s);
+  await loadLevels([me.id]);
+  const ln = lvlNames(me.id);
+  const lp = document.createElement("p"); lp.className = "sub";
+  lp.textContent = ln ? "مستوياتك: " + ln : "لسه مفيش مستوى. كمّلي نشاط عشان توصلي لأول مستوى.";
+  box.appendChild(lp);
+  const { data: mt } = await sb.rpc("my_level_metrics");
+  const mv = {}; for (const r of (mt || [])) mv[r.metric] = r.value;
+  const { data: lvls } = await sb.from("levels").select("kind, name, badge, rank, metric, threshold").order("rank");
+  for (const kind of ["supporter", "host"]) {
+    const mine = lvlOf(me.id)[kind];
+    const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
+    const p = document.createElement("p"); p.className = "sub"; p.setAttribute("data-lvl-kind", kind);
+    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — الجاي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
+    box.appendChild(p);
+  }
+  const cp = document.createElement("p"); cp.className = "sub";
+  cp.textContent = "دعم وهدايا أعطيتها: " + (mv.support_given ?? 0) + " — دعم وهدايا استلمتها: " + (mv.support_received ?? 0);
+  box.appendChild(cp);
+}
+$("join-agency-go").addEventListener("click", async () => {
+  const code = $("join-agency-code").value.trim();
+  if (!code) { say("join-agency-msg", "اكتبي الكود الأول"); return; }
+  const { data, error } = await sb.rpc("join_agency_by_code", { p_code: code });
+  if (error) { say("join-agency-msg", error.message); return; }
+  say("join-agency-msg", "اتضمّيتي لوكالة " + data);
+  $("join-agency-box").hidden = true; $("host-open").hidden = false;
+});
+$("agency-back").addEventListener("click", () => showView(centerBack));
+$("host-back").addEventListener("click", () => showView(centerBack));
+$("agency-open").addEventListener("click", async () => { centerBack = "account"; await openAgencyCenter(); });
+$("host-open").addEventListener("click", async () => { centerBack = "account"; await openHostCenter(); });
+
+// ---------- admin agency panels ----------
+$("assign-go").addEventListener("click", async () => {
+  const n = parseInt($("assign-uid").value.trim(), 10);
+  if (!n) { say("assign-msg", "اكتب ID رقمي"); return; }
+  const { error } = await sb.rpc("admin_assign_agency_by_code", { p_user_code: n, p_agency: $("assign-agency-sel").value });
+  say("assign-msg", error ? error.message : "اتضم للوكالة");
+  if (!error) { $("assign-uid").value = ""; renderAgencies(); renderAdminUsers(); }
+});
+let agencyAgentTarget = null;
+function openAgencyAgentPanel(a) {
+  agencyAgentTarget = a;
+  $("agency-agent-title").textContent = "تعيين وكيل: " + a.name;
+  $("agency-agent-current").textContent = a.agent_name ? "الوكيل الحالي: " + a.agent_name : "مفيش وكيل معيّن.";
+  $("agency-agent-remove").hidden = !a.agent_id;
+  $("agency-agent-results").innerHTML = ""; $("agency-agent-q").value = "";
+  $("agency-agent-panel").hidden = false;
+  $("agency-agent-q").focus();
+}
+$("agency-agent-close").addEventListener("click", () => { $("agency-agent-panel").hidden = true; agencyAgentTarget = null; });
+$("agency-agent-go").addEventListener("click", async () => {
+  const q = $("agency-agent-q").value.trim(); const box = $("agency-agent-results"); box.innerHTML = "";
+  if (!q || !agencyAgentTarget) return;
+  const { data } = await sb.rpc("search_users", { p_q: q });
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  for (const p of data) {
+    const b = document.createElement("button"); b.className = "secondary full";
+    b.textContent = (p.display_name || "مستخدم") + (p.region ? " - " + p.region : "");
+    b.setAttribute("aria-label", "عيّن " + (p.display_name || "المستخدم") + " وكيل لوكالة " + agencyAgentTarget.name);
+    b.addEventListener("click", async () => {
+      const { error } = await sb.rpc("admin_set_agency_agent", { p_agency: agencyAgentTarget.id, p_user: p.id });
+      if (error) { alert(error.message); return; }
+      $("agency-agent-panel").hidden = true; agencyAgentTarget = null;
+      renderAgencies();
+    });
+    box.appendChild(b);
+  }
+});
+$("agency-agent-remove").addEventListener("click", async () => {
+  if (!agencyAgentTarget) return;
+  const { error } = await sb.rpc("admin_set_agency_agent", { p_agency: agencyAgentTarget.id, p_user: null });
+  if (error) { alert(error.message); return; }
+  $("agency-agent-panel").hidden = true; agencyAgentTarget = null;
+  renderAgencies();
+});
+let agencyEditTarget = null;
+function openAgencyEditPanel(a) {
+  agencyEditTarget = a;
+  $("agency-edit-title").textContent = "تعديل: " + a.name;
+  $("agency-edit-name").value = a.name || "";
+  $("agency-edit-details").value = a.details || "";
+  $("agency-edit-panel").hidden = false;
+  $("agency-edit-name").focus();
+}
+$("agency-edit-close").addEventListener("click", () => { $("agency-edit-panel").hidden = true; agencyEditTarget = null; });
+$("agency-edit-save").addEventListener("click", async () => {
+  if (!agencyEditTarget) return;
+  const nm = $("agency-edit-name").value.trim();
+  if (nm.length < 2) { alert("اكتب اسم الوكالة"); return; }
+  const { error } = await sb.rpc("admin_update_agency", { p_agency: agencyEditTarget.id, p_name: nm, p_details: $("agency-edit-details").value.trim() });
+  if (error) { alert(error.message); return; }
+  $("agency-edit-panel").hidden = true; agencyEditTarget = null;
+  renderAgencies();
+});
+
+// ---------- admin rooms ----------
+async function renderAdminRooms() {
+  if (myRole !== "admin") return;
+  const box = $("admin-rooms-list");
+  const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, enabled, has_password").order("created_at");
+  if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
+  box.innerHTML = "";
+  for (const r of rooms) {
+    const row = document.createElement("div"); row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+    nm.textContent = r.name + (r.has_password ? " (بكلمة سر)" : "") + (r.entry_price > 0 ? " (" + r.entry_price + ")" : "") + " — " + r.seats + " " + seatWord(r.seats) + (r.enabled ? "" : " — متوقفة");
+    row.appendChild(nm);
+    const bt = document.createElement("button"); bt.className = "secondary";
+    bt.textContent = r.enabled ? "إيقاف" : "تفعيل";
+    bt.setAttribute("aria-label", (r.enabled ? "إيقاف " : "تفعيل ") + r.name);
+    bt.addEventListener("click", async () => { await sb.rpc("admin_toggle_room", { p_id: r.id, p_enabled: !r.enabled }); renderAdminRooms(); });
+    row.appendChild(bt);
+    const bd = document.createElement("button"); bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.className = "secondary"; bd.setAttribute("aria-label", "امسح");
+    bd.setAttribute("aria-label", "امسح غرفة " + r.name);
+    bd.addEventListener("click", async () => {
+      if (!(await uiConfirm("تمسح غرفة " + r.name + "؟", { ok: "امسح", danger: true }))) return;
+      await sb.rpc("admin_delete_room", { p_id: r.id });
+      renderAdminRooms();
+    });
+    row.appendChild(bd);
+    box.appendChild(row);
+  }
+}
+$("room-create").addEventListener("click", async () => {
+  const nm = ($("room-name").value || "").trim();
+  if (nm.length < 2) { alert("اكتب اسم الغرفة"); return; }
+  const seats = parseInt($("room-seats").value, 10) || 8;
+  const price = parseInt($("room-price").value, 10) || 0;
+  const { error } = await sb.rpc("admin_create_room", { p_name: nm, p_seats: seats, p_info: ($("room-info").value || "").trim(), p_password: $("room-password").value || "", p_price: price });
+  if (error) { alert("مشكلة: " + error.message); return; }
+  $("room-name").value = ""; $("room-seats").value = ""; $("room-info").value = ""; $("room-password").value = ""; $("room-price").value = "";
+  renderAdminRooms();
+});
