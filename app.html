@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <div id="offline-banner" class="offline-banner" role="alert" hidden>مفيش اتصال بالنت — هنرجع لوحدنا أول ما النت يرجع</div>
+  <div id="offline-banner" class="offline-banner" role="alert" hidden>لا يوجد اتصال بالأنترنت — سنعود تلقائيًا فور عودة الاتصال</div>
   <button id="theme-toggle" aria-label="تبديل بين الوضع الفاتح والداكن"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></span></button>
   <header class="bar">
     <span class="badge">تواصل</span>
@@ -24,7 +24,7 @@
   <main>
     <section id="view-home">
       <div class="card">
-        <h1>أهلاً <span id="home-bik">بيك</span> يا <span id="home-name"></span> في تواصل</h1>
+        <h1>أهلاً <span id="home-bik">بك</span> يا <span id="home-name"></span> في تواصل</h1>
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
         <button id="rnd-open" class="full" aria-label="مطابقة" aria-expanded="false" aria-controls="rnd-choice"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة</button>
         <div id="rnd-choice" hidden role="group" aria-label="نوع المطابقة">
@@ -38,12 +38,12 @@
           <button role="tab" id="feed-all" aria-selected="true" aria-controls="home-feed">منشورات</button>
           <button role="tab" id="feed-following" aria-selected="false" aria-controls="home-feed">المتابعات</button> <button role="tab" id="feed-online" aria-selected="false" aria-controls="home-online">متصل الآن</button>
         </div>
-        <div id="home-online" role="tabpanel" aria-label="متصل الآن" hidden> <p id="home-online-status" class="sub" role="status"></p> <div id="home-online-list"></div> </div> <div id="home-feed" role="tabpanel" aria-label="البوستات">
+        <div id="home-online" role="tabpanel" aria-label="متصل الآن" hidden> <p id="home-online-status" class="sub" role="status"></p> <div id="home-online-list"></div> </div> <div id="home-feed" role="tabpanel" aria-label="المنشورات">
           <button id="composer-open" class="full secondary" aria-expanded="false" aria-controls="post-composer">+ منشور جديد</button>
           <div id="post-composer" hidden>
-            <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب بوست..." aria-label="اكتب بوست جديد"></textarea>
+            <textarea id="post-text" rows="3" maxlength="1000" placeholder="اكتب منشورًا..." aria-label="اكتب منشورًا جديدًا"></textarea>
             <div class="file-row">
-              <input type="file" id="post-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة للبوست، اختياري، حد أقصى 5 ميجا" />
+              <input type="file" id="post-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة إلى المنشور، اختياري، بحد أقصى 5 ميجابايت" />
               <label for="post-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6"/></svg></span> إضافة صورة<span class="file-opt">اختياري</span></label>
               <span id="post-image-name" class="file-name" role="status" aria-live="polite"></span>
             </div>
@@ -55,9 +55,9 @@
       </div>
 
       <div class="card">
-        <h2>النشطين دلوقتي</h2>
+        <h2>النشطون الآن</h2>
         <div id="people-mini" aria-live="polite"></div>
-        <button class="full secondary" data-go="people" aria-label="شوف كل المستخدمين وابحث عن حد">شوف الكل وابحث عن حد</button>
+        <button class="full secondary" data-go="people" aria-label="عرض كل المستخدمين والبحث عن شخص">عرض الكل والبحث عن شخص</button>
       </div>
     </section>
 
@@ -96,33 +96,33 @@
           <button id="mod-lock-pw" class="full secondary">قفل المقعد بكلمة سر</button>
           <button id="mod-lock-lvl" class="full secondary">قفل المقعد بمستوى</button>
           <button id="mod-unlock" class="full secondary">فتح قفل المقعد</button>
-          <button id="mod-mute10" class="full secondary">كتم المقعد ١٠ دقايق</button>
-          <button id="mod-kick10" class="full secondary">طرد من الغرفة ١٠ دقايق</button>
+          <button id="mod-mute10" class="full secondary">كتم المقعد ١٠ دقائق</button>
+          <button id="mod-kick10" class="full secondary">طرد من الغرفة ١٠ دقائق</button>
           <p id="mod-msg" class="status" role="status"></p>
           <h2 class="set-h">حالة الغرفة</h2>
-          <button id="room-chatlock-5" class="full secondary">هدّي الشات ٥ دقايق</button>
-          <button id="room-miclock-5" class="full secondary">استماع فقط ٥ دقايق</button>
-          <button id="room-unlock-all" class="full secondary">فك القفلين</button>
+          <button id="room-chatlock-5" class="full secondary">كتم الدردشة ٥ دقائق</button>
+          <button id="room-miclock-5" class="full secondary">استماع فقط ٥ دقائق</button>
+          <button id="room-unlock-all" class="full secondary">إلغاء القفلين</button>
         </div>
         <p id="room-support" class="sub" aria-live="polite"></p>
         <h2 class="set-h">الأعضاء</h2>
         <div id="room-members" aria-live="polite"></div>
-        <h2 class="set-h">شات الغرفة</h2>
+        <h2 class="set-h">دردشة الغرفة</h2>
         <div id="room-chat-list" style="max-height:30vh; overflow-y:auto; display:flex; flex-direction:column; gap:.4rem" aria-live="polite"></div>
         <div id="reply-room-chip" class="reply-chip" hidden><span id="reply-room-text"></span> <button id="reply-room-cancel" class="secondary" aria-label="إلغاء الرد">إلغاء</button></div>
         <div class="composer">
-          <input id="room-chat-input" placeholder="اكتب رسالة..." aria-label="اكتب رسالة في شات الغرفة" maxlength="300" />
-          <button id="room-chat-send" aria-label="ابعت الرسالة">ابعت</button>
+          <input id="room-chat-input" placeholder="اكتب رسالة..." aria-label="اكتب رسالة في دردشة الغرفة" maxlength="300" />
+          <button id="room-chat-send" aria-label="إرسال الرسالة">إرسال</button>
         </div>
-        <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزل من المقعد</button>
-                <button id="room-invite-open" class="full secondary" aria-label="ادعُ صاحبك للغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صاحبك</button>
+        <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> غادر المقعد</button>
+                <button id="room-invite-open" class="full secondary" aria-label="ادعُ صديقك إلى الغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صديقك</button>
         <div id="room-invite-box" hidden>
-          <h2 class="set-h">ادعُ مين؟</h2>
-          <p class="sub">هيوصله إشعار، ولما يضغط عليه يفتح الغرفة على طول.</p>
+          <h2 class="set-h">ادعُ شخصًا</h2>
+          <p class="sub">سيصله إشعار، وعند الضغط عليه تُفتح الغرفة مباشرة.</p>
           <div id="room-invite-list"></div>
           <p id="room-invite-msg" class="status" role="status" aria-live="polite"></p>
         </div>
-        <button id="room-gift-open" class="full secondary" aria-label="ابعت هدية للغرفة أو لحد على المايك"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/></svg></span> هدايا</button>
+        <button id="room-gift-open" class="full secondary" aria-label="إرسال هدية للغرفة أو لشخص على الميكروفون"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/></svg></span> هدايا</button>
         <h2 class="set-h">دعم الغرفة</h2>
         <p class="sub">الدعم من رصيدك.</p>
         <div class="subtabs" role="group" aria-label="دعم الغرفة">
@@ -138,7 +138,7 @@
     <section id="view-notifications" hidden>
       <div class="card">
         <h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span> الإشعارات</h2>
-        <button id="notif-read-all" class="full secondary">علّم الكل كمقروء</button>
+        <button id="notif-read-all" class="full secondary">تعليم الكل كمقروء</button>
         <div id="notif-list" aria-live="polite"></div>
       </div>
     </section>
@@ -152,9 +152,9 @@
 
     <section id="view-messages" hidden>
       <div class="card">
-        <h2>الرسايل</h2>
-        <div class="subtabs" role="tablist" aria-label="أقسام الرسايل والمكالمات">
-          <button role="tab" id="stab-msgs" aria-selected="true" aria-controls="panel-msgs">الرسايل</button>
+        <h2>الرسائل</h2>
+        <div class="subtabs" role="tablist" aria-label="أقسام الرسائل والمكالمات">
+          <button role="tab" id="stab-msgs" aria-selected="true" aria-controls="panel-msgs">الرسائل</button>
           <button role="tab" id="stab-calls" aria-selected="false" aria-controls="panel-calls">المكالمات</button>
           <button role="tab" id="stab-follows" aria-selected="false" aria-controls="panel-follows">المتابعين</button>
         </div>
@@ -162,10 +162,10 @@
           <div id="convo-list"></div>
           <div id="chat-box" hidden>
             <div id="chat-top">
-              <button id="chat-back" class="secondary" aria-label="رجوع لقايمة الرسايل"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+              <button id="chat-back" class="secondary" aria-label="العودة إلى قائمة الرسائل"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
               <div class="chat-who">
                 <span id="chat-avatar" class="chat-avatar" aria-hidden="true">ت</span>
-                <span class="chat-names"><b id="chat-name">الغرفة العامة</b><small id="chat-sub">مكالمات ورسايل</small></span>
+                <span class="chat-names"><b id="chat-name">الغرفة العامة</b><small id="chat-sub">مكالمات ورسائل</small></span>
               </div>
             </div>
             <div id="chat-profile" class="chat-profile" hidden>
@@ -178,13 +178,13 @@
             <p class="sub" id="room-label" hidden>الغرفة العامة</p>
             <div id="list" aria-live="polite"></div>
             <div class="dm-actions-bar" id="dm-actions" hidden>
-              <button id="dm-gift" class="iconbtn" aria-label="ابعت هدية"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-2.5 0-4-1-4-2.5S9.5 2 12 7c2.5-5 4-4.500 4-2.5S14.500 7 12 7z"/></svg></span></button>
+              <button id="dm-gift" class="iconbtn" aria-label="إرسال هدية"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-2.5 0-4-1-4-2.5S9.5 2 12 7c2.5-5 4-4.500 4-2.5S14.500 7 12 7z"/></svg></span></button>
               <button id="dm-vcall" class="iconbtn" aria-label="مكالمة صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span></button>
               <button id="dm-xcall" class="iconbtn" aria-label="مكالمة فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span></button>
-              <button id="dm-photo" class="iconbtn" aria-label="ابعت صورة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></span></button>
+              <button id="dm-photo" class="iconbtn" aria-label="إرسال صورة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></span></button>
               <button id="dm-rec" class="iconbtn" aria-label="سجّل رسالة صوتية"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span></button>
               <input type="file" id="dm-photo-file" accept="image/jpeg,image/png,image/webp" hidden aria-label="اختيار صورة" />
-              <button id="dm-report" class="iconbtn" aria-label="إبلاغ عن المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v10"/><path d="M12 17.5v.5"/><circle cx="12" cy="12" r="9"/></svg></span></button>
+              <button id="dm-report" class="iconbtn" aria-label="الإبلاغ عن المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v10"/><path d="M12 17.5v.5"/><circle cx="12" cy="12" r="9"/></svg></span></button>
               <button id="dm-block" class="iconbtn" aria-label="حظر المستخدم"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span></button>
             </div>
             <div class="greet-row" id="greet-row" role="group" aria-label="تحيات جاهزة" hidden></div>
@@ -208,18 +208,18 @@
     <section id="view-calls" hidden>
       <div class="card" id="call-idle">
         <h2>المكالمات</h2>
-        <p class="sub">مكالمة صوت جماعية — سمّي المكالمة أو سيب الخانة فاضية.</p>
+        <p class="sub">مكالمة صوت جماعية — سمِّ المكالمة أو اترك الخانة فارغة.</p>
         <input id="channel" value="" placeholder="اسم المكالمة (اختياري)" aria-label="اسم المكالمة، اختياري" />
         <button id="join-voice" class="full">بدء مكالمة صوت</button>
       </div>
       <div class="card" id="call-active" hidden>
         <h2 id="call-title">مكالمة</h2>
-        <div id="call-status" class="status" role="status">بيتصل...</div>
+        <div id="call-status" class="status" role="status">يتصل...</div>
         <div id="call-timer" class="sub" role="status"></div>
         <div id="call-balance-warn" class="status" role="alert" hidden></div>
         <div class="videos" id="videos" hidden>
-          <div class="video-box"><div id="remote"></div><span class="tag">الطرف التاني</span></div>
-          <div class="video-box"><div id="local"></div><span class="tag">إنت</span></div>
+          <div class="video-box"><div id="remote"></div><span class="tag">الطرف الآخر</span></div>
+          <div class="video-box"><div id="local"></div><span class="tag">أنت</span></div>
         </div>
         <div class="row-actions">
           <button id="rnd-next" class="secondary" hidden>التالي</button>
@@ -234,30 +234,30 @@
     <section id="view-match" hidden>
       <div class="card" id="match-setup">
         <h2 id="match-title">مطابقة عشوائية</h2>
-        <p class="sub">سيتم وصلك بمستخدم من الجنس الآخر.</p>
+        <p class="sub">سيتم توصيلك بمستخدم من الجنس الآخر.</p>
         <p class="sub">احترام متبادل. يُمنع التسجيل أو التصوير. الإساءة تعني إبلاغاً وحظراً فورياً.</p>
         <label class="check-row" style="display:flex; gap:.5rem; align-items:center; margin:.6rem 0">
           <input id="rnd-adult" type="checkbox" aria-label="أؤكد أن عمري 18 عاماً أو أكثر" />
           <span>أؤكد أن عمري 18 عاماً أو أكثر</span>
         </label>
         <button id="rnd-start" class="full">ابدأ البحث</button>
-        <button class="full secondary" data-go="home">رجوع للرئيسية</button>
+        <button class="full secondary" data-go="home">العودة إلى الرئيسية</button>
         <div id="rnd-status" class="status" role="status"></div>
       </div>
       <div class="card" id="match-searching" hidden>
-        <h2 id="rnd-mode-title">بندور على حد...</h2>
-        <p id="rnd-wait" class="status" role="status">بندور على حد متاح...</p>
+        <h2 id="rnd-mode-title">نبحث عن شخص...</h2>
+        <p id="rnd-wait" class="status" role="status">نبحث عن شخص متاح...</p>
         <button id="rnd-cancel" class="full secondary">إلغاء البحث</button>
       </div>
     </section>
 
     <section id="view-people" hidden>
       <div class="card">
-        <h2>الأشخاص النشطين</h2>
-        <p class="sub">كل اللي أونلاين دلوقتي.</p>
+        <h2>الأشخاص النشطون</h2>
+        <p class="sub">كل المتصلين الآن.</p>
         <div class="composer">
-          <input id="user-search" placeholder="دوّر على حد بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
-          <button id="user-search-btn" aria-label="ابحث">دوّر</button>
+          <input id="user-search" placeholder="ابحث عن شخص بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
+          <button id="user-search-btn" aria-label="ابحث">ابحث</button>
         </div>
         <div id="search-results" aria-live="polite"></div>
         <div id="people"></div>
@@ -269,7 +269,7 @@
         <h2>حسابي</h2>
         <button id="edit-profile-open" class="secondary" style="display:flex; align-items:center; gap:.6rem; margin:0 0 .8rem; padding:.5rem .8rem" aria-label="تعديل الملف الشخصي">
           <span class="avatar" id="acc-avatar" style="margin:0">؟</span>
-          <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>دوس هنا عشان تعدّل اسمك وصورتك وبياناتك</small></span>
+          <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>اضغط هنا لتعديل اسمك وصورتك وبياناتك</small></span>
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></span>
         </button>
         <p class="sub">رقمك: <b id="acc-id"></b></p>
@@ -287,19 +287,19 @@
           <button class="full secondary" data-go="admin" style="margin:.4rem 0" aria-label="لوحة الإدارة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span> لوحة الإدارة <span id="admin-badge" class="badge" hidden></span></button>
         </div>
         <h3 class="set-h">ألبوم صوري</h3>
-        <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة للألبوم</label></div>
+        <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة إلى ألبومك، بحد أقصى 5 ميجابايت" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة للألبوم</label></div>
         <div id="album-msg" class="status" role="status"></div>
         <div id="my-album" class="album-grid"></div>
         <div id="join-agency-box" hidden>
           <h3 class="set-h">الانضمام لوكالة</h3>
           <div class="composer">
-            <input id="join-agency-code" inputmode="numeric" placeholder="كود الوكالة" aria-label="كود الوكالة من الوكيل" />
-            <button id="join-agency-go" aria-label="دخول بالكود">دخول بالكود</button>
+            <input id="join-agency-code" inputmode="numeric" placeholder="رمز الوكالة" aria-label="رمز الوكالة من الوكيل" />
+            <button id="join-agency-go" aria-label="الدخول بالرمز">الدخول بالرمز</button>
           </div>
           <div id="join-agency-msg" class="status" role="status"></div>
         </div>
         <h3 class="set-h">المحظورين</h3>
-        <div id="blocked-list"><p class="sub">مفيش حد محظور.</p></div>
+        <div id="blocked-list"><p class="sub">لا يوجد أحد محظور.</p></div>
         <button id="logout" class="danger full">تسجيل خروج</button>
       </div>
     </section>
@@ -337,7 +337,7 @@
         <div id="reports-list"></div>
         <h3 class="set-h">إعلان عام</h3>
         <div class="composer">
-          <input id="announce-text" placeholder="نص الإعلان (فاضي = مفيش إعلان)" aria-label="نص الإعلان العام" />
+          <input id="announce-text" placeholder="نص الإعلان (فارغ = لا يوجد إعلان)" aria-label="نص الإعلان العام" />
           <button id="announce-save">حفظ</button>
         </div>
         <h3 class="set-h">الميزات</h3>
@@ -356,9 +356,9 @@
         </div>
         <input id="agency-details" placeholder="تفاصيل الوكالة (اختياري)" aria-label="تفاصيل الوكالة، اختياري" />
         <div id="agencies-list"></div>
-        <h4 class="set-h">ضم مستخدم لوكالة بالـ ID</h4>
+        <h4 class="set-h">ضم مستخدم إلى وكالة بالمعرّف</h4>
         <div class="composer">
-          <input id="assign-uid" style="min-width:7rem" inputmode="numeric" placeholder="ID المستخدم" aria-label="ID المستخدم الرقمي" />
+          <input id="assign-uid" style="min-width:7rem" inputmode="numeric" placeholder="معرّف المستخدم" aria-label="المعرّف الرقمي للمستخدم" />
           <select id="assign-agency-sel" style="min-width:8rem" aria-label="الوكالة"></select>
           <button id="assign-go">ضم</button>
         </div>
@@ -367,8 +367,8 @@
           <h4 class="set-h" id="agency-agent-title">تعيين وكيل</h4>
           <p class="sub" id="agency-agent-current"></p>
           <div class="composer">
-            <input id="agency-agent-q" placeholder="اسم المستخدم" aria-label="دوّر على مستخدم بالاسم عشان تعيّنه وكيل" />
-            <button id="agency-agent-go" aria-label="ابحث عن المستخدم">دوّر</button>
+            <input id="agency-agent-q" placeholder="اسم المستخدم" aria-label="ابحث عن مستخدم بالاسم لتعيينه وكيلًا" />
+            <button id="agency-agent-go" aria-label="ابحث عن المستخدم">ابحث</button>
           </div>
           <div id="agency-agent-results"></div>
           <button id="agency-agent-remove" class="secondary full" hidden>إزالة الوكيل الحالي</button>
@@ -388,17 +388,17 @@
         </div>
         <input id="room-info" placeholder="وصف الغرفة (اختياري)" aria-label="وصف الغرفة" />
         <div class="composer">
-          <input id="room-password" placeholder="كلمة سر (فاضي = عامة)" aria-label="كلمة سر الغرفة، اختياري" />
+          <input id="room-password" placeholder="كلمة السر (فارغ = عامة)" aria-label="كلمة سر الغرفة، اختياري" />
           <input id="room-price" inputmode="numeric" placeholder="سعر الدخول (0 = مجاني)" aria-label="سعر دخول الغرفة، صفر يعني مجاني" style="max-width:8rem" />
         </div>
         <button id="room-create" class="full secondary">إنشاء غرفة</button>
         <div id="admin-rooms-list"></div>
         <h3 class="set-h">الهدايا</h3>
-        <p class="sub">الأسعار بالكوينز. تقدر تعدّل الاسم والسعر وتوقف أي هدية.</p>
+        <p class="sub">الأسعار بالكوينز. يمكنك تعديل الاسم والسعر وإيقاف أي هدية.</p>
         <div id="admin-gifts-list"></div>
         <h3 class="set-h">تحيات جاهزة</h3>
-        <p class="sub">كروت بداية الكلام: تحية وسؤال يفتح موضوع. بتظهر فوق خانة الكتابة في الشات، وفي تاب متصل الآن في الرئيسية.</p>
-        <p class="sub" style="margin:.5rem 0 .2rem">كروت تتبعت لولد (صيغة مذكرة):</p> <textarea id="admin-greetings-m" rows="5" aria-label="كروت التحية لولد، صيغة مذكرة، كل سطر كارت" style="width:100%"></textarea> <p class="sub" style="margin:.5rem 0 .2rem">كروت تتبعت لبنت (صيغة مؤنثة):</p> <textarea id="admin-greetings-f" rows="5" aria-label="كروت التحية لبنت، صيغة مؤنثة، كل سطر كارت" style="width:100%;margin-top:.4rem"></textarea>
+        <p class="sub">بطاقات بداية الكلام: تحية وسؤال يفتح موضوع. تظهر فوق خانة الكتابة في الدردشة، وفي تبويب متصل الآن في الرئيسية.</p>
+        <p class="sub" style="margin:.5rem 0 .2rem">بطاقات تُرسَل إلى ولد (صيغة مذكرة):</p> <textarea id="admin-greetings-m" rows="5" aria-label="بطاقات التحية لولد، صيغة مذكرة، كل سطر بطاقة" style="width:100%"></textarea> <p class="sub" style="margin:.5rem 0 .2rem">بطاقات تُرسَل إلى بنت (صيغة مؤنثة):</p> <textarea id="admin-greetings-f" rows="5" aria-label="بطاقات التحية لبنت، صيغة مؤنثة، كل سطر بطاقة" style="width:100%;margin-top:.4rem"></textarea>
         <button id="admin-greetings-save" class="full secondary">حفظ التحيات</button>
         <div id="admin-greetings-msg" class="status" role="status"></div>
         <h3 class="set-h">قفل الميزات بالمستوى</h3>
@@ -419,25 +419,25 @@
             <input id="lvl-rank" inputmode="numeric" placeholder="الترتيب" aria-label="ترتيب المستوى، الأعلى أكبر" style="max-width:6rem" />
           </div>
           <select id="lvl-metric" aria-label="طريقة الكسب">
-            <option value="">بالإدارة بس (مفيش كسب تلقائي)</option>
-            <option value="call_minutes">دقايق مكالمات</option>
-            <option value="room_minutes">دقايق في الغرف</option>
+            <option value="">من الإدارة فقط (لا يوجد كسب تلقائي)</option>
+            <option value="call_minutes">دقائق مكالمات</option>
+            <option value="room_minutes">دقائق في الغرف</option>
             <option value="followers">عدد المتابعين</option>
             <option value="support_given">للداعم: دعم وهدايا أعطاها</option>
             <option value="host_score">للمضيف: دعم مستلم + نشاط الغرف + المتابعين</option>
-            <option value="support_received">دعم مستلم بس</option>
+            <option value="support_received">دعم مستلم فقط</option>
             <option value="activity">نشاط الغرف + المتابعين</option>
           </select>
           <input id="lvl-threshold" inputmode="numeric" placeholder="الحد المطلوب (رقم)" aria-label="الحد المطلوب للكسب" />
-          <label class="check-row"><input type="checkbox" id="lvl-frame" /> إطار حوالين الصورة</label>
+          <label class="check-row"><input type="checkbox" id="lvl-frame" /> إطار حول الصورة</label>
           <label class="check-row"><input type="checkbox" id="lvl-hl" /> تمييز المقعد في الغرفة</label>
           <button id="lvl-save" class="full secondary">حفظ المستوى</button>
           <button id="lvl-cancel" class="full secondary" hidden>إلغاء التعديل</button>
         </div>
         <h4 class="set-h">تعيين مستوى لمستخدم</h4>
         <div class="composer">
-          <input id="lvl-user-q" placeholder="اسم المستخدم" aria-label="دوّر على مستخدم بالاسم" />
-          <button id="lvl-user-go" aria-label="ابحث">دوّر</button>
+          <input id="lvl-user-q" placeholder="اسم المستخدم" aria-label="ابحث عن مستخدم بالاسم" />
+          <button id="lvl-user-go" aria-label="ابحث">ابحث</button>
         </div>
         <div id="lvl-user-results"></div>
         <div id="lvl-assign" hidden>
@@ -482,8 +482,8 @@
         <h2 id="perm-title"></h2>
         <p id="perm-why" class="sub"></p>
         <div class="row-actions">
-          <button id="perm-ok">كمّل</button>
-          <button id="perm-no" class="secondary">مش دلوقتي</button>
+          <button id="perm-ok">أكمل</button>
+          <button id="perm-no" class="secondary">ليس الآن</button>
         </div>
       </div>
     </div>
@@ -508,7 +508,7 @@
         <div class="set-group" id="setg-appearance" hidden>
           <h3 class="set-h" id="setg-appearance-h" tabindex="-1">المظهر والسمات</h3>
           <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
-          <p class="themes-hint" id="themes-hint">اختار ثيم لكل قسم لوحده. التغيير بيتطبق على طول وبيتحفظ لحسابك.</p>
+          <p class="themes-hint" id="themes-hint">اختر سمة لكل قسم على حدة. يُطبَّق التغيير فورًا ويُحفَظ في حسابك.</p>
           <div id="themes-box"></div>
         </div>
 
@@ -553,12 +553,12 @@
         <div class="set-group" id="setg-perm" hidden>
           <h3 class="set-h" id="setg-perm-h" tabindex="-1">الصلاحيات</h3>
           <p id="perm-status" class="sub" role="status"></p>
-          <button id="perm-check" class="full secondary">المايك والكاميرا</button>
+          <button id="perm-check" class="full secondary">الميكروفون والكاميرا</button>
         </div>
 
         <div class="set-group" id="setg-share" hidden>
           <h3 class="set-h" id="setg-share-h" tabindex="-1">المشاركة</h3>
-          <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> شارك التطبيق على واتساب</button>
+          <button id="share-wa" class="full secondary" aria-label="مشاركة رابط التطبيق عبر واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> مشاركة التطبيق عبر واتساب</button>
         </div>
 
         <div class="set-group" id="setg-legal" hidden>
@@ -579,9 +579,9 @@
     <div class="card">
       <h2 id="seat-menu-title">خيارات المقعد</h2>
       <button id="seat-menu-mute" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M3 3l18 18"/></svg></span> كتم</button>
-      <button id="seat-menu-kick" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزله من المقعد</button>
-      <button id="seat-menu-ban" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> اطرده من الغرفة</button>
-      <button id="seat-menu-mod" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg></span> عيّنه مشرف</button>
+      <button id="seat-menu-kick" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> أنزله من المقعد</button>
+      <button id="seat-menu-ban" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> طرده من الغرفة</button>
+      <button id="seat-menu-mod" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg></span> تعيينه مشرفًا</button>
       <button id="seat-menu-report" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span> إبلاغ</button>
       <button id="seat-menu-close" class="full">قفل</button>
     </div>
@@ -589,7 +589,7 @@
 
   <div class="modal" id="invite-modal" hidden>
     <div class="card">
-      <h2 id="invite-text">مكالمة جاية</h2>
+      <h2 id="invite-text">مكالمة واردة</h2>
       <div class="row-actions">
         <button id="accept" class="invite-btn" aria-label="رد على المكالمة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span> رد</button>
         <button id="decline" class="secondary invite-btn" aria-label="رفض المكالمة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span> رفض</button>
@@ -610,13 +610,13 @@
       <h2 id="gift-title" style="margin:0 0 .3rem">هدية</h2>
       <p class="sub" style="margin:0">الهدايا تُخصم من رصيدك.</p>
       <div id="gift-target-box" hidden>
-        <label for="gift-target" class="sub">لمين؟</label>
-        <select id="gift-target" aria-label="اختار مين يستلم الهدية"></select>
+        <label for="gift-target" class="sub">لمن؟</label>
+        <select id="gift-target" aria-label="اختر من يستلم الهدية"></select>
       </div>
-      <div id="gift-grid" class="gift-grid" role="group" aria-label="قايمة الهدايا"></div>
+      <div id="gift-grid" class="gift-grid" role="group" aria-label="قائمة الهدايا"></div>
       <div id="gift-status" class="status" role="status"></div>
       <div style="display:flex;gap:.5rem;margin-top:.6rem">
-        <button id="gift-send" class="full">ابعت</button>
+        <button id="gift-send" class="full">إرسال</button>
         <button id="gift-close" class="full secondary">قفل</button>
       </div>
     </div>
@@ -640,7 +640,7 @@
       <p class="sub">أول مرة تدخل. اسمك ونوعك بس.</p>
       <input id="s-name" type="text" placeholder="الاسم" aria-label="الاسم" />
       <select id="s-gender" aria-label="النوع">
-        <option value="">اختار النوع</option>
+        <option value="">اختر النوع</option>
         <option value="male">ذكر</option>
         <option value="female">أنثى</option>
       </select>
@@ -656,7 +656,7 @@
 
   <nav class="tabs" aria-label="التنقل">
     <button data-go="home" class="active" aria-label="الرئيسية"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg></span>الرئيسية</button>
-    <button data-go="messages" aria-label="الرسايل"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>الرسايل <span id="msgs-badge" class="badge" hidden></span></button>
+    <button data-go="messages" aria-label="الرسائل"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>الرسائل <span id="msgs-badge" class="badge" hidden></span></button>
     <button data-go="rooms" aria-label="الغرف"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>الغرف</button>
     <button data-go="calls" aria-label="المكالمات"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span>المكالمات</button>
     <button data-go="account" aria-label="حسابي"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>حسابي</button>
@@ -692,22 +692,22 @@
   if(!b) return;
   b.addEventListener("click", async () => {
     const url = "https://bkrm79253-lab132.github.io/social-app/";
-    const text = "جرّب تطبيق تواصل — مكالمات ورسايل مع ناس جديدة: " + url;
+    const text = "جرّب تطبيق تواصل — مكالمات ورسائل مع ناس جديدة: " + url;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch(e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   });
 })();
 </script>
 
-<script src="js/13-checkin.js?v=3"></script>
+<script src="js/13-checkin.js?v=4"></script>
 <script src="js/14-leaderboard.js?v=2"></script>
 <script src="js/15-invite.js?v=2"></script>
-<script src="js/16-followers-visitors.js?v=2"></script>
-<script src="js/18-daily-tasks.js?v=4"></script>
-<script src="js/19-admin-rewards.js?v=2"></script>
+<script src="js/16-followers-visitors.js?v=3"></script>
+<script src="js/18-daily-tasks.js?v=5"></script>
+<script src="js/19-admin-rewards.js?v=3"></script>
 <script src="js/20-profile-tidy.js?v=1"></script>
     <script src="js/21-settings-tidy.js?v=1"></script>
 <script src="js/17-a11y-nav.js?v=2"></script>
-<script src="js/12-i18n-and-extras.js?v=13"></script>
+<script src="js/12-i18n-and-extras.js?v=14"></script>
 </body>
 </html>
