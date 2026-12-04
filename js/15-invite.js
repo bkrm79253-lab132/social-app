@@ -10,7 +10,7 @@
     var lo = document.getElementById("logout"); if (!lo) return false;
     box = document.createElement("div"); box.id = "inv-box";
     box.innerHTML = '<h3 class="set-h">ادعو أصحابك</h3>' +
-      '<p class="sub">كل واحد فيكم بياخد 100 كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.</p>' +
+      '<p class="sub" id="inv-note">كل واحد فيكم بياخد 100 كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.</p>' +
       '<p class="sub" id="inv-code" role="status" aria-live="polite"></p>' +
       '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>' +
       '<div id="inv-redeem" hidden><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="كود دعوة صاحبك" aria-label="كود دعوة صاحبك" />' +
@@ -25,6 +25,7 @@
     if (!info) return;
     document.getElementById("inv-code").innerHTML = "";
     document.getElementById("inv-code").textContent = "كودك: " + info.code + " — دعوت " + info.count + " من " + info.max;
+    document.getElementById("inv-note").textContent = "كل واحد فيكم بياخد " + info.reward + " كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.";
     document.getElementById("inv-redeem").hidden = !info.can_redeem;
   }
   async function load() {
@@ -34,7 +35,7 @@
   async function share() {
     if (!info) await load(); if (!info) return;
     var url = "https://bkrm79253-lab132.github.io/social-app/";
-    var text = "جرّب تطبيق تواصل، واستخدم كود دعوتي " + info.code + " وناخد 100 كوينز كل واحد فينا: " + url;
+    var text = "جرّب تطبيق تواصل، واستخدم كود دعوتي " + info.code + " وناخد " + info.reward + " كوينز كل واحد فينا: " + url;
     if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
