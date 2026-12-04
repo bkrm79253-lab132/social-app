@@ -61,7 +61,7 @@ function showView(name) {
   currentView = name;
   try { applyViewTheme(name); } catch (e) {}
   if (name === "settings") { refreshPermStatus(); renderThemeSettings(); }
-  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); renderAdminExtras(); }
+  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAdminAlerts(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); renderAdminExtras(); }
 }
 function showSubTab(name) {
   for (const t of ["msgs","calls","follows"]) {
@@ -293,6 +293,25 @@ async function renderReports() {
       bx.addEventListener("click", async () => { await sb.rpc("admin_mark_report", { p_id: r.id, p_status: "dismissed" }); renderReports(); refreshAdminBadge(); });
       row.appendChild(bx);
     }
+    box.appendChild(row);
+  }
+}
+async function renderAdminAlerts() {
+  if (myRole !== "admin") return;
+  const box = $("admin-alerts");
+  if (!box) return;
+  const { data: alerts } = await sb.rpc("admin_get_alerts", { p_limit: 50 });
+  if (!alerts || !alerts.length) { box.innerHTML = '<p class="sub">لا توجد تنبيهات.</p>'; return; }
+  box.innerHTML = "";
+  for (const a of alerts) {
+    const row = document.createElement("div"); row.className = "row";
+    const nm = document.createElement("span");
+    const d = a.detail || {};
+    nm.textContent = "⚠️ دعوات سريعة: " + (a.display_name || "مستخدم") + " #" + (a.user_code || "") + " — " + (d.count ?? 0) + " مكافأة في ٢٤ ساعة (الحد " + (d.cap ?? 0) + ") — " + new Date(a.created_at).toLocaleDateString("ar-EG");
+    row.appendChild(nm);
+    const bx = document.createElement("button"); bx.textContent = "تمت المراجعة"; bx.className = "secondary";
+    bx.addEventListener("click", async () => { await sb.rpc("admin_clear_alert", { p_id: a.id }); renderAdminAlerts(); });
+    row.appendChild(bx);
     box.appendChild(row);
   }
 }
