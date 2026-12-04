@@ -7,26 +7,21 @@
   var box = null, info = null;
   function build() {
     if (box) return true;
-    var lo = document.getElementById("logout"); if (!lo) return false;
+    var g = document.getElementById("setg-share"); if (!g) return false;
     box = document.createElement("div"); box.id = "inv-box";
     box.innerHTML = '<h3 class="set-h">ادعو أصحابك</h3>' +
-      '<p class="sub" id="inv-note">يحصل كل منكما على 100 كوينز عند دخول صديقك برمزك خلال أول 7 أيام من إنشاء حسابه.</p>' +
+      '<p class="sub" id="inv-note">يحصل كل منكما على 100 كوينز عند دخول صديقك برمزك عند إنشاء حسابه.</p>' +
       '<p class="sub" id="inv-code" role="status" aria-live="polite"></p>' +
-      '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>' +
-      '<div id="inv-redeem" hidden><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="رمز دعوة صديقك" aria-label="رمز دعوة صديقك" />' +
-      '<button id="inv-go">استخدم الكود</button></div></div>' +
-      '<div id="inv-msg" class="status" role="status"></div>';
-    lo.before(box);
+      '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>';
+    g.appendChild(box);
     box.querySelector("#inv-share").addEventListener("click", share);
-    box.querySelector("#inv-go").addEventListener("click", redeem);
     return true;
   }
   function paint() {
     if (!info) return;
     document.getElementById("inv-code").innerHTML = "";
     document.getElementById("inv-code").textContent = "رمزك: " + info.code + " — دعوت " + info.count + " من " + info.max;
-    document.getElementById("inv-note").textContent = "يحصل كل منكما على " + info.reward + " كوينز عند دخول صديقك برمزك خلال أول 7 أيام من إنشاء حسابه.";
-    document.getElementById("inv-redeem").hidden = !info.can_redeem;
+    document.getElementById("inv-note").textContent = "يحصل كل منكما على " + info.reward + " كوينز عند دخول صديقك برمزك عند إنشاء حسابه.";
   }
   async function load() {
     if (!me || !build()) return;
@@ -39,15 +34,7 @@
     if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
-  async function redeem() {
-    var msg = document.getElementById("inv-msg"), v = document.getElementById("inv-input").value.trim();
-    if (!v) { msg.textContent = "اكتب الرمز أولًا."; return; }
-    var r = await sb.rpc("redeem_invite", { p_code: v });
-    if (r.error) { msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
-    msg.textContent = "تم، خدت " + r.data.reward + " كوينز";
-    try { await refreshBalance(); } catch (e) {}
-    load();
-  }
+
   var prev = window.showView;
   window.showView = function (n) { var r = prev.apply(this, arguments); if (n === "account") load(); return r; };
   var t = setInterval(function () { if (me) { clearInterval(t); build(); } }, 800);
