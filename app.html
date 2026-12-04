@@ -87,6 +87,8 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 html.light .switch{ background:rgba(0,0,0,.14); }
 html.light .switch[aria-checked="true"]{ background:var(--accent); }
 #lang-select{ width:100%; min-height:48px; margin:.2rem 0 .9rem; }
+#rnd-choice{ display:flex; flex-direction:column; gap:.5rem; margin-top:.5rem; }
+#rnd-choice[hidden]{ display:none; }
 .gift-adm input[type=text]{ flex:1 1 7rem; min-width:7rem; }
 .gift-adm input[type=number]{ min-width:0; }
 #gift-modal .card{ max-width:24rem; text-align:start; max-height:88vh; overflow-y:auto; }
@@ -303,7 +305,7 @@ a{ color:var(--accent); }
     <span class="badge">تواصل</span>
     <span style="flex:1"></span>
     <button id="notif-bell" class="secondary" aria-label="الإشعارات" style="padding:.3rem .7rem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><span id="notif-badge" hidden style="background:var(--danger); border-radius:999px; padding:0 .4rem; font-size:.75rem; margin-inline-start:.2rem">0</span></button>
-    <span class="sub" style="margin:0">رصيد تجريبي: <b id="balance">...</b></span>
+    <span class="sub" style="margin:0"><b id="balance">...</b></span>
   </header>
 
   <main>
@@ -311,8 +313,11 @@ a{ color:var(--accent); }
       <div class="card">
         <h1>أهلاً <span id="home-name"></span></h1>
         <p id="home-announce" class="sub" role="status" hidden style="border:1px solid var(--gold,#c9a227); padding:.5rem; border-radius:.6rem"></p>
-        <button id="rnd-video" class="full" aria-label="ابدأ مطابقة عشوائية فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة عشوائية فيديو</button>
-        <button id="rnd-voice" class="full secondary" aria-label="ابدأ مطابقة عشوائية صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg></span> مطابقة عشوائية صوت</button>
+        <button id="rnd-open" class="full" aria-label="مطابقة" aria-expanded="false" aria-controls="rnd-choice"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M17 6l4 4-4 4"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9 17 6"/></svg></span> مطابقة</button>
+        <div id="rnd-choice" hidden role="group" aria-label="نوع المطابقة">
+          <button id="rnd-voice" class="full secondary" aria-label="مطابقة صوت"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg></span> مطابقة صوت</button>
+          <button id="rnd-video" class="full secondary" aria-label="مطابقة فيديو"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span> مطابقة فيديو</button>
+        </div>
       </div>
 
       <div class="card">
@@ -378,7 +383,7 @@ a{ color:var(--accent); }
         <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزل من المقعد</button>
         <button id="room-gift-open" class="full secondary" aria-label="ابعت هدية للغرفة أو لحد على المايك"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/></svg></span> هدايا</button>
         <h2 class="set-h">دعم الغرفة</h2>
-        <p class="sub">الدعم من رصيدك التجريبي بس، للتجربة فقط، مش فلوس حقيقية.</p>
+        <p class="sub">الدعم من رصيدك.</p>
         <div class="subtabs" role="group" aria-label="دعم الغرفة">
           <button data-support="10" aria-label="ادعم الغرفة بـ 10">10</button>
           <button data-support="50" aria-label="ادعم الغرفة بـ 50">50</button>
@@ -487,11 +492,11 @@ a{ color:var(--accent); }
     <section id="view-match" hidden>
       <div class="card" id="match-setup">
         <h2 id="match-title">مطابقة عشوائية</h2>
-        <p class="sub">هنوصلك بحد من النوع التاني. تقدر تعمل "التالي" أو "إنهاء" في أي وقت.</p>
-        <p class="sub">احترام متبادل. ممنوع التسجيل أو التصوير. أي إساءة = إبلاغ وحظر فوري. الرصيد للتجربة فقط.</p>
+        <p class="sub">سيتم وصلك بمستخدم من الجنس الآخر.</p>
+        <p class="sub">احترام متبادل. يُمنع التسجيل أو التصوير. الإساءة تعني إبلاغاً وحظراً فورياً.</p>
         <label style="display:flex; gap:.5rem; align-items:center; margin:.6rem 0">
-          <input id="rnd-adult" type="checkbox" aria-label="أؤكد إن عمري ١٨ سنة أو أكتر" />
-          <span>أؤكد إن عمري ١٨ سنة أو أكتر</span>
+          <input id="rnd-adult" type="checkbox" aria-label="أؤكد أن عمري 18 عاماً أو أكثر" />
+          <span>أؤكد أن عمري 18 عاماً أو أكثر</span>
         </label>
         <button id="rnd-start" class="full">ابدأ البحث</button>
         <button class="full secondary" data-go="home">رجوع للرئيسية</button>
@@ -527,7 +532,7 @@ a{ color:var(--accent); }
         </button>
         <p class="sub">ID: <b id="acc-id"></b></p>
         <p class="sub">النوع: <b id="acc-gender"></b></p>
-        <p class="sub">الرصيد التجريبي: <b id="acc-balance"></b> (للتجربة فقط، مش فلوس حقيقية)</p>
+        <p class="sub">رصيدك: <b id="acc-balance"></b></p>
         <h3 class="set-h">ألبوم صوري</h3>
         <input type="file" id="album-image" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة لألبومك، حد أقصى 5 ميجا" />
         <div id="album-msg" class="status" role="status"></div>
@@ -808,7 +813,7 @@ a{ color:var(--accent); }
   <div class="modal" id="gift-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gift-title">
     <div class="card">
       <h2 id="gift-title" style="margin:0 0 .3rem">هدية</h2>
-      <p class="sub" style="margin:0">الهدايا من رصيدك التجريبي بس. للتجربة فقط، مش فلوس حقيقية.</p>
+      <p class="sub" style="margin:0">الهدايا تُخصم من رصيدك.</p>
       <div id="gift-target-box" hidden>
         <label for="gift-target" class="sub">لمين؟</label>
         <select id="gift-target" aria-label="اختار مين يستلم الهدية"></select>
@@ -845,10 +850,10 @@ a{ color:var(--accent); }
         <option value="female">أنثى</option>
       </select>
       <label class="check-row">
-        <input id="s-adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
-        <span>أؤكد إن عمري 18 سنة أو أكتر</span>
+        <input id="s-adult" type="checkbox" aria-label="تأكيد أن العمر 18 عاماً أو أكثر" />
+        <span>أؤكد أن عمري 18 عاماً أو أكثر</span>
       </label>
-      <p class="sub">بالتسجيل أنت موافق إن الكوينز والفاصوليا عملة افتراضية للتجربة، ملهاش قيمة نقدية، ومفيش أي مدفوعات حقيقية في التطبيق.</p>
+      <p class="sub">الكوينز والفاصوليا عملة افتراضية بلا قيمة نقدية.</p>
       <button id="s-save" class="full">حفظ وبدء الاستخدام</button>
       <div id="s-msg" class="status" role="status"></div>
     </div>
@@ -2781,7 +2786,7 @@ async function rndStart() {
   sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
   const rndNeed = rndMode === "video" ? 100 : 50;
   if (myGender === "male" && myCredits < rndNeed) {
-    say("rnd-status", "رصيدك مش كفاية للمطابقة. محتاج " + rndNeed + " كوينز. الرصيد للتجربة فقط، مش فلوس حقيقية.");
+    say("rnd-status", "رصيدك غير كافٍ للمطابقة. تحتاج " + rndNeed + " كوينز.");
     return;
   }
   if (currentRoom) { say("rnd-status", "اخرج من الغرفة الأول وبعدين ابحث"); return; }
@@ -3254,13 +3259,14 @@ $("admin-gates-save").addEventListener("click", async () => {
   say("admin-gates-msg", "اتحفظت");
 });
 
+$("rnd-open").addEventListener("click", () => { const c = $("rnd-choice"); c.hidden = !c.hidden; $("rnd-open").setAttribute("aria-expanded", c.hidden ? "false" : "true"); if (!c.hidden) $("rnd-voice").focus(); });
 $("send").addEventListener("click", sendMsg);
 $("body").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
 async function sendMsg() {
   const body = $("body").value.trim();
   if (!body) return;
   if (room.startsWith("dm_") && myGender === "male" && myCredits < 1) {
-    say("chat-status", "رصيدك مش كفاية تبعت رسالة. الرصيد للتجربة فقط، مش فلوس حقيقية.");
+    say("chat-status", "رصيدك غير كافٍ لإرسال رسالة.");
     return;
   }
   $("body").value = "";
@@ -3334,7 +3340,7 @@ $("logout").addEventListener("click", async () => { await sb.auth.signOut(); win
 $("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("delete-account").addEventListener("click", async () => {
   if (!(await uiConfirm("متأكد إنك عايز تمسح حسابك نهائيًا؟ مفيش رجوع.", { ok: "امسح حسابي", danger: true }))) return;
-  if (!(await uiConfirm("تأكيد أخير: هيتمسح حسابك وبياناتك ورصيدك التجريبي بالكامل.", { ok: "أيوه امسح", danger: true }))) return;
+  if (!(await uiConfirm("تأكيد أخير: سيُحذف حسابك وبياناتك ورصيدك بالكامل.", { ok: "أيوه امسح", danger: true }))) return;
   const { error } = await sb.rpc("delete_my_account");
   if (error) { alert("حصلت مشكلة: " + error.message); return; }
   await sb.auth.signOut();
