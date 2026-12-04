@@ -3694,3 +3694,56 @@ begin
   return jsonb_build_object('reward',v_rw,'balance',v_bal);
 end $function$;
 
+-- d16: تنبيهات الأدمن عند مكافآت دعوة سريعة + عرضها في لوحة الإدارة
+
+create table if not exists public.admin_alerts (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  user_id uuid references public.profiles(id) on delete cascade,
+  detail jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_alerts enable row level security;
+
+CREATE OR REPLACE FUNCTION public.trg_invite_alert()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_cap int := rs('invite_daily_cap')::int; v_today int;
+begin
+  if v_cap <= 0 then return NEW; end if;
+  select count(*) into v_today from invite_redemptions where inviter=NEW.inviter and created_at > now()-interval '1 day';
+  if v_today >= v_cap and not exists(select 1 from admin_alerts where kind='invite_fast' and user_id=NEW.inviter and created_at > now()-interval '1 day') then
+    insert into admin_alerts(kind,user_id,detail) values ('invite_fast',NEW.inviter,jsonb_build_object('count',v_today,'cap',v_cap));
+  end if;
+  return NEW;
+end $function$;
+
+drop trigger if exists invite_alert on public.invite_redemptions;
+create trigger invite_alert after insert on public.invite_redemptions for each row execute function public.trg_invite_alert();
+
+CREATE OR REPLACE FUNCTION public.admin_get_alerts(p_limit integer DEFAULT 50)
+ RETURNS TABLE(id uuid, kind text, user_id uuid, display_name text, user_code bigint, detail jsonb, created_at timestamptz)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
+  return query select a.id, a.kind, a.user_id, coalesce(p.display_name,'مستخدم'), p.user_code, a.detail, a.created_at
+    from admin_alerts a left join profiles p on p.id=a.user_id order by a.created_at desc limit p_limit;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_clear_alert(p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
+  delete from admin_alerts where id=p_id;
+end $function$;
+
