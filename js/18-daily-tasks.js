@@ -1,7 +1,7 @@
 /* ============================================================
    js/18-daily-tasks.js - صفحة المهام اليومية (موديول مستقل)
    Daily tasks page. Server side: tasks_status() / claim_task(id). المهام والمكافآت بتتعدل من لوحة الإدارة (task_defs).
-   كروت الرسايل: كل كارت بيلغي خصم كوين على رسالة خاصة (الولد للبنت).
+   بطاقات الرسائل: كل بطاقة تلغي خصم كوين واحد على رسالة خاصة (من الولد إلى البنت).
    ============================================================ */
 (function () {
   var view = null, gSex = "male";
@@ -27,22 +27,22 @@
   async function load() {
     var list = document.getElementById("tk-list"), cards = document.getElementById("tk-cards");
     var r = await sb.rpc("tasks_status");
-    if (r.error || !r.data) { list.textContent = "مقدرناش نحمّل المهام، جرّب تاني."; return; }
+    if (r.error || !r.data) { list.textContent = "تعذر تحميل المهام، حاول مرة أخرى."; return; }
     var d = r.data; var g = d.my_gender || "male"; gSex = g;
-    if (g === "male") { cards.textContent = "كروت رسايلك: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap; }
-    else { cards.textContent = "مكافآتك فاصوليا بتنزل على رصيدك مباشرة"; }
+    if (g === "male") { cards.textContent = "بطاقات رسائلك: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap; }
+    else { cards.textContent = "تُضاف مكافآتك بالفاصوليا إلى رصيدك مباشرة"; }
     list.textContent = "";
-    if (!d.tasks.length) { list.textContent = "مفيش مهام النهاردة."; return; }
+    if (!d.tasks.length) { list.textContent = "لا توجد مهام اليوم."; return; }
     d.tasks.forEach(function (t) {
       var row = document.createElement("div"); row.className = "online-row";
       var txt = document.createElement("span"); txt.style.flex = "1";
-      var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "فاصوليا") : "كروت رسايل";
+      var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "فاصوليا") : "بطاقات رسائل";
       txt.textContent = t.title + " — " + t.progress + "/" + t.target;
       var sm = document.createElement("small"); sm.textContent = "المكافأة: " + t.reward_amount + " " + unit;
       txt.appendChild(sm); row.appendChild(txt);
-      if (t.claimed) { var ok = document.createElement("b"); ok.textContent = "اتسلمت"; row.appendChild(ok); }
+      if (t.claimed) { var ok = document.createElement("b"); ok.textContent = "تم الاستلام"; row.appendChild(ok); }
       else if (t.claimable) {
-        var b = document.createElement("button"); var cl = g === "male" ? "استلم المكافأة" : "استلمي المكافأة"; b.textContent = cl; b.setAttribute("aria-label", cl + ": " + t.title);
+        var b = document.createElement("button"); var cl = g === "male" ? "استلام المكافأة" : "استلام المكافأة"; b.textContent = cl; b.setAttribute("aria-label", cl + ": " + t.title);
         b.addEventListener("click", function () { claim(t.id, b); }); row.appendChild(b);
       }
       list.appendChild(row);
@@ -51,8 +51,8 @@
   async function claim(id, btn) {
     var msg = document.getElementById("tk-msg"); btn.disabled = true;
     var r = await sb.rpc("claim_task", { p_id: id });
-    if (r.error) msg.textContent = r.error.message || "حصلت مشكلة، جرّب تاني.";
-    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "فاصوليا") : "كروت رسايل"; msg.textContent = (gSex === "male" ? "تم، خدت " : "تم، خدتي ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
+    if (r.error) msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى.";
+    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "فاصوليا") : "بطاقات رسائل"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
     load();
   }
   var prev = window.showView;
