@@ -35,9 +35,9 @@ function renderBody(el, m) {
   if (mm) {
     el.className = "msg-media"; el.textContent = mm[1] === "img" ? "بنحمّل الصورة..." : "بنحمّل الرسالة الصوتية...";
     sb.storage.from("dm-media").createSignedUrl(mm[2], 3600).then(({ data }) => {
-      if (!data || !data.signedUrl) { el.textContent = "الملف مش متاح"; return; }
+      if (!data || !data.signedUrl) { el.textContent = "الملف غير متاح"; return; }
       el.textContent = "";
-      if (mm[1] === "img") { const i = document.createElement("img"); i.className = "media-img"; i.src = data.signedUrl; i.alt = "صورة مبعوتة في الشات"; el.appendChild(i); }
+      if (mm[1] === "img") { const i = document.createElement("img"); i.className = "media-img"; i.src = data.signedUrl; i.alt = "صورة مُرسَلة في الدردشة"; el.appendChild(i); }
       else { const a = document.createElement("audio"); a.controls = true; a.src = data.signedUrl; a.setAttribute("aria-label", "رسالة صوتية"); el.appendChild(a); }
     });
     return;
@@ -55,7 +55,7 @@ function renderBody(el, m) {
   el.textContent = body;
 }
 function setLbl(b, t) { b.setAttribute("aria-label", t); b.dataset.i18narialabel = t; }
-function levelMsg(feature) { const need = gates[feature] || 0; return "الميزة دي بتتفتح من مستوى " + need + ". مستواك دلوقتي " + myRank + "."; }
+function levelMsg(feature) { const need = gates[feature] || 0; return "الميزة دي بتتفتح من مستوى " + need + ". مستواك الآن " + myRank + "."; }
 async function loadGates() {
   const [{ data: st }, { data: rk }] = await Promise.all([sb.from("app_settings").select("key,value").like("key", "gate_%"), sb.rpc("my_level_rank")]);
   gates = {}; (st || []).forEach((r) => { gates[r.key.replace("gate_", "")] = parseInt(r.value, 10) || 0; });
@@ -68,7 +68,7 @@ async function refreshChatExtras(name) {
   if (!isDm) return;
   loadGiftCat();
   await loadGates();
-  const map = { "dm-vcall": ["voice_call", "مكالمة صوت"], "dm-xcall": ["video_call", "مكالمة فيديو"], "dm-photo": ["photo", "ابعت صورة"], "dm-rec": ["voice_msg", "سجّل رسالة صوتية"] };
+  const map = { "dm-vcall": ["voice_call", "مكالمة صوت"], "dm-xcall": ["video_call", "مكالمة فيديو"], "dm-photo": ["photo", "إرسال صورة"], "dm-rec": ["voice_msg", "سجّل رسالة صوتية"] };
   Object.keys(map).forEach((id) => {
     const b = $(id); if (!b) return;
     const [f, label] = map[id];
@@ -115,7 +115,7 @@ async function openGift(ctx) {
 }
 $("gift-close").addEventListener("click", () => { $("gift-modal").hidden = true; });
 $("gift-send").addEventListener("click", async () => {
-  if (!giftSel) { say("gift-status", "اختار هدية الأول"); return; }
+  if (!giftSel) { say("gift-status", "اختر هدية أولًا"); return; }
   if (!giftCtx) return;
   let scope = giftCtx.scope, recv = giftCtx.receiver || null;
   if (scope === "room") { const v = $("gift-target").value; if (v !== "room") { scope = "seat"; recv = v; } }
@@ -137,8 +137,8 @@ $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift(
     list.innerHTML = '<p class="sub">بنحمّل...</p>';
     const { data, error } = await sb.rpc("room_invite_candidates", { p_room: currentRoom.id });
     list.innerHTML = "";
-    if (error) { say("room-invite-msg", "مش قادر أجيب القائمة"); return; }
-    if (!data || !data.length) { list.innerHTML = '<p class="sub">مفيش حد تابعك أو بتتابعه لسه.</p>'; return; }
+    if (error) { say("room-invite-msg", "تعذر جلب القائمة"); return; }
+    if (!data || !data.length) { list.innerHTML = '<p class="sub">لا يوجد أحد يتابعك أو تتابعه بعد.</p>'; return; }
     for (const p of data) {
       const b = document.createElement("button"); b.className = "full secondary";
       b.textContent = "ادعُ " + (p.display_name || "مستخدم");
@@ -162,7 +162,7 @@ function dmCall(mode, feature) {
   const o = otherOfDm(); if (!o) return;
   let meta = null;
   try { Object.values(presence.presenceState()).forEach((arr) => arr.forEach((x) => { if (x.id === o) meta = x; })); } catch (e) {}
-  if (!meta) { say("chat-status", "الشخص ده مش أونلاين دلوقتي"); return; }
+  if (!meta) { say("chat-status", "هذا الشخص ليس متصلًا الآن"); return; }
   invite(meta, mode);
 }
 $("dm-vcall").addEventListener("click", () => dmCall("voice", "voice_call"));
@@ -193,7 +193,7 @@ $("dm-rec").addEventListener("click", async () => {
   if (gated("voice_msg")) return;
   if (!window.MediaRecorder || !navigator.mediaDevices) { say("chat-status", "المتصفح ده مش بيدعم التسجيل"); return; }
   if (!(await ensureMedia(["mic"]))) return;
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { say("chat-status", "المايك مش متاح"); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { say("chat-status", "الميكروفون غير متاح"); return; }
   recChunks = []; recorder = new MediaRecorder(st);
   const mt = (recorder.mimeType || "audio/webm").split(";")[0];
   recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
@@ -203,10 +203,10 @@ $("dm-rec").addEventListener("click", async () => {
     const type = mt.includes("mp4") ? "audio/mp4" : mt.includes("ogg") ? "audio/ogg" : "audio/webm";
     const ext = type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
     const blob = new Blob(recChunks, { type });
-    if (blob.size < 1500) { say("chat-status", "التسجيل قصير أوي"); return; }
+    if (blob.size < 1500) { say("chat-status", "التسجيل قصير جدًا"); return; }
     say("chat-status", "بنبعت الرسالة الصوتية..."); await sendMedia("voice", blob, ext, type);
   };
-  recorder.start(); b.classList.add("rec"); setLbl(b, "وقّف التسجيل وابعت"); say("chat-status", "بنسجل... دوس تاني عشان تبعت");
+  recorder.start(); b.classList.add("rec"); setLbl(b, "أوقف التسجيل وأرسل"); say("chat-status", "نسجل... اضغط مرة أخرى للإرسال");
   recTimer = setTimeout(() => { if (recorder) recorder.stop(); }, 60000);
 });
 
@@ -216,7 +216,7 @@ async function renderAdminExtras() {
   const { data } = await sb.from("gift_catalog").select("*").order("sort");
   (data || []).forEach((g) => {
     const r = document.createElement("div"); r.className = "gift-adm";
-    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالكوينز" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية شغالة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
+    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالكوينز" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية مفعّلة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
     const [nm, pr] = r.querySelectorAll("input[type=text],input[type=number]"); const ck = r.querySelector("input[type=checkbox]");
     nm.value = g.name_ar; pr.value = g.price; ck.checked = g.active;
     r.querySelector("button").addEventListener("click", async () => {
