@@ -52,8 +52,8 @@ $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("delete-account").addEventListener("click", async () => {
-  if (!(await uiConfirm("متأكد إنك عايز تمسح حسابك نهائيًا؟ مفيش رجوع.", { ok: "امسح حسابي", danger: true }))) return;
-  if (!(await uiConfirm("تأكيد أخير: سيُحذف حسابك وبياناتك ورصيدك بالكامل.", { ok: "أيوه امسح", danger: true }))) return;
+  if (!(await uiConfirm("هل أنت متأكد أنك تريد حذف حسابك نهائيًا؟ لا رجوع.", { ok: "حذف حسابي", danger: true }))) return;
+  if (!(await uiConfirm("تأكيد أخير: سيُحذف حسابك وبياناتك ورصيدك بالكامل.", { ok: "نعم، احذف", danger: true }))) return;
   const { error } = await sb.rpc("delete_my_account");
   if (error) { alert("حصلت مشكلة: " + error.message); return; }
   await sb.auth.signOut();
@@ -82,7 +82,7 @@ $("edit-profile-open").addEventListener("click", () => {
 });
 $("ep-save").addEventListener("click", async () => {
   const nm = $("ep-name").value.trim();
-  if (!nm) { $("ep-msg").textContent = "اكتب اسمك الأول"; return; }
+  if (!nm) { $("ep-msg").textContent = "اكتب اسمك أولًا"; return; }
   const h = parseInt($("ep-height").value, 10), w = parseInt($("ep-weight").value, 10), rg = $("ep-region").value.trim();
   const ag = parseInt($("ep-age") ? $("ep-age").value : "", 10);
   const bio = ($("ep-bio") ? $("ep-bio").value : "").trim().slice(0, 160);
@@ -97,7 +97,7 @@ $("ep-save").addEventListener("click", async () => {
   }).eq("id", me.id);
   if (error) { $("ep-msg").textContent = "حصل خطأ في الحفظ: " + error.message; return; }
   myName = nm; myAvatar = epAvatar || ""; myRegion = rg;
-  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بيكي" : "بيك"; $("acc-name").textContent = myName;
+  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك"; $("acc-name").textContent = myName;
   $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
   $("ep-msg").textContent = "اتحفظ";
   if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
@@ -130,9 +130,9 @@ function messagePing() { beep(0.25, 660); if (!prefs("muteVibrate", false) && na
 // notification toggles
 function syncToggle(id, on, labelOn, labelOff) { const b = $(id); if (!b) return; b.setAttribute("aria-checked", on ? "true" : "false"); }
 function initNotifToggles() {
-  syncToggle("tg-sound", !prefs("muteSound", false), svgIc("sound") + " الصوت: شغال", svgIc("mute") + " الصوت: مكتوم");
-  syncToggle("tg-vibrate", !prefs("muteVibrate", false), svgIc("vibrate") + " الاهتزاز: شغال", svgIc("vibrate") + " الاهتزاز: مكتوم");
-  syncToggle("tg-dnd", myDnd, svgIc("moon") + " عدم الإزعاج: شغال", svgIc("moon") + " عدم الإزعاج: مش شغال");
+  syncToggle("tg-sound", !prefs("muteSound", false), svgIc("sound") + " الصوت: مفعّل", svgIc("mute") + " الصوت: مكتوم");
+  syncToggle("tg-vibrate", !prefs("muteVibrate", false), svgIc("vibrate") + " الاهتزاز: مفعّل", svgIc("vibrate") + " الاهتزاز: مكتوم");
+  syncToggle("tg-dnd", myDnd, svgIc("moon") + " عدم الإزعاج: مفعّل", svgIc("moon") + " عدم الإزعاج: غير مفعّل");
 }
 initNotifToggles();
 $("tg-sound").addEventListener("click", () => { try { localStorage.setItem("muteSound", prefs("muteSound", false) ? "0" : "1"); } catch (e) {} initNotifToggles(); });
