@@ -382,6 +382,21 @@ a{ color:var(--accent); }
         <p id="room-info" class="room-info"></p>
         <div id="seats-grid" class="seats" aria-live="polite"></div>
         <p id="room-listeners" class="sub" aria-live="polite"></p>
+        <p id="room-state" class="sub" role="status" hidden></p>
+        <div id="room-mod-box" hidden>
+          <h2 class="set-h">إدارة الغرفة</h2>
+          <div class="set-row"><span class="set-lbl" id="lbl-seatno">رقم المقعد</span><input id="mod-seat-no" type="number" min="1" value="1" style="max-width:6rem" aria-labelledby="lbl-seatno" /></div>
+          <button id="mod-lock-pw" class="full secondary">قفل المقعد بكلمة سر</button>
+          <button id="mod-lock-lvl" class="full secondary">قفل المقعد بمستوى</button>
+          <button id="mod-unlock" class="full secondary">فتح قفل المقعد</button>
+          <button id="mod-mute10" class="full secondary">كتم المقعد ١٠ دقايق</button>
+          <button id="mod-kick10" class="full secondary">طرد من الغرفة ١٠ دقايق</button>
+          <p id="mod-msg" class="status" role="status"></p>
+          <h2 class="set-h">حالة الغرفة</h2>
+          <button id="room-chatlock-5" class="full secondary">هدّي الشات ٥ دقايق</button>
+          <button id="room-miclock-5" class="full secondary">استماع فقط ٥ دقايق</button>
+          <button id="room-unlock-all" class="full secondary">فك القفلين</button>
+        </div>
         <p id="room-support" class="sub" aria-live="polite"></p>
         <h2 class="set-h">الأعضاء</h2>
         <div id="room-members" aria-live="polite"></div>
@@ -1932,7 +1947,10 @@ async function refreshRoomBans() {
 }
 async function refreshRoomSeats() {
   if (!currentRoom) return;
-  const { data } = await sb.from("room_seats").select("seat, user_id, muted").eq("room_id", currentRoom.id);
+  const { data } = await sb.from("room_seats").select("seat, user_id, muted, mute_until").eq("room_id", currentRoom.id);
+  try { const { data: lk } = await sb.from("seat_locks").select("seat, kind, level").eq("room_id", currentRoom.id); seatLocks = new Map((lk || []).map((x) => [x.seat, x])); } catch (e) {}
+  try { const { data: stt } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = stt || null; } catch (e) {}
+  renderRoomState();
   const prevSeat = mySeat;
   roomSeats = new Map();
   const ids = [];
@@ -1960,6 +1978,74 @@ async function refreshRoomSeats() {
   renderSeats();
 }
 
+function fmtLeft(iso) { const ms = new Date(iso).getTime() - Date.now(); const m = Math.max(0, Math.floor(ms / 60000)); const sec = Math.max(0, Math.floor((ms % 60000) / 1000)); return m + ":" + String(sec).padStart(2, "0"); }
+function renderRoomState() {
+  const el = $("room-state"); if (!el) return;
+  const now = Date.now(); const parts = [];
+  if (roomState && roomState.mic_locked_until && new Date(roomState.mic_locked_until).getTime() > now) parts.push("استماع فقط — باقي " + fmtLeft(roomState.mic_locked_until));
+  if (roomState && roomState.chat_locked_until && new Date(roomState.chat_locked_until).getTime() > now) parts.push("الشات مهدّي — باقي " + fmtLeft(roomState.chat_locked_until));
+  el.textContent = parts.join(" • ");
+  el.hidden = !parts.length;
+}
+setInterval(function () { renderRoomState(); }, 1000);
+setInterval(async function () {
+  if (!currentRoom) return;
+  try { const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState(); } catch (e) {}
+}, 10000);
+(function initRoomAdmin() {
+  const seatIdx = function () { const v = parseInt(($("mod-seat-no") || {}).value, 10) || 1; return Math.max(0, Math.min((currentRoom ? currentRoom.seats : 10) - 1, v - 1)); };
+  const msg = function (t) { const m = $("mod-msg"); if (m) m.textContent = t; };
+  const occupant = function () { const row = roomSeats.get(seatIdx()); return row ? row.user_id : null; };
+  if ($("mod-lock-pw")) $("mod-lock-pw").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بكلمة سر", ok: "احفظ" });
+    if (!pw) return;
+    const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "password", p_password: pw });
+    msg(error ? error.message : "المقعد اتقفل بكلمة سر"); refreshRoomSeats();
+  });
+  if ($("mod-lock-lvl")) $("mod-lock-lvl").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const lv = await uiAsk("أقل مستوى يقدر يقعد في مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بمستوى", ok: "احفظ", value: "1" });
+    if (lv == null) return;
+    const n = Math.max(0, parseInt(lv, 10) || 0);
+    const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "level", p_level: n });
+    msg(error ? error.message : "المقعد اتقفل لمستوى " + n + " أو أعلى"); refreshRoomSeats();
+  });
+  if ($("mod-unlock")) $("mod-unlock").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "" });
+    msg(error ? error.message : "اتفتح قفل المقعد"); refreshRoomSeats();
+  });
+  if ($("mod-mute10")) $("mod-mute10").addEventListener("click", async function () {
+    const uid = occupant(); if (!currentRoom) return;
+    if (!uid) { msg("المقعد فاضي"); return; }
+    const { error } = await sb.rpc("mod_mute_temp", { p_room: currentRoom.id, p_user: uid, p_minutes: 10 });
+    msg(error ? error.message : "اتكتم ١٠ دقايق"); refreshRoomSeats();
+  });
+  if ($("mod-kick10")) $("mod-kick10").addEventListener("click", async function () {
+    const uid = occupant(); if (!currentRoom) return;
+    if (!uid) { msg("المقعد فاضي"); return; }
+    const ok = await uiConfirm("أطرد اللي في المقعد ده من الغرفة ١٠ دقايق؟", { title: "طرد مؤقت", danger: true, ok: "اطرد" });
+    if (!ok) return;
+    const { error } = await sb.rpc("mod_kick_temp", { p_room: currentRoom.id, p_user: uid, p_minutes: 10 });
+    msg(error ? error.message : "اتطرد ١٠ دقايق"); refreshRoomSeats();
+  });
+  if ($("room-chatlock-5")) $("room-chatlock-5").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 5, p_mic_min: 0 });
+    msg(error ? error.message : "الشات مهدّي ٥ دقايق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
+  });
+  if ($("room-miclock-5")) $("room-miclock-5").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 0, p_mic_min: 5 });
+    msg(error ? error.message : "الغرفة استماع فقط ٥ دقايق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
+  });
+  if ($("room-unlock-all")) $("room-unlock-all").addEventListener("click", async function () {
+    if (!currentRoom) return;
+    const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 0, p_mic_min: 0 });
+    msg(error ? error.message : "اتفك القفلين"); roomState = null; renderRoomState();
+  });
+})();
 function renderSeats() {
   const box = $("seats-grid"); if (!box || !currentRoom) return;
   const state = roomChan2 ? roomChan2.presenceState() : {};
@@ -1979,6 +2065,7 @@ function renderSeats() {
       const nm = document.createElement("b"); nm.textContent = nm0 + (row.user_id === currentRoom.owner ? " (صاحب الغرفة)" : roomMods.has(row.user_id) ? " (مشرف)" : "") + lvlBadges(row.user_id); nm.style.fontSize = ".8rem";
       const mic = document.createElement("span"); mic.className = "ic"; mic.setAttribute("aria-hidden", "true"); mic.innerHTML = ICONS[row.muted ? "mute" : "mic"];
       seat.append(av, nm, mic);
+      if (row.mute_until && new Date(row.mute_until).getTime() > Date.now()) { const mu = document.createElement("small"); mu.className = "sub"; mu.textContent = "مكتوم " + Math.ceil((new Date(row.mute_until).getTime() - Date.now()) / 60000) + " د"; seat.appendChild(mu); }
       seat.setAttribute("role", "button");
       if (row.user_id === me.id) {
         seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
@@ -1988,9 +2075,11 @@ function renderSeats() {
         seat.addEventListener("click", () => openSeatMenu(row, prof));
       }
     } else {
-      const t = document.createElement("span"); t.className = "sub"; t.textContent = "فاضي";
-      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "اقعد"; b.style.padding = ".35rem .7rem";
-      b.setAttribute("aria-label", "اقعد في مقعد " + (i + 1));
+      const lkk = seatLocks.get(i);
+      const t = document.createElement("span"); t.className = "sub";
+      t.textContent = lkk ? (lkk.kind === "password" ? "مقفول بكلمة سر" : "مقفول لمستوى " + (lkk.level || 0)) : "فاضي";
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = lkk ? "مقفول" : "اقعد"; b.style.padding = ".35rem .7rem";
+      b.setAttribute("aria-label", (lkk ? "مقعد " + (i + 1) + " مقفول، دوس عشان تحاول تقعد" : "اقعد في مقعد " + (i + 1)));
       b.addEventListener("click", (e) => { e.stopPropagation(); takeSeat(i); });
       seat.append(t, b);
     }
@@ -2000,6 +2089,7 @@ function renderSeats() {
   const listeners = occupants.filter((o) => !seatedIds.has(o.id) && !myBlocks.has(o.id) && !roomBans.has(o.id));
   const lb = $("room-listeners");
   lb.textContent = listeners.length ? "بيستمعوا دلوقتي: " + listeners.map((o) => o.name || "مستخدم").join("، ") : "مفيش حد بيستمع دلوقتي";
+  if ($("room-mod-box")) $("room-mod-box").hidden = !amRoomMod();
   if (amRoomMod()) {
     for (const o of listeners) {
       if (o.id === me.id) continue;
@@ -2015,9 +2105,17 @@ function renderSeats() {
   }
 }
 
+let seatLocks = new Map(), roomState = null;
 async function takeSeat(i) {
   if (roomSeats.has(i) && roomSeats.get(i).user_id !== me.id) { alert("المقعد ده اتاخد"); return; }
-  const { error } = await sb.rpc("take_seat", { p_room: currentRoom.id, p_seat: i });
+  const lk = seatLocks.get(i);
+  let pw = null;
+  if (lk && lk.kind === "level" && (typeof myRank === "number" ? myRank : 0) < (lk.level || 0)) { alert("المقعد ده لمستوى " + (lk.level || 0) + " أو أعلى. مستواك " + (typeof myRank === "number" ? myRank : 0) + "."); return; }
+  if (lk && lk.kind === "password") {
+    pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (i + 1), { title: "المقعد مقفول", ok: "اقعد" });
+    if (pw == null) return;
+  }
+  const { error } = await sb.rpc("take_seat", { p_room: currentRoom.id, p_seat: i, p_password: pw });
   if (error) { alert(error.message); return; }
   const micOk = await ensureMedia(["mic"]);
   if (!micOk) { await sb.rpc("set_seat_muted", { p_room: currentRoom.id, p_muted: true }); }
