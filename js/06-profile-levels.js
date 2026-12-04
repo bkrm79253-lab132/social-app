@@ -79,30 +79,30 @@ async function openProfile(uid, hint) {
     const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
     bblk.setAttribute("aria-label", "حظر " + name);
     bblk.addEventListener("click", async () => {
-      if (!(await uiConfirm("تحظر " + name + "؟ مش هيقدر يكلمك أو يشوفك.", { ok: "حظر", danger: true }))) return;
+      if (!(await uiConfirm("تحظر " + name + "؟ لن يستطيع محادثتك أو رؤيتك.", { ok: "حظر", danger: true }))) return;
       await sb.rpc("block_user", { p_target: uid });
       await refreshBlocks(); showView(profileBack);
     });
     const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
     brp.setAttribute("aria-label", "إبلاغ عن " + name);
     brp.addEventListener("click", async () => {
-      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
+      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_user", { p_target: uid, p_reason: reason });
-      uiSay("وصل البلاغ للإدارة. شكرًا.");
+      uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
     });
     actions.append(bfol, bm, bv, bvd, balb, bblk, brp);
   }
   box.appendChild(actions);
   // their posts
-  const ph = document.createElement("h2"); ph.textContent = "البوستات"; box.appendChild(ph);
+  const ph = document.createElement("h2"); ph.textContent = "المنشورات"; box.appendChild(ph);
   if (uid !== me.id && !myFollowing.has(uid)) {
     const pn = document.createElement("p"); pn.className = "sub";
-    pn.textContent = "بوستات " + name + " متاحة للمتابعين بس. تابعه عشان تشوفها.";
+    pn.textContent = "منشورات " + name + " متاحة للمتابعين فقط. تابعه لتراها.";
     box.appendChild(pn); return;
   }
   const { data: posts } = await sb.from("posts").select("id, author, body, image_path, created_at").eq("author", uid).order("created_at", { ascending: false }).limit(50);
-  if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "مفيش بوستات لسه."; box.appendChild(pn); return; }
+  if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "مفيش منشورات لسه."; box.appendChild(pn); return; }
   const prLite = { display_name: name, avatar };
   for (const post of posts) box.appendChild(postCard(post, prLite));
 }
@@ -111,7 +111,7 @@ $("profile-back").addEventListener("click", () => showView(profileBack));
 // ---------- levels ----------
 const levelCache = new Map();
 const levelTs = new Map();
-const LVL_METRIC_AR = { call_minutes: "دقايق مكالمات", room_minutes: "دقايق غرف", followers: "متابعين", support_given: "نقطة دعم وهدايا", support_received: "نقطة دعم مستلم", activity: "نقطة نشاط", host_score: "نقطة استضافة" };
+const LVL_METRIC_AR = { call_minutes: "دقائق المكالمات", room_minutes: "دقائق الغرف", followers: "متابعين", support_given: "نقطة دعم وهدايا", support_received: "نقطة دعم مستلم", activity: "نقطة نشاط", host_score: "نقطة استضافة" };
 async function loadLevels(ids) {
   const need = [...new Set(ids)].filter((id) => id && (!levelCache.has(id) || Date.now() - (levelTs.get(id) || 0) > 60000));
   if (!need.length) return;
@@ -146,7 +146,7 @@ async function renderAdminLevels() {
   const box = $("levels-list"); box.innerHTML = "";
   const mname = LVL_METRIC_AR; let lastKind = null;
   for (const l of adminLevels) {
-    if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمين (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
+    if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمون (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
     nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " — من " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
@@ -159,10 +159,10 @@ async function renderAdminLevels() {
       $("lvl-frame").checked = l.perk_frame; $("lvl-hl").checked = l.perk_highlight; $("lvl-cancel").hidden = false;
       $("lvl-name").focus();
     });
-    const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> امسح'; bd.setAttribute("aria-label", "امسح");
-    bd.setAttribute("aria-label", "امسح مستوى " + l.name);
+    const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> حذف'; bd.setAttribute("aria-label", "حذف");
+    bd.setAttribute("aria-label", "حذف مستوى " + l.name);
     bd.addEventListener("click", async () => {
-      if (!(await uiConfirm("تمسح مستوى " + l.name + "؟", { ok: "امسح", danger: true }))) return;
+      if (!(await uiConfirm("تمسح مستوى " + l.name + "؟", { ok: "حذف", danger: true }))) return;
       const { error } = await sb.rpc("admin_delete_level", { p_id: l.id });
       if (error) alert(error.message);
       levelCache.clear(); renderAdminLevels();
@@ -195,14 +195,14 @@ $("lvl-user-go").addEventListener("click", async () => {
   const q = $("lvl-user-q").value.trim(); const box = $("lvl-user-results"); box.innerHTML = "";
   if (!q) return;
   const { data } = await sb.rpc("search_users", { p_q: q });
-  if (!data || !data.length) { box.innerHTML = '<p class="sub">مفيش حد بالاسم ده.</p>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<p class="sub">لا يوجد أحد بهذا الاسم.</p>'; return; }
   for (const p of data) {
     const b = document.createElement("button"); b.className = "secondary full"; b.textContent = (p.display_name || "مستخدم") + (p.region ? " - " + p.region : "");
     b.addEventListener("click", async () => {
       assignUser = p;
       const { data: info } = await sb.rpc("admin_user_level_info", { p_user: p.id });
       const i = (info && info[0]) || {};
-      $("lvl-assign-info").textContent = (p.display_name || "مستخدم") + " — دقايق مكالمات: " + (i.call_minutes ?? 0) + " — دقايق غرف: " + (i.room_minutes ?? 0) + " — متابعين: " + (i.followers ?? 0);
+      $("lvl-assign-info").textContent = (p.display_name || "مستخدم") + " — دقائق المكالمات: " + (i.call_minutes ?? 0) + " — دقائق الغرف: " + (i.room_minutes ?? 0) + " — متابعين: " + (i.followers ?? 0);
       fillLevelSelect($("lvl-sup-sel"), "supporter", i.sup_level, i.sup_blocked);
       fillLevelSelect($("lvl-host-sel"), "host", i.host_level, i.host_blocked);
       $("lvl-assign").hidden = false; box.innerHTML = "";
