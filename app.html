@@ -63,7 +63,7 @@ nav.tabs button .ico { display:inline-flex; width:1.35rem; height:1.35rem; }
 .greet-row{ display:flex; gap:6px; overflow-x:auto; padding:.45rem 0 .1rem; }
 .greet-row[hidden]{ display:none; }
 .greet-row button{ white-space:nowrap; padding:.3rem .85rem; border-radius:999px; font-size:.85rem; min-height:38px; background:var(--card2); color:var(--text); border:1px solid var(--card-border); }
-.online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
+body.lite *, body.lite *::before, body.lite *::after{ animation:none!important; transition:none!important; } body.lite{ background-image:none!important; } body.lite .card, body.lite .seat, body.lite .chat-profile, body.lite .set-list{ box-shadow:none!important; backdrop-filter:none!important; } body.lite .avatar.frame{ box-shadow:none!important; } body.lite .gift-grid button, body.lite .greet-row button, body.lite .greet-cards button{ box-shadow:none!important; } .online-row{ display:flex; gap:10px; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--card-border); flex-wrap:wrap; } .online-row small{ display:block; } .greet-cards{ display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:.2rem 0 .5rem; } .greet-cards button{ min-height:40px; padding:.35rem .8rem; border-radius:999px; font-size:.85rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); text-align:start; } .gift-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:.6rem 0; }
 .gift-grid button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:.6rem .2rem; background:var(--card2); color:var(--text); border:1px solid var(--card-border); border-radius:12px; font-size:.82rem; min-height:84px; }
 .gift-grid button[aria-pressed="true"]{ outline:2px solid var(--accent); }
 .gift-grid svg, .msg-gift svg, .gift-adm svg{ width:28px; height:28px; fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -776,7 +776,7 @@ a{ color:var(--accent); }
           <div class="set-row"><span class="set-lbl" id="lbl-dnd">عدم الإزعاج</span><button id="tg-dnd" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-dnd"><span class="knob" aria-hidden="true"></span></button></div><div class="set-row"><span class="set-lbl" id="lbl-lastseen">إظهار آخر ظهور</span><button id="tg-lastseen" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-lastseen"><span class="knob" aria-hidden="true"></span></button></div>
         </div>
 
-        <h3 class="set-h">الصلاحيات</h3>
+        <h3 class="set-h">الأداء</h3> <div class="set-list" role="group" aria-label="الأداء"> <div class="set-row"><span class="set-lbl" id="lbl-lite">وضع التخفيف (أقل حركة وخلفيات)</span><button id="tg-lite" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-lite"><span class="knob" aria-hidden="true"></span></button></div> </div> <h3 class="set-h">الصلاحيات</h3>
         <p id="perm-status" class="sub" role="status"></p>
         <button id="perm-check" class="full secondary">المايك والكاميرا</button>
 
@@ -3018,6 +3018,18 @@ async function loadGreetCards() {
   if (!greetCardsCache) { const { data } = await sb.from("greetings").select("text_ar,gender").eq("active", true).order("sort"); greetCardsCache = data || []; }
   return greetCardsCache;
 }
+function applyLite(on) { document.body.classList.toggle("lite", !!on); const b = $("tg-lite"); if (b) b.setAttribute("aria-checked", on ? "true" : "false"); }
+function liteInit() {
+  const saved = localStorage.getItem("lite_mode");
+  const conn = navigator.connection || {};
+  const weak = !!(conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ""));
+  const lowEnd = !!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !!(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+  const on = saved === "on" ? true : saved === "off" ? false : (weak || lowEnd);
+  applyLite(on);
+  const b = $("tg-lite");
+  if (b) b.addEventListener("click", () => { const now = !document.body.classList.contains("lite"); try { localStorage.setItem("lite_mode", now ? "on" : "off"); } catch (e) {} applyLite(now); });
+}
+liteInit();
 function homeTab(which) {
   const on = which === "online";
   if ($("home-online")) $("home-online").hidden = !on;
