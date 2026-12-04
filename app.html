@@ -3065,6 +3065,7 @@ function renderBody(el, m) {
   }
   el.textContent = body;
 }
+function setLbl(b, t) { b.setAttribute("aria-label", t); b.dataset.i18narialabel = t; }
 function levelMsg(feature) { const need = gates[feature] || 0; return "الميزة دي بتتفتح من مستوى " + need + ". مستواك دلوقتي " + myRank + "."; }
 async function loadGates() {
   const [{ data: st }, { data: rk }] = await Promise.all([sb.from("app_settings").select("key,value").like("key", "gate_%"), sb.rpc("my_level_rank")]);
@@ -3084,7 +3085,7 @@ async function refreshChatExtras(name) {
     const [f, label] = map[id];
     const locked = myRank < (gates[f] || 0);
     b.classList.toggle("locked", locked);
-    b.setAttribute("aria-label", locked ? label + "، مقفولة. تتفتح من مستوى " + (gates[f] || 0) : label);
+    setLbl(b, locked ? label + "، مقفولة. تتفتح من مستوى " + (gates[f] || 0) : label);
     const old = b.querySelector(".lock"); if (old) old.remove();
     if (locked) b.insertAdjacentHTML("beforeend", '<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>');
   });
@@ -3181,14 +3182,14 @@ $("dm-rec").addEventListener("click", async () => {
   recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
   recorder.onstop = async () => {
     st.getTracks().forEach((t) => t.stop()); recorder = null;
-    b.classList.remove("rec"); b.setAttribute("aria-label", "سجّل رسالة صوتية");
+    b.classList.remove("rec"); setLbl(b, "سجّل رسالة صوتية");
     const type = mt.includes("mp4") ? "audio/mp4" : mt.includes("ogg") ? "audio/ogg" : "audio/webm";
     const ext = type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
     const blob = new Blob(recChunks, { type });
     if (blob.size < 1500) { say("chat-status", "التسجيل قصير أوي"); return; }
     say("chat-status", "بنبعت الرسالة الصوتية..."); await sendMedia("voice", blob, ext, type);
   };
-  recorder.start(); b.classList.add("rec"); b.setAttribute("aria-label", "وقّف التسجيل وابعت"); say("chat-status", "بنسجل... دوس تاني عشان تبعت");
+  recorder.start(); b.classList.add("rec"); setLbl(b, "وقّف التسجيل وابعت"); say("chat-status", "بنسجل... دوس تاني عشان تبعت");
   recTimer = setTimeout(() => { if (recorder) recorder.stop(); }, 60000);
 });
 
