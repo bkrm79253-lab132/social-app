@@ -2462,7 +2462,7 @@ async function renderAdminLevels() {
     if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمين (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " ≥ " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
+    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " — من " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
     const be = document.createElement("button"); be.className = "secondary"; be.textContent = "تعديل";
     be.setAttribute("aria-label", "تعديل مستوى " + l.name);
     be.addEventListener("click", () => {
