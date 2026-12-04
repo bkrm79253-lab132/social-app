@@ -4,20 +4,13 @@
    المكافأة (كروت رسايل أو كوينز) والأرقام بتتغير من لوحة الإدارة (جدول reward_settings).
    ============================================================ */
 (function () {
-  function quick() {
-    var c = document.getElementById("home-quick"); if (c) return c;
-    var home = document.getElementById("view-home"), first = home && home.querySelector(".card");
-    if (!first) return null;
-    c = document.createElement("div"); c.className = "card"; c.id = "home-quick";
-    c.innerHTML = '<h2>نشاطك</h2>'; first.after(c); return c;
-  }
   var box = null;
   function build() {
     if (box) return true;
-    var q = quick(); if (!q) return false;
+    var tc = document.getElementById("tk-cards"); if (!tc) return false;
     box = document.createElement("div"); box.id = "ci-box";
     box.innerHTML = '<p id="ci-status" class="sub" role="status" aria-live="polite"></p><button id="ci-btn" class="full">تسجيل الحضور اليومي</button>';
-    q.insertBefore(box, q.children[1] || null);
+    tc.after(box);
     box.querySelector("#ci-btn").addEventListener("click", go);
     return true;
   }
@@ -46,5 +39,5 @@
   }
   var prev = window.showView;
   window.showView = function (n) { var r = prev.apply(this, arguments); if (n === "home") load(); return r; };
-  var t = setInterval(function () { if (me) { clearInterval(t); load(); } }, 800);
+  var t = setInterval(function () { if (me && document.getElementById("tk-cards")) { clearInterval(t); load(); } }, 800);
 })();
