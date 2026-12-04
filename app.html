@@ -3059,8 +3059,10 @@ function renderBody(el, m) {
     const rest = body.slice(6);
     const g = giftCat.find((x) => rest.startsWith(x.name_ar));
     el.className = "msg-gift";
-    el.innerHTML = g ? giftSvg(g.icon) : "";
-    const t = document.createElement("span"); t.textContent = body; el.appendChild(t);
+    const t = document.createElement("span"); t.textContent = body;
+    if (g) el.innerHTML = giftSvg(g.icon);
+    else loadGiftCat().then((c) => { const g2 = c.find((x) => rest.startsWith(x.name_ar)); if (g2 && !el.querySelector("svg")) el.insertAdjacentHTML("afterbegin", giftSvg(g2.icon)); });
+    el.appendChild(t);
     return;
   }
   el.textContent = body;
