@@ -410,7 +410,7 @@ a{ color:var(--accent); }
         <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> انزل من المقعد</button>
                 <button id="room-invite-open" class="full secondary" aria-label="ادعُ صاحبك للغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صاحبك</button>
         <div id="room-invite-box" hidden>
-          <h2 class="set-h">ادعو مين؟</h2>
+          <h2 class="set-h">ادعُ مين؟</h2>
           <p class="sub">هيوصله إشعار، ولما يضغط عليه يفتح الغرفة على طول.</p>
           <div id="room-invite-list"></div>
           <p id="room-invite-msg" class="status" role="status" aria-live="polite"></p>
@@ -576,7 +576,7 @@ a{ color:var(--accent); }
           <h3 class="set-h">الانضمام لوكالة</h3>
           <div class="composer">
             <input id="join-agency-code" inputmode="numeric" placeholder="كود الوكالة" aria-label="كود الوكالة من الوكيل" />
-            <button id="join-agency-go">انضمي</button>
+            <button id="join-agency-go" aria-label="دخول بالكود">دخول بالكود</button>
           </div>
           <div id="join-agency-msg" class="status" role="status"></div>
         </div>
@@ -687,7 +687,7 @@ a{ color:var(--accent); }
         <div id="admin-gates"></div>
         <button id="admin-gates-save" class="full secondary">حفظ الأقفال</button>
         <div id="admin-gates-msg" class="status" role="status"></div>
-        <h3 class="set-h">المستويات (داعمين ومضيفين)</h3>
+        <h3 class="set-h">المستويات (الداعمين والمضيفين)</h3>
         <p class="sub">تُكتسب المستويات بالنشاط والتفاعل، ويمكن للإدارة تعيينها يدويًا. بدون شراء.</p>
         <div id="levels-list"></div>
         <div class="card" style="margin:.5rem 0">
