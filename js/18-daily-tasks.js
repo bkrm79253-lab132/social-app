@@ -5,18 +5,12 @@
    ============================================================ */
 (function () {
   var view = null, gSex = "male";
-  function quick() {
-    var c = document.getElementById("home-quick"); if (c) return c;
-    var home = document.getElementById("view-home"), first = home && home.querySelector(".card");
-    if (!first) return null;
-    c = document.createElement("div"); c.className = "card"; c.id = "home-quick";
-    c.innerHTML = '<h2>نشاطك</h2>'; first.after(c); return c;
-  }
   function build() {
     if (view) return;
-    var main = document.querySelector("main"), q = quick(); if (!main || !q) return;
-    var b = document.createElement("button"); b.id = "tk-open"; b.className = "full secondary"; b.style.marginTop = ".5rem"; b.textContent = "المهام اليومية";
-    q.appendChild(b);
+    var main = document.querySelector("main"); if (!main) return;
+    var anchor = document.getElementById("fv-box") || document.getElementById("acc-levels"); if (!anchor || !anchor.parentNode) return;
+    var b = document.createElement("button"); b.id = "tk-open"; b.className = "full secondary"; b.style.marginTop = ".5rem"; b.textContent = "المهام";
+    anchor.after(b);
     view = document.createElement("section"); view.id = "view-tasks"; view.hidden = true;
     view.innerHTML = '<div class="card"><h2 id="tk-title" tabindex="-1">المهام اليومية</h2>' +
       '<p class="sub" id="tk-cards" role="status" aria-live="polite"></p><div id="tk-list"></div><div id="tk-msg" class="status" role="status" aria-live="polite"></div>' +
