@@ -1716,7 +1716,7 @@ async function renderNotifications() {
       go.textContent = "ادخل الغرفة";
       go.setAttribute("aria-label", "ادخل الغرفة اللي اتدعيت ليها");
       go.addEventListener("click", async () => {
-        const { data: rm } = await sb.from("rooms").select("*").eq("id", n.room).maybeSingle();
+        const { data: rlist2 } = await sb.rpc("rooms_list"); const rm = (rlist2 || []).find((x) => x.id === n.room);
         if (!rm) { alert("الغرفة دي مش موجودة"); return; }
         await joinRoomGate(rm);
       });
@@ -2108,10 +2108,10 @@ function renderSeats() {
       seat.setAttribute("role", "button");
       if (speakingUsers.has(row.user_id)) { seat.classList.add("speaking"); const spk = document.createElement("small"); spk.className = "sub speaking-lbl"; spk.textContent = "بيتكلم"; seat.appendChild(spk); }
       if (row.user_id === me.id) {
-        seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك");
+        seat.setAttribute("aria-label", "مقعدك — دوس عشان " + (seatMuted ? "تفتح" : "تكتم") + " المايك" + (speakingUsers.has(row.user_id) ? " — بيتكلم" : ""));
         seat.addEventListener("click", toggleMuteSeat);
       } else {
-        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (lvlNames(row.user_id) ? " — " + lvlNames(row.user_id) : "") + (row.muted ? " صامت" : "") + " — دوس للخيارات");
+        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (lvlNames(row.user_id) ? " — " + lvlNames(row.user_id) : "") + (row.muted ? " صامت" : "") + (speakingUsers.has(row.user_id) ? " — بيتكلم" : "") + " — دوس للخيارات");
         seat.addEventListener("click", () => openSeatMenu(row, prof));
       }
     } else {
