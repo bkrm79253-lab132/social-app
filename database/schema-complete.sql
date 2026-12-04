@@ -3646,3 +3646,51 @@ begin
   return jsonb_build_object('reward',v_rw,'balance',v_bal);
 end $function$;
 
+-- d15: حد يومي للمُحيل قابل للتعديل من لوحة الأدمن (افتراضي 5، 0 = بلا حد)
+
+insert into reward_settings(key,value) values ('invite_daily_cap','5') on conflict (key) do nothing;
+
+CREATE OR REPLACE FUNCTION public.admin_set_reward_setting(p_key text, p_value text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare x int;
+begin
+  if not is_admin() then raise exception 'هذه العملية للمشرفين فقط'; end if;
+  if p_key in ('cards_daily_cap','cards_max_balance','invite_reward','invite_max','call_rate_voice','call_rate_video','starting_balance','dm_cost','support_max','invite_daily_cap') then
+    x := p_value::int;
+    if (p_key='cards_daily_cap' and x>100) or (p_key='cards_max_balance' and x>1000) or (p_key='invite_reward' and x>10000) or (p_key='invite_max' and x>1000) or (p_key='invite_daily_cap' and (x<0 or x>1000)) then raise exception 'الرقم خارج الحد المسموح'; end if;
+  end if;
+  insert into reward_settings(key,value) values (p_key,p_value) on conflict (key) do update set value=excluded.value;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.redeem_invite(p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_me uuid := auth.uid(); v_inv uuid; v_code text := upper(trim(coalesce(p_code,''))); v_created timestamptz; v_bal int; v_rw int := rs('invite_reward')::int; v_cap int := rs('invite_daily_cap')::int; v_today int;
+begin
+  if v_me is null then raise exception 'يجب تسجيل الدخول أولًا'; end if;
+  if is_effectively_suspended(v_me) then raise exception 'حسابك موقوف'; end if;
+  if exists(select 1 from invite_redemptions where invitee=v_me) then raise exception 'لقد استخدمت كود دعوة من قبل'; end if;
+  if exists(select 1 from user_devices d join user_devices d2 on d2.device_id=d.device_id and d2.user_id<>d.user_id where d.user_id=v_me) then
+    raise exception 'كود الدعوة غير متاح من هذا الجهاز';
+  end if;
+  select created_at into v_created from profiles where id=v_me;
+  if v_created is null or v_created < now()-interval '7 days' then raise exception 'كود الدعوة للحسابات الجديدة فقط، في أول 7 أيام'; end if;
+  select user_id into v_inv from invite_codes where code=v_code;
+  if v_inv is null or v_inv=v_me or is_effectively_suspended(v_inv) then raise exception 'الكود غير صحيح'; end if;
+  if v_cap > 0 then
+    select count(*) into v_today from invite_redemptions where inviter=v_inv and created_at > now()-interval '1 day';
+    if v_today >= v_cap then raise exception 'هذا الكود وصل للحد اليومي، جرّب بكرة'; end if;
+  end if;
+  insert into invite_redemptions(invitee,inviter,code,reward) values (v_me,v_inv,v_code,v_rw);
+  update balances set credits=credits+v_rw, updated_at=now() where user_id in (v_me,v_inv);
+  select credits into v_bal from balances where user_id=v_me;
+  return jsonb_build_object('reward',v_rw,'balance',v_bal);
+end $function$;
+
