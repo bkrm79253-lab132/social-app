@@ -86,6 +86,7 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
       <input id="adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
       <span>أؤكد إن عمري 18 سنة أو أكتر</span>
     </label>
+    <input id="invite-code" type="text" maxlength="12" autocapitalize="characters" placeholder="رمز الدعوة (اختياري)" aria-label="رمز الدعوة (اختياري)" />
     <p class="sub" style="margin:.6rem 0 0">بتسجيلك إنت موافق على <a href="terms.html">شروط الخدمة</a> و<a href="privacy.html">سياسة الخصوصية</a>.</p>
     <button id="login" class="full">دخول</button>
     <button id="signup" class="full secondary">إنشاء حساب جديد</button>
@@ -152,6 +153,13 @@ document.getElementById("signup").addEventListener("click", async () => {
   }
   const { error: loginError } = await sb.auth.signInWithPassword({ email, password });
   if (loginError) return say(loginError.message);
+  const code = document.getElementById("invite-code").value.trim();
+  if (code) {
+    try {
+      const { error: invErr } = await sb.rpc("redeem_invite", { p_code: code });
+      if (invErr) { say("تم إنشاء حسابك، لكن رمز الدعوة: " + (invErr.message || "غير صحيح")); setTimeout(() => { window.location.href = "app.html"; }, 2500); return; }
+    } catch (e) {}
+  }
   window.location.href = "app.html";
 });
 
