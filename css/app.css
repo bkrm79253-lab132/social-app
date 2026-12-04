@@ -296,3 +296,6 @@ a{ color:var(--accent); }
 .logo-mark{ border-radius:18px; background:var(--accent); border:0; box-shadow:none; }
 .room-info{ color:var(--muted); font-size:.84rem; }
 .video-box{ border-radius:16px; border-color:var(--card-border); }
+/* شريط التمرير: لون هادي بدل الأبيض في الوضع الداكن / Scrollbar colors (dark mode no longer white) */
+html{ scrollbar-color:#5a4a3e transparent; }
+html.light{ scrollbar-color:#b9a898 transparent; }
