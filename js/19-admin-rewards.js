@@ -4,7 +4,8 @@
    الصلاحية والحدود بتتأكد في قاعدة البيانات، مش في الواجهة بس.
    ============================================================ */
 (function () {
-  var KINDS = [["room_minutes", "دقايق في الغرف"], ["follow_girls", "متابعة بنات"], ["message_girls", "رسايل لبنات"], ["call_girls", "مكالمات مع بنات"], ["gift_girls", "هدايا لبنات"]];
+  var KINDS = [["room_minutes", "دقايق في الغرف"], ["follow_girls", "متابعة بنات"], ["message_girls", "رسايل لبنات"], ["call_girls", "مكالمات مع بنات"], ["gift_girls", "هدايا لبنات"], ["recv_gift_value", "هدايا مستلمة بقيمة"]];
+  var AUD = [["all", "الكل"], ["male", "للولاد"], ["female", "للبنات"]];
   var SET = [["checkin_reward_type", "نوع مكافأة الحضور (cards كروت أو coins كوينز)"], ["checkin_cards", "كروت الحضور لكل يوم في السلسلة، بفاصلة (آخر رقم بيتكرر)"], ["checkin_coins", "كوينز الحضور لكل يوم، بفاصلة"], ["cards_daily_cap", "أقصى كروت في اليوم من كل المصادر"], ["cards_max_balance", "أقصى رصيد كروت للشخص"], ["invite_reward", "مكافأة الدعوة بالكوينز لكل طرف"], ["invite_max", "أقصى عدد دعوات للكود"]];
   var built = false, body = null;
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
@@ -31,7 +32,7 @@
     var t = await sb.from("task_defs").select("*").order("sort");
     (t.data || []).forEach(function (d) { body.appendChild(taskForm(d)); });
     var add = el("button", { type: "button", class: "full secondary" }, "إضافة مهمة جديدة");
-    add.addEventListener("click", function () { var f = taskForm({ id: null, title: "", kind: "follow_girls", target: 1, min_seconds: 0, reward_type: "cards", reward_amount: 1, enabled: true, sort: 99 }); body.insertBefore(f, add); var i = f.querySelector("input"); if (i) i.focus(); });
+    add.addEventListener("click", function () { var f = taskForm({ id: null, title: "", kind: "follow_girls", target: 1, min_seconds: 0, reward_type: "cards", reward_amount: 1, enabled: true, sort: 99, audience: "all" }); body.insertBefore(f, add); var i = f.querySelector("input"); if (i) i.focus(); });
     body.appendChild(add);
   }
   function taskForm(d) {
@@ -39,16 +40,17 @@
     var title = el("input", { type: "text", maxlength: "80" }); title.value = d.title;
     var kind = el("select"); KINDS.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.kind) o.selected = true; kind.appendChild(o); });
     var target = num(d.target, 1, 1000), mins = num(d.min_seconds, 0, 3600), rtype = el("select");
-    [["cards", "كروت رسايل"], ["coins", "كوينز"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
+    [["cards", "كروت رسايل"], ["coins", "كوينز (فاصوليا للبنات)"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
     var amt = num(d.reward_amount, 1, 1000), sort = num(d.sort, 0, 999);
+    var aud = el("select"); AUD.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === (d.audience || "all")) o.selected = true; aud.appendChild(o); });
     var en = el("input", { type: "checkbox" }); en.checked = !!d.enabled;
     var enl = el("label", { style: "display:flex;gap:.5rem;align-items:center;margin:.3rem 0" }); enl.appendChild(en); enl.appendChild(el("span", null, "المهمة شغالة"));
     var save = el("button", { type: "button" }, "حفظ المهمة"), del = el("button", { type: "button", class: "danger" }, "حذف المهمة"), msg = el("div", { class: "status", role: "status" });
     f.appendChild(field("اسم المهمة", title)); f.appendChild(field("نوع المهمة", kind)); f.appendChild(field("العدد المطلوب (دقايق أو عدد أشخاص مختلفين)", target));
-    f.appendChild(field("أقل مدة للمكالمة بالثواني (للمكالمات بس)", mins)); f.appendChild(field("نوع المكافأة", rtype)); f.appendChild(field("قيمة المكافأة", amt)); f.appendChild(field("الترتيب", sort));
+    f.appendChild(field("أقل مدة للمكالمة بالثواني (للمكالمات بس)", mins)); f.appendChild(field("مين يشوف المهمة", aud)); f.appendChild(field("نوع المكافأة", rtype)); f.appendChild(field("قيمة المكافأة", amt)); f.appendChild(field("الترتيب", sort));
     f.appendChild(enl); f.appendChild(save); f.appendChild(del); f.appendChild(msg);
     save.addEventListener("click", async function () {
-      var r = await sb.rpc("admin_task_save", { p_id: d.id, p_title: title.value, p_kind: kind.value, p_target: parseInt(target.value, 10), p_min_seconds: parseInt(mins.value, 10) || 0, p_reward_type: rtype.value, p_reward_amount: parseInt(amt.value, 10), p_enabled: en.checked, p_sort: parseInt(sort.value, 10) || 0 });
+      var r = await sb.rpc("admin_task_save", { p_id: d.id, p_title: title.value, p_kind: kind.value, p_target: parseInt(target.value, 10), p_min_seconds: parseInt(mins.value, 10) || 0, p_reward_type: rtype.value, p_reward_amount: parseInt(amt.value, 10), p_enabled: en.checked, p_sort: parseInt(sort.value, 10) || 0, p_audience: aud.value });
       if (r.error) { msg.textContent = "ماتحفظش: " + (r.error.message || ""); return; } d.id = r.data; msg.textContent = "اتحفظت";
     });
     var armed = false;
