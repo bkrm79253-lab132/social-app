@@ -18,7 +18,7 @@ function joinPresence() {
         if (rndSearching || inRandomCall) { presence.send({ type: "broadcast", event: "decline", payload: { to: payload.from.id } }); return; }
         if (payload.from && myBlocks.has(payload.from.id)) return;
         partner = payload.from; callMode = payload.mode; callId = payload.call_id || null; iAmCaller = false;
-        say("invite-text", payload.from.name + (payload.mode === "video" ? " عايز مكالمة فيديو" : " عايز مكالمة صوت"));
+        say("invite-text", payload.from.name + (payload.mode === "video" ? " يريد مكالمة فيديو" : " يريد مكالمة صوت"));
         $("invite-modal").hidden = false;
         startRing();
       }
@@ -76,17 +76,17 @@ function renderPeople() {
       const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
       bblk.setAttribute("aria-label", "حظر " + (p.name || "مستخدم"));
       bblk.addEventListener("click", async () => {
-        if (!(await uiConfirm("تحظر " + (p.name || "المستخدم ده") + "؟ مش هيقدر يكلمك أو يشوفك.", { ok: "حظر", danger: true }))) return;
+        if (!(await uiConfirm("تحظر " + (p.name || "المستخدم ده") + "؟ لن يستطيع محادثتك أو رؤيتك.", { ok: "حظر", danger: true }))) return;
         await sb.rpc("block_user", { p_target: p.id });
         await refreshBlocks(); renderPeople();
       });
       const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
       brp.setAttribute("aria-label", "إبلاغ عن " + (p.name || "مستخدم"));
       brp.addEventListener("click", async () => {
-        const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "ابعت البلاغ" });
+        const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
         if (reason === null) return;
         await sb.rpc("report_user", { p_target: p.id, p_reason: reason });
-        uiSay("وصل البلاغ للإدارة. شكرًا.");
+        uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
       });
       const bfol2 = document.createElement("button"); bfol2.className = "secondary";
       const isF2 = myFollowing.has(p.id);
@@ -108,14 +108,14 @@ function renderPeople() {
     }
   }
   if (!count) {
-    box.innerHTML = '<p class="sub">مفيش حد متاح دلوقتي.</p>';
-    if (mini) mini.innerHTML = '<p class="sub">مفيش حد أونلاين غيرك دلوقتي.</p>';
+    box.innerHTML = '<p class="sub">لا يوجد أحد متاح الآن.</p>';
+    if (mini) mini.innerHTML = '<p class="sub">لا يوجد أحد متصل غيرك الآن.</p>';
     return;
   }
   if (mini) {
     const head = document.createElement("p");
     head.className = "sub";
-    head.textContent = count + " متصل دلوقتي";
+    head.textContent = count + " متصل الآن";
     mini.appendChild(head);
     for (const p of online.slice(0, 5)) {
       const b = document.createElement("button");
@@ -130,12 +130,12 @@ function renderPeople() {
 }
 
 async function invite(p, mode) {
-  if (currentRoom) { alert("اخرج من الغرفة الأول وبعدين اعمل مكالمة"); return; }
-  if (client || partner) { say("call-status", "فيه مكالمة شغالة بالفعل"); return; }
-  if (p.dnd) { showView("calls"); say("call-status", p.name + " مش متاح دلوقتي (وضع عدم الإزعاج)"); return; }
+  if (currentRoom) { alert("اخرج من الغرفة أولًا ثم أجرِ المكالمة"); return; }
+  if (client || partner) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
+  if (p.dnd) { showView("calls"); say("call-status", p.name + " غير متاح الآن (وضع عدم الإزعاج)"); return; }
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
-  say("call-status", "بنكلم " + p.name + "...");
+  say("call-status", "نكلّم " + p.name + "...");
   $("call-idle").hidden = true; $("call-active").hidden = false;
   presence.send({ type: "broadcast", event: "invite", payload: { to: p.id, from: { id: me.id, name: myName, gender: myGender }, mode } });
 }
@@ -202,16 +202,16 @@ async function rndTick() {
     clearInterval(rndTimer); rndTimer = null; rndSearching = false;
     try { await sb.rpc("match_leave"); } catch (e) {}
     $("match-setup").hidden = false; $("match-searching").hidden = true;
-    say("rnd-status", "مفيش حد متاح دلوقتي. جرب تاني بعد شوية.");
+    say("rnd-status", "لا يوجد أحد متاح الآن. حاول مرة أخرى بعد قليل.");
     return;
   }
-  if (rndElapsed % 15 === 0) say("rnd-wait", "لسه بنوار على حد متاح... مر " + rndElapsed + " ثانية");
+  if (rndElapsed % 15 === 0) say("rnd-wait", "ما زلنا نبحث عن شخص متاح... " + rndElapsed + " ثانية");
   await rndPoll();
 }
 
 async function rndStart() {
   if (!rndMode) { say("rnd-status", "اختار نوع المطابقة الأول"); return; }
-  if (!$("rnd-adult").checked) { say("rnd-status", "لازم تؤكد إن عمرك ١٨ سنة أو أكتر الأول"); return; }
+  if (!$("rnd-adult").checked) { say("rnd-status", "يجب أن تؤكد أن عمرك ١٨ سنة أو أكثر أولًا"); return; }
   localStorage.setItem("rnd-adult-ok", "1");
   sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
   const rndNeed = rndMode === "video" ? 100 : 50;
@@ -219,8 +219,8 @@ async function rndStart() {
     say("rnd-status", "رصيدك غير كافٍ للمطابقة. تحتاج " + rndNeed + " كوينز.");
     return;
   }
-  if (currentRoom) { say("rnd-status", "اخرج من الغرفة الأول وبعدين ابحث"); return; }
-  if (client || partner) { say("rnd-status", "فيه مكالمة شغالة بالفعل"); return; }
+  if (currentRoom) { say("rnd-status", "اخرج من الغرفة أولًا ثم ابحث"); return; }
+  if (client || partner) { say("rnd-status", "هناك مكالمة جارية بالفعل"); return; }
   rndSearching = true; rndElapsed = 0;
   $("match-setup").hidden = true; $("match-searching").hidden = false;
   $("rnd-mode-title").textContent = rndMode === "video" ? "مطابقة فيديو عشوائية" : "مطابقة صوت عشوائية";
@@ -239,13 +239,13 @@ $("rnd-cancel").addEventListener("click", async () => {
 $("rnd-next").addEventListener("click", async () => {
   if (!inRandomCall) return;
   await endCall(true);
-  say("rnd-status", "بندور على حد تاني...");
+  say("rnd-status", "نبحث عن شخص آخر...");
   await rndStart();
 });
 
 // ---------- calls ----------
 $("join-voice").addEventListener("click", async () => {
-  if (currentRoom) { alert("اخرج من الغرفة الأول وبعدين اعمل مكالمة"); return; }
+  if (currentRoom) { alert("اخرج من الغرفة أولًا ثم أجرِ المكالمة"); return; }
   callMode = "voice"; partner = null; callId = null; iAmCaller = false;
   $("call-idle").hidden = true; $("call-active").hidden = false;
   await startCall($("channel").value.trim() || CHANNEL);
@@ -265,7 +265,7 @@ async function getJoinArgs(chan) {
 
 async function startCall(chan) {
   showView("calls");
-  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "المكالمة اتقفلت لأن الصلاحية مش متاحة"); if (inRandomCall) say("rnd-status", "المكالمة محتاجة إذن المايك" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
+  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "أُغلقت المكالمة لأن الصلاحية غير متاحة"); if (inRandomCall) say("rnd-status", "المكالمة محتاجة إذن المايك" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("rnd-next").hidden = !inRandomCall;
   $("videos").hidden = callMode !== "video";
@@ -370,12 +370,12 @@ $("end").addEventListener("click", async () => {
   if (wasRnd) say("rnd-status", "المكالمة خلصت. تقدر تبدأ بحث جديد.");
 });
 $("block-btn").addEventListener("click", async () => {
-  if (!partner) return say("call-status", "مفيش طرف للحظر");
+  if (!partner) return say("call-status", "لا يوجد طرف للحظر");
   const wasRnd = inRandomCall;
   await sb.from("blocks").insert({ blocker: me.id, blocked: partner.id });
   myBlocks.add(partner.id);
   await endCall(true);
-  if (wasRnd) say("rnd-status", "تم الحظر. مش هيتوصلك تاني.");
+  if (wasRnd) say("rnd-status", "تم الحظر. لن يتواصل معك مرة أخرى.");
   else say("call-status", "تم الحظر");
 });
 $("mute").addEventListener("click", async () => {
@@ -385,12 +385,12 @@ $("mute").addEventListener("click", async () => {
   $("mute").textContent = muted ? "إلغاء الكتم" : "كتم";
 });
 $("report").addEventListener("click", async () => {
-  if (!partner) return say("call-status", "مفيش طرف للإبلاغ عنه");
+  if (!partner) return say("call-status", "لا يوجد طرف للإبلاغ عنه");
   const wasRnd = inRandomCall;
   await sb.from("reports").insert({ reporter: me.id, reported: partner.id, reason: "بلاغ من مكالمة" });
   await sb.from("blocks").insert({ blocker: me.id, blocked: partner.id });
   myBlocks.add(partner.id);
   await endCall(true);
-  if (wasRnd) say("rnd-status", "تم الإبلاغ والحظر. مش هيتوصلك تاني.");
+  if (wasRnd) say("rnd-status", "تم الإبلاغ والحظر. لن يتواصل معك مرة أخرى.");
   else say("call-status", "تم الإبلاغ والحظر");
 });
