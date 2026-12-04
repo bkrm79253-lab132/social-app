@@ -1,7 +1,7 @@
 /* ============================================================
    js/13-checkin.js - الحضور اليومي ومكافأة السلسلة (موديول مستقل)
    Daily check-in with streak reward. Server side: daily_checkin() / checkin_status().
-   المكافأة (بطاقات رسائل أو كوينز) والأرقام بتتغير من لوحة الإدارة (جدول reward_settings).
+   المكافأة (بطاقات الدردشة أو كوينز) والأرقام بتتغير من لوحة الإدارة (جدول reward_settings).
    ============================================================ */
 (function () {
   var box = null;
@@ -16,7 +16,7 @@
   }
   function show(s) {
     var el = document.getElementById("ci-status"); if (!el) return;
-    var u = s.type === "coins" ? "كوينز" : "بطاقات رسائل";
+    var u = s.type === "coins" ? "كوينز" : "بطاقات الدردشة";
     el.textContent = s.done ? "تم تسجيل حضورك اليوم. سلسلة الحضور: " + s.streak + " يوم"
       : "سلسلة الحضور: " + s.streak + " يوم. مكافأة اليوم: " + s.next_reward + " " + u;
   }
@@ -32,7 +32,7 @@
       if (r.error) { el.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
       var d = r.data;
       if (d.already) el.textContent = "تم تسجيل حضورك اليوم. سلسلة الحضور: " + d.streak + " يوم";
-      else el.textContent = "تم تسجيل الحضور: +" + d.reward + " " + (d.type === "coins" ? "كوينز" : "بطاقات رسائل") + " — سلسلة " + d.streak + " يوم";
+      else el.textContent = "تم تسجيل الحضور: +" + d.reward + " " + (d.type === "coins" ? "كوينز" : "بطاقات الدردشة") + " — سلسلة " + d.streak + " يوم";
       if (d.type === "coins") { try { await refreshBalance(); } catch (e) {} }
     } catch (e) { el.textContent = "حدثت مشكلة، حاول مرة أخرى."; }
     finally { btn.disabled = false; }
