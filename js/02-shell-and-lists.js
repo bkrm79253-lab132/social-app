@@ -44,7 +44,7 @@ function renderThemeSettings() {
     if (v) myThemes[k] = v; else delete myThemes[k];
     applyViewTheme(currentView);
     const { error } = await sb.from("profiles").update({ app_themes: myThemes }).eq("id", me.id);
-    if (error) uiSay("تعذر حفظ السمة، حاول مرة أخرى.");
+    if (error) uiSay("تعذر حفظ السمة. يُرجى إعادة المحاولة.");
   }));
 }
 
@@ -140,7 +140,7 @@ async function renderConvos() {
   const box = $("convo-list"); box.innerHTML = "";
   const lobbyBtn = document.createElement("button");
   lobbyBtn.className = "person"; lobbyBtn.style.width = "100%";
-  lobbyBtn.setAttribute("aria-label", "افتح الغرفة العامة");
+  lobbyBtn.setAttribute("aria-label", "فتح الغرفة العامة");
   lobbyBtn.textContent = "الغرفة العامة";
   lobbyBtn.addEventListener("click", async () => { $("convo-list").hidden = true; $("chat-box").hidden = false; await joinRoom("lobby", "الغرفة العامة"); });
   box.appendChild(lobbyBtn);
@@ -181,7 +181,7 @@ async function renderConvos() {
     const pv = document.createElement("span"); pv.className = "sub"; pv.style.flex = "1";
     pv.textContent = (m.sender === me.id ? "أنت: " : "") + (m.body || "").slice(0, 40);
     const bopen = document.createElement("button"); bopen.textContent = "فتح"; bopen.className = "secondary";
-    bopen.setAttribute("aria-label", "افتح المحادثة مع " + otherName);
+    bopen.setAttribute("aria-label", "فتح المحادثة مع " + otherName);
     bopen.addEventListener("click", async () => { $("convo-list").hidden = true; $("chat-box").hidden = false; await joinRoom(rm, "محادثة مع " + otherName); });
     const bdel = document.createElement("button"); bdel.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span> حذف'; bdel.className = "secondary"; bdel.setAttribute("aria-label", "حذف");
     bdel.setAttribute("aria-label", "حذف المحادثة مع " + otherName);
