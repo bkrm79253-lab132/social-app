@@ -73,10 +73,10 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
   <div class="card">
     <div class="logo-mark" aria-hidden="true">ت</div>
     <h1>تواصل</h1>
-    <p class="sub">مكالمات ورسايل مع ناس جديدة</p>
+    <p class="sub">مكالمات ورسائل مع أشخاص جدد</p>
     <input id="name" type="text" placeholder="الاسم (لحساب جديد)" aria-label="الاسم" />
-    <input id="email" type="email" placeholder="الإيميل" aria-label="الإيميل" />
-    <input id="password" type="password" placeholder="كلمة السر (6 حروف أو أكثر)" aria-label="كلمة السر" />
+    <input id="email" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
+    <input id="password" type="password" placeholder="كلمة السر (6 أحرف أو أكثر)" aria-label="كلمة السر" />
     <select id="gender" aria-label="النوع">
       <option value="">اختر النوع</option>
       <option value="male">ذكر</option>
@@ -90,23 +90,24 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
     <input id="invite-code" type="text" maxlength="12" autocapitalize="characters" placeholder="رمز الدعوة (اختياري)" aria-label="رمز الدعوة (اختياري)" />
     <p class="sub" style="margin:.6rem 0 0">بتسجيلك فإنك توافق على <a href="terms.html">شروط الخدمة</a> و<a href="privacy.html">سياسة الخصوصية</a>.</p>
     <button id="signup" class="full">إنشاء حساب</button>
-    <p class="sub" style="margin:.55rem 0 0">لديك حساب بالفعل؟ استخدم زر دخول.</p>
+    <p class="sub" style="margin:.55rem 0 0">لديك حساب بالفعل؟</p>
     <button id="login" class="full secondary">دخول</button>
     <hr style="width:100%; border-color:var(--card-border); margin:1rem 0;" />
-    <h2 style="font-size:1rem; margin:0;">دخول من غير كلمة سر</h2>
-    <p class="sub">أدخل بريدك الإلكتروني وسنرسل إليك رابطًا. افتح البريد واضغط على الرابط للدخول مباشرة.</p>
-    <input id="ml-email" type="email" placeholder="الإيميل" aria-label="الإيميل للدخول برابط" />
+    <h2 style="font-size:1rem; margin:0;">الدخول بدون كلمة سر</h2>
+    <p class="sub">يُرسل رابط إلى بريدك الإلكتروني، والدخول يتم بفتح الرابط مباشرة.</p>
+    <input id="ml-email" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني للدخول برابط" />
     <button id="magic" class="full secondary">إرسال رابط الدخول</button>
     <button id="share-wa" class="full secondary" aria-label="مشاركة رابط التطبيق عبر واتساب">مشاركة التطبيق عبر واتساب</button>
     <div id="msg" class="status" role="status" aria-live="polite"></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=29"></script>
+  <script src="config.js?v=104"></script>
   <script>
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const msgEl = document.getElementById("msg");
-const say = (t) => (msgEl.textContent = t);
+const say = (t) => { msgEl.textContent = t; try { msgEl.scrollIntoView({ block: "nearest" }); } catch (e) {} };
+const arErr = (m) => { const s = String(m || ""); if (/Invalid login credentials/i.test(s)) return "بيانات الدخول غير صحيحة."; if (/already registered/i.test(s)) return "هذا البريد مسجل بالفعل. يمكن استخدام زر الدخول."; if (/Password should be at least/i.test(s)) return "كلمة السر قصيرة. الحد الأدنى 6 أحرف."; if (/valid email|invalid format/i.test(s)) return "البريد الإلكتروني غير صالح."; if (/not confirmed/i.test(s)) return "البريد الإلكتروني غير مؤكد بعد."; return "تعذّرت العملية. يمكن إعادة المحاولة."; };
 
 sb.auth.getSession().then(({ data }) => {
   if (data.session) window.location.href = "app.html";
@@ -117,20 +118,20 @@ document.getElementById("login").addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return say(error.message);
+  if (error) return say(arErr(error.message));
   window.location.href = "app.html";
 });
 
 document.getElementById("magic").addEventListener("click", async () => {
   const email = document.getElementById("ml-email").value.trim();
-  if (!email) return say("الإيميل مطلوب أولًا");
+  if (!email) return say("البريد الإلكتروني مطلوب");
   say("جارٍ إرسال الرابط...");
   const { error } = await sb.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true, emailRedirectTo: new URL("app.html", window.location.href).href },
   });
-  if (error) return say("حدثت مشكلة: " + error.message);
-  say("تم إرسال الرابط إلى الإيميل. بفتح الرسالة والضغط على الرابط يتم الدخول.");
+  if (error) return say("تعذّر إرسال الرابط. يمكن إعادة المحاولة.);
+  say("تم إرسال الرابط إلى البريد الإلكتروني. الدخول يتم بفتح الرسالة والضغط على الرابط.");
 });
 
 document.getElementById("signup").addEventListener("click", async () => {
@@ -146,7 +147,7 @@ document.getElementById("signup").addEventListener("click", async () => {
 
   say("...");
   const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) return say(error.message);
+  if (error) return say(arErr(error.message));
   if (data.user) {
     const { error: pErr } = await sb
       .from("profiles")
