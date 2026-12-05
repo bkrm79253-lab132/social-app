@@ -154,12 +154,12 @@
     const path = me.id + "/avatar-" + Date.now() + ".jpg";
     say("جارٍ الرفع...");
     const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true, cacheControl: "3600" });
-    if (up.error) { say("الرفع فشل: " + (up.error.message || "جرّب تاني")); return; }
+    if (up.error) { say("تعذّر رفع الصورة. يمكن إعادة المحاولة."); return; }
     const { data: pub } = sb.storage.from("avatars").getPublicUrl(path);
     const url = pub && pub.publicUrl;
     if (!url) { say("تعذّر الحصول على رابط الصورة."); return; }
     const upd = await sb.from("profiles").update({ avatar_url: url }).eq("id", me.id);
-    if (upd.error) { say("الحفظ فشل: " + (upd.error.message || "جرّب تاني")); return; }
+    if (upd.error) { say("تعذّر حفظ التغييرات. يمكن إعادة المحاولة."); return; }
     try { myAvatarUrl = url; } catch (e) { window.myAvatarUrl = url; }
     document.querySelectorAll("#acc-avatar, #profile-box > .person:first-of-type .avatar").forEach((el) => setAvatar(el, url, ""));
     say("تم تحديث صورتك.");
@@ -202,7 +202,8 @@
       r.addEventListener("click", async () => {
         r.disabled = true;
         const { error } = await sb.from("reports").insert({ reporter: me.id, reported: box.dataset.uid, reason: "بلاغ عن صورة الملف" });
-        r.textContent = error ? "البلاغ ماحصلش، جرّب تاني" : "تم إرسال البلاغ";
+        r.textContent = error ? "تعذّر إرسال البلاغ. يمكن إعادة المحاولة." : "تم إرسال البلاغ.";
+        if (error) r.disabled = false;
       });
       host.appendChild(r);
     }
