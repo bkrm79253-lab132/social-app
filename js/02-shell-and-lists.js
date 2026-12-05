@@ -551,7 +551,13 @@ async function renderAccLevels() {
       const mine = lvlOf(me.id)[kind];
       const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
       const p = document.createElement("p"); p.className = "sub";
-      p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لم تصل إلى مستوى حتى الآن") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصل إلى أعلى مستوى" : ""));
+      {
+        const add = (x) => p.appendChild(document.createTextNode(x));
+        const ic = () => { const sp = document.createElement("span"); sp.className = "lvl-badge lvl-badge-inline"; sp.setAttribute("aria-hidden", "true"); try { sp.innerHTML = BADGE_ICONS[kind] || ""; } catch (e) {} p.appendChild(sp); };
+        add(kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ");
+        if (mine) { ic(); add(" " + mine.name + " (مستوى " + mine.rank + ")"); } else { add("لم تصل إلى مستوى حتى الآن"); }
+        if (nxt) { add(" — التالي: "); ic(); add(" " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")"); } else if (mine) { add(" — وصل إلى أعلى مستوى"); }
+      }
       box.appendChild(p);
     }
   } catch (e) {}
