@@ -98,6 +98,7 @@ html.light .switch[aria-checked="true"]{ background:var(--accent); }
 .iconbtn{ width:46px; height:46px; padding:0; border-radius:13px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1px solid var(--card-border); color:var(--text); }
 .iconbtn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 
+/* فقاعات الرسائل: القواعد الأساسية هنا، والتنسيق النهائي في قسم «حبر ورمل» أسفل الملف */
 .m { max-width:82%; padding:.55rem .85rem; border-radius:1rem; background:rgba(255,255,255,.1); }
 .m.mine { align-self:flex-start; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
 .m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
@@ -144,9 +145,6 @@ html.light header.bar { background:rgba(255,255,255,.8); }
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.22);
 }
 
-.m { max-width:82%; padding:.55rem .85rem; border-radius:1rem; background:rgba(255,255,255,.1); }
-.m.mine { align-self:flex-start; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
-.m small { display:block; opacity:.75; font-size:.72rem; margin-bottom:.15rem; }
 .composer { display:flex; gap:.5rem; }
 .composer input { flex:1; margin:0; }
 .subtabs { display:flex; gap:.4rem; margin:.4rem 0 .8rem; }
@@ -176,7 +174,6 @@ a { color:#a5b4fc; }
 html.light { --bg:#eef2ff; --bg2:#e0e7ff; --card:#ffffff; --card-border:#d1d5db; --text:#111827; --muted:#4b5563; }
 html.light nav.tabs { background:#ffffff; }
 html.light input, html.light select { background:#f3f4f6; }
-html.light .m { background:rgba(0,0,0,.06); }
 html.light header.bar { background:rgba(255,255,255,.8); }
 #theme-toggle { position:fixed; top:.7rem; inset-inline-end:.7rem; z-index:50; padding:.5rem .7rem; font-size:1rem; }
 
