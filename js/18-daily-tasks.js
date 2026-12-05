@@ -30,13 +30,13 @@
     if (r.error || !r.data) { list.textContent = "تعذر تحميل المهام، حاول مرة أخرى."; return; }
     var d = r.data; var g = d.my_gender || "male"; gSex = g;
     if (g === "male") { cards.textContent = "بطاقات الدردشة: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap; }
-    else { cards.textContent = "تُضاف مكافآتك بالفاصوليا إلى رصيدك مباشرة"; }
+    else { cards.textContent = "تُضاف مكافآتك بالماسات إلى رصيدك مباشرة"; }
     list.textContent = "";
     if (!d.tasks.length) { list.textContent = "لا توجد مهام اليوم."; return; }
     d.tasks.forEach(function (t) {
       var row = document.createElement("div"); row.className = "online-row";
       var txt = document.createElement("span"); txt.style.flex = "1";
-      var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "فاصوليا") : "بطاقات الدردشة";
+      var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة";
       txt.textContent = t.title + " — " + t.progress + "/" + t.target;
       var sm = document.createElement("small"); sm.textContent = "المكافأة: " + t.reward_amount + " " + unit;
       txt.appendChild(sm); row.appendChild(txt);
@@ -52,7 +52,7 @@
     var msg = document.getElementById("tk-msg"); btn.disabled = true;
     var r = await sb.rpc("claim_task", { p_id: id });
     if (r.error) msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى.";
-    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "فاصوليا") : "بطاقات الدردشة"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
+    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
     load();
   }
   var prev = window.showView;
