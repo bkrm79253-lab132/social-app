@@ -111,7 +111,7 @@ function openGreetCards(row, p) {
 async function sendGreeting(p, text) {
   const st = $("home-online-status");
   if (!me || !p || !text) return;
-  if (myGender === "male" && myCredits < 1) { st.textContent = "رصيدك غير كافٍ لإرسال رسالة."; return; }
+  if (myGender === "male" && myCredits < dmCostNow()) { st.textContent = "رصيدك غير كافٍ لإرسال رسالة."; return; }
   const { error } = await sb.from("messages").insert({ room: dmRoom(me.id, p.id), body: text.slice(0, 300), sender: me.id, sender_name: myName });
   if (error) { st.textContent = "تعذّر إرسال التحية. يمكن إعادة المحاولة."; return; }
   st.textContent = "تم إرسال التحية إلى " + (p.display_name || "مستخدم") + ".";
