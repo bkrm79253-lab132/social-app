@@ -179,7 +179,16 @@
       msg.className = "sub av-msg";
       msg.setAttribute("role", "status");
       b.addEventListener("click", () => changeAvatar(msg));
-      host.appendChild(b);
+      const editBtn = [].slice.call(box.querySelectorAll("button")).filter(function (x) { return /تعديل الملف/.test(x.textContent || ""); })[0];
+      if (editBtn) {
+        const row = document.createElement("div");
+        row.className = "av-actions";
+        editBtn.parentNode.insertBefore(row, editBtn);
+        row.appendChild(editBtn);
+        row.appendChild(b);
+      } else {
+        host.appendChild(b);
+      }
       if (host !== box) host.parentNode.insertBefore(msg, host.nextSibling);
       else box.appendChild(msg);
     }
