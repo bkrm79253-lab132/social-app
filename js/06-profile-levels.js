@@ -101,7 +101,7 @@ async function openProfile(uid, hint) {
   const ph = document.createElement("h2"); ph.textContent = "المنشورات"; box.appendChild(ph);
   if (uid !== me.id && !myFollowing.has(uid)) {
     const pn = document.createElement("p"); pn.className = "sub";
-    pn.textContent = "منشورات " + name + " متاحة للمتابعين فقط. تابعه لتراها.";
+    pn.textContent = "منشورات " + name + " متاحة للمتابعين فقط.";
     box.appendChild(pn); return;
   }
   const { data: posts } = await sb.from("posts").select("id, author, body, image_path, created_at").eq("author", uid).order("created_at", { ascending: false }).limit(50);
