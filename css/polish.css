@@ -1015,3 +1015,12 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 body:has(#view-admin:not([hidden])) header.bar{ background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
 body:has(#view-admin:not([hidden])) #view-admin{ z-index:4; }
 
+/* 41. danger tier: red outline for actions that end or remove something.
+   Solid red stays only for irreversible loss (deleting the account). */
+button.danger-soft, .btn.danger-soft{ background:transparent; color:var(--danger); border:1px solid var(--danger); box-shadow:none; }
+button.danger-soft:hover, .btn.danger-soft:hover{ background:rgba(210,85,80,.12); }
+html.light button.danger-soft{ background:transparent; }
+button.quiet, .btn.quiet{ background:transparent; border-color:transparent; color:var(--muted); box-shadow:none; }
+button.quiet:hover{ background:var(--surface-2); }
+
+
