@@ -134,20 +134,49 @@ function readImageSmall(file, maxW) {
     fr.readAsDataURL(file);
   });
 }
+$("room-new-access").addEventListener("change", () => {
+  const v = $("room-new-access").value;
+  $("room-new-pw-row").hidden = v !== "password";
+  $("room-new-lvl-row").hidden = v !== "level";
+  if (v === "password") $("room-new-pw").focus(); else if (v === "level") $("room-new-lvl").focus();
+});
+$("room-new-image").addEventListener("change", () => {
+  const f = $("room-new-image").files[0];
+  $("room-new-file").textContent = f ? "تم اختيار الصورة: " + f.name : "اختيار صورة (اختياري)";
+});
+function resetRoomCreateForm() {
+  $("room-new-name").value = ""; $("room-new-image").value = "";
+  $("room-new-pw").value = ""; $("room-new-seats").value = "8";
+  $("room-new-lvl").value = "1"; $("room-new-access").value = "open";
+  $("room-new-pw-row").hidden = true; $("room-new-lvl-row").hidden = true;
+  $("room-new-file").textContent = "اختيار صورة (اختياري)";
+}
 $("room-new-create").addEventListener("click", async () => {
   const nm = ($("room-new-name").value || "").trim();
-  if (nm.length < 2) return say("room-new-msg", "اكتب اسم للغرفة");
+  if (nm.length < 2) return say("room-new-msg", "يجب كتابة اسم الغرفة (حرفان على الأقل)");
+  const seats = Math.min(20, Math.max(2, parseInt($("room-new-seats").value, 10) || 8));
+  const access = $("room-new-access").value;
+  const pw = access === "password" ? ($("room-new-pw").value || "") : "";
+  if (access === "password" && pw.length < 4) return say("room-new-msg", "كلمة السر يجب أن تكون 4 أحرف على الأقل");
+  const lvl = access === "level" ? Math.max(1, parseInt($("room-new-lvl").value, 10) || 1) : null;
   let img = null;
   const f = $("room-new-image").files[0];
   if (f) {
-    try { img = await readImageSmall(f, 640); } catch (e) { return say("room-new-msg", "تعذّر قراءة الصورة. جرّب صورة أخرى."); }
-    if (img.length > 200000) return say("room-new-msg", "الصورة كبيرة، اختار صورة أصغر");
+    try { img = await readImageSmall(f, 640); } catch (e) { return say("room-new-msg", "تعذّرت قراءة الصورة. يجب اختيار صورة أخرى."); }
+    if (img.length > 200000) return say("room-new-msg", "الصورة كبيرة، يجب اختيار صورة أصغر");
   }
-  const { error } = await sb.rpc("create_my_room", { p_name: nm, p_image: img });
+  $("room-new-msg").textContent = "جارٍ إنشاء الغرفة...";
+  const { data: newId, error } = await sb.rpc("create_my_room", { p_name: nm, p_image: img, p_seats: seats, p_password: pw || null, p_min_level: lvl });
   if (error) return say("room-new-msg", error.message);
-  say("room-new-msg", "تم إنشاء الغرفة");
-  $("room-new-name").value = ""; $("room-new-image").value = ""; $("room-create-box").hidden = true;
-  loadRooms();
+  resetRoomCreateForm();
+  $("room-create-box").hidden = true;
+  await loadRooms();
+  const { data: list } = await sb.rpc("rooms_list");
+  const rm = (list || []).find((x) => x.id === newId);
+  if (!rm) return say("room-new-msg", "تم إنشاء الغرفة");
+  if (client || partner) return say("room-new-msg", "تم إنشاء الغرفة. يجب إنهاء المكالمة أولًا ثم الدخول من القائمة.");
+  say("room-new-msg", "");
+  enterRoom(rm);
 });
 
 async function joinRoomGate(r) {  if (client || partner) { alert("إنهاء المكالمة أولًا ثم دخول الغرفة"); return; }
@@ -390,8 +419,8 @@ function renderSeats() {
       const lkk = seatLocks.get(i);
       const t = document.createElement("span"); t.className = "sub";
       t.textContent = lkk ? (lkk.kind === "password" ? "مقفول بكلمة سر" : "مقفول لمستوى " + (lkk.level || 0)) : "فارغ";
-      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "اقعد"; b.style.padding = ".35rem .7rem";
-      b.setAttribute("aria-label", (lkk ? "مقعد " + (i + 1) + " مغلق، اضغط لمحاولة الجلوس" : "اقعد في مقعد " + (i + 1)));
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "الجلوس"; b.style.padding = ".35rem .7rem";
+      b.setAttribute("aria-label", (lkk ? "المقعد " + (i + 1) + " مغلق، محاولة الجلوس" : "الجلوس في المقعد " + (i + 1)));
       b.addEventListener("click", (e) => { e.stopPropagation(); takeSeat(i); });
       seat.append(t, b);
     }
@@ -424,7 +453,7 @@ async function takeSeat(i) {
   let pw = null;
   if (lk && lk.kind === "level" && (typeof myRank === "number" ? myRank : 0) < (lk.level || 0)) { alert("هذا المقعد مخصص للمستوى " + (lk.level || 0) + " أو أعلى. مستواك " + (typeof myRank === "number" ? myRank : 0) + "."); return; }
   if (lk && lk.kind === "password") {
-    pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (i + 1), { title: "المقعد مقفول", ok: "اقعد" });
+    pw = await uiAsk("كتابة كلمة سر المقعد رقم " + (i + 1), { title: "المقعد مقفول", ok: "الجلوس" });
     if (pw == null) return;
   }
   const { error } = await sb.rpc("take_seat", { p_room: currentRoom.id, p_seat: i, p_password: pw });
