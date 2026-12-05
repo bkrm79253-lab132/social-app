@@ -57,7 +57,7 @@
     { sel: "#active-calls-list", icon: "phone", title: "لا توجد مكالمات جارية",
       hint: "ستظهر هنا المكالمات الجارية.", compact: true },
     { sel: "#blocked-list", icon: "shield", title: "لا يوجد أحد محظور",
-      hint: "أي حد تحظره هيظهر هنا وتقدر ترجعه." },
+      hint: "سيظهر هنا كل من تحظره، ويمكنك التراجع عن الحظر." },
     { sel: "#room-invite-list", icon: "users", title: "لا يوجد من يمكن دعوته",
       hint: "جرّب مرة أخرى بعد قليل.", compact: true },
     { sel: "#room-members", icon: "mic", title: "لا يوجد أعضاء غيرك",
