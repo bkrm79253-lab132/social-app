@@ -88,7 +88,7 @@ async function init() {
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
   myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myAvatarUrl = p.avatar_url || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myInterests = p.interests || ""; myDnd = !!p.dnd;
-  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك";
+  $("home-name").textContent = myName; var _ya=document.getElementById("home-ya"); if(_ya) _ya.hidden = !myName;; $("home-bik").textContent = myGender === "female" ? "بك" : "بك";
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
   setAvatar($("acc-avatar"), myAvatarUrl, myAvatar || (myName || "؟").slice(0, 1));
@@ -403,7 +403,7 @@ async function renderAgencies() {
     const row = document.createElement("div"); row.className = "person"; row.style.display = "block";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1 1 100%"; nm.style.minWidth = "100%"; nm.style.whiteSpace = "normal"; nm.style.overflow = "visible";
     const members = (a.members || []).map((m) => (m.display_name || "مستخدم") + " (" + (m.user_code || "-") + ")").join("، ");
-    nm.textContent = a.name + (a.kind === "charging" ? " (شحن)" : " (استضافة)") + (a.suspended ? " — موقوفة" : "") + (a.code ? " — رمز الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — لا يوجد وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفين: " + members : " — لا يوجد مضيفون"));
+    nm.textContent = a.name + (a.kind === "charging" ? " (شحن)" : " (استضافة)") + (a.suspended ? " — موقوفة" : "") + (a.code ? " — رمز الانضمام: " + a.code : "") + (a.agent_name ? " — الوكيل: " + a.agent_name : " — لا يوجد وكيل") + (a.kind === "charging" ? "" : (members ? " — المضيفون: " + members : " — لا يوجد مضيفون"));
     row.appendChild(nm);
     const acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"; row.appendChild(acts);
     const bc = document.createElement("button"); bc.className = "secondary"; bc.textContent = "المركز";
