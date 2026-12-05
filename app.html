@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#14110D" />
   
   <title>تواصل</title>
-  <link rel="stylesheet" href="css/app.css?v=45" />
-  <link rel="stylesheet" href="css/polish.css?v=45" />
+  <link rel="stylesheet" href="css/app.css?v=46" />
+  <link rel="stylesheet" href="css/polish.css?v=46" />
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
@@ -48,7 +48,7 @@
               <label for="post-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6"/></svg></span> إضافة صورة<span class="file-opt">اختياري</span></label>
               <span id="post-image-name" class="file-name" role="status" aria-live="polite"></span>
             </div>
-            <button id="post-send" class="full">انشر</button>
+            <button id="post-send" class="full">نشر</button>
             <div id="post-status" class="status" role="status"></div>
           </div>
           <div id="posts-list" aria-live="polite"></div>
@@ -207,7 +207,7 @@
       <div class="card" id="call-active" hidden>
         <h2 id="call-title">مكالمة</h2>
         <div id="call-status" class="status" role="status">يتصل...</div>
-        <button id="call-start-now" class="full" hidden>ابدأ المكالمة</button>
+        <button id="call-start-now" class="full" hidden>بدء المكالمة</button>
         <div id="call-timer" class="sub" role="status"></div>
         <div id="call-balance-warn" class="status" role="alert" hidden></div>
         <div class="videos" id="videos" hidden>
@@ -233,7 +233,7 @@
           <input id="rnd-adult" type="checkbox" aria-label="أؤكد أن عمري 18 عاماً أو أكثر" />
           <span>أؤكد أن عمري 18 عاماً أو أكثر</span>
         </label>
-        <button id="rnd-start" class="full">ابدأ البحث</button>
+        <button id="rnd-start" class="full">بدء البحث</button>
         <button class="full secondary" data-go="home">العودة إلى الرئيسية</button>
         <div id="rnd-status" class="status" role="status"></div>
       </div>
@@ -250,7 +250,7 @@
         <p class="sub">كل المتصلين الآن.</p>
         <div class="composer">
           <input id="user-search" placeholder="ابحث عن شخص بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
-          <button id="user-search-btn" aria-label="ابحث">ابحث</button>
+          <button id="user-search-btn" aria-label="بحث">بحث</button>
         </div>
         <div id="search-results" aria-live="polite"></div>
         <div id="people"></div>
@@ -262,7 +262,7 @@
         <h2>حسابي</h2>
         <button id="edit-profile-open" class="secondary" style="display:flex; align-items:center; gap:.6rem; margin:0 0 .8rem; padding:.5rem .8rem" aria-label="تعديل الملف الشخصي">
           <span class="avatar" id="acc-avatar" style="margin:0">؟</span>
-          <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>اضغط هنا لتعديل اسمك وصورتك وبياناتك</small></span>
+          <span style="flex:1; text-align:start">الاسم: <b id="acc-name"></b><br><small>تعديل الاسم والصورة والبيانات</small></span>
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></span>
         </button>
         <p class="sub">رقمك: <b id="acc-id"></b></p>
@@ -677,18 +677,18 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
-  <script src="config.js?v=45"></script>
-  <script src="js/01-core.js?v=45"></script>
-  <script src="js/02-shell-and-lists.js?v=45"></script>
-  <script src="js/03-posts-albums.js?v=45"></script>
-  <script src="js/04-likes-search-notifications.js?v=45"></script>
-  <script src="js/05-voice-rooms.js?v=45"></script>
-  <script src="js/06-profile-levels.js?v=45"></script>
-  <script src="js/07-permissions-agencies-admin.js?v=45"></script>
-  <script src="js/08-people-match-calls.js?v=45"></script>
-  <script src="js/09-messages-presence.js?v=45"></script>
-  <script src="js/10-gifts-media-chat.js?v=45"></script>
-  <script src="js/11-dialogs-settings-boot.js?v=45"></script>
+  <script src="config.js?v=46"></script>
+  <script src="js/01-core.js?v=46"></script>
+  <script src="js/02-shell-and-lists.js?v=46"></script>
+  <script src="js/03-posts-albums.js?v=46"></script>
+  <script src="js/04-likes-search-notifications.js?v=46"></script>
+  <script src="js/05-voice-rooms.js?v=46"></script>
+  <script src="js/06-profile-levels.js?v=46"></script>
+  <script src="js/07-permissions-agencies-admin.js?v=46"></script>
+  <script src="js/08-people-match-calls.js?v=46"></script>
+  <script src="js/09-messages-presence.js?v=46"></script>
+  <script src="js/10-gifts-media-chat.js?v=46"></script>
+  <script src="js/11-dialogs-settings-boot.js?v=46"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script>
 (function(){
@@ -701,19 +701,19 @@
 </script>
 
 
-<script src="js/13-checkin.js?v=45"></script>
-<script src="js/14-leaderboard.js?v=45"></script>
-<script src="js/15-invite.js?v=45"></script>
-<script src="js/16-followers-visitors.js?v=45"></script>
-<script src="js/18-daily-tasks.js?v=45"></script>
-<script src="js/19-admin-rewards.js?v=45"></script>
-<script src="js/20-profile-tidy.js?v=45"></script>
-    <script src="js/21-settings-tidy.js?v=45"></script>
-    <script src="js/22-checkin-dialog.js?v=45"></script>
-<script src="js/17-a11y-nav.js?v=45"></script>
-<script src="js/23-polish.js?v=45"></script>
-<script src="js/24-identity.js?v=45"></script>
-<script src="js/12-i18n-and-extras.js?v=45"></script>
+<script src="js/13-checkin.js?v=46"></script>
+<script src="js/14-leaderboard.js?v=46"></script>
+<script src="js/15-invite.js?v=46"></script>
+<script src="js/16-followers-visitors.js?v=46"></script>
+<script src="js/18-daily-tasks.js?v=46"></script>
+<script src="js/19-admin-rewards.js?v=46"></script>
+<script src="js/20-profile-tidy.js?v=46"></script>
+    <script src="js/21-settings-tidy.js?v=46"></script>
+    <script src="js/22-checkin-dialog.js?v=46"></script>
+<script src="js/17-a11y-nav.js?v=46"></script>
+<script src="js/23-polish.js?v=46"></script>
+<script src="js/24-identity.js?v=46"></script>
+<script src="js/12-i18n-and-extras.js?v=46"></script>
 </body>
 </html>
 
