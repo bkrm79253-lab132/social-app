@@ -718,11 +718,18 @@ $("room-leave").addEventListener("click", async () => {
   }
   /* زر رجوع الجهاز: لو إحنا جوه غرفة، نرجّع شاشتها ونفتح القائمة بدل الخروج */
   window.addEventListener("popstate", function () {
-    var v = document.getElementById("view-room");
-    if (!v || !currentRoom) return;
-    if (mini && getComputedStyle(mini).display !== "none") return;
-    if (v.hidden) v.hidden = false;
-    window.openRoomExitSheet();
+    setTimeout(function () {
+      try {
+        if (!currentRoom) return;
+        var m = document.getElementById("room-mini");
+        if (m && m.style.display === "flex") return;
+        var v = document.getElementById("view-room");
+        if (!v) return;
+        v.hidden = false;
+        try { if (typeof applyViewTheme === "function") applyViewTheme("room"); } catch (e) {}
+        window.openRoomExitSheet();
+      } catch (e) {}
+    }, 90);
   });
 
   var leaveBtn = document.getElementById("room-leave");
