@@ -116,7 +116,7 @@ async function refreshChatExtras(name) {
   if (!isDm) return;
   loadGiftCat();
   await loadGates();
-  const map = { "dm-vcall": ["voice_call", "مكالمة صوت"], "dm-xcall": ["video_call", "مكالمة فيديو"], "dm-photo": ["photo", "إرسال صورة"], "dm-rec": ["voice_msg", "سجّل رسالة صوتية"] };
+  const map = { "dm-vcall": ["voice_call", "مكالمة صوت"], "dm-xcall": ["video_call", "مكالمة فيديو"], "dm-photo": ["photo", "إرسال صورة"], "dm-rec": ["voice_msg", "تسجيل رسالة صوتية"] };
   Object.keys(map).forEach((id) => {
     const b = $(id); if (!b) return;
     const [f, label] = map[id];
@@ -247,7 +247,7 @@ $("dm-rec").addEventListener("click", async () => {
   recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
   recorder.onstop = async () => {
     st.getTracks().forEach((t) => t.stop()); recorder = null;
-    b.classList.remove("rec"); setLbl(b, "سجّل رسالة صوتية");
+    b.classList.remove("rec"); setLbl(b, "تسجيل رسالة صوتية");
     const type = mt.includes("mp4") ? "audio/mp4" : mt.includes("ogg") ? "audio/ogg" : "audio/webm";
     const ext = type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
     const blob = new Blob(recChunks, { type });
