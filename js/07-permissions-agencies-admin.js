@@ -31,11 +31,11 @@ async function ensureMedia(kinds) {
   if (states.every((x) => x === "granted")) return true;
   const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
   if (states.some((x) => x === "denied")) {
-    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، ثم حاول مرة أخرى.", "حسنًا", "");
+    await permDialog("صلاحية " + labels + " مقفولة", "يلزم تفعيل " + labels + " من إعدادات المتصفح ثم إعادة المحاولة.", "حسنًا", "");
     return false;
   }
   const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
-  const go = await permDialog("نحتاج " + labels, why + " ستظهر لك رسالة من النظام، اضغط سماح.", "كمّل", "ليس الآن");
+  const go = await permDialog("نحتاج " + labels, why + " ستظهر رسالة من النظام ويلزم اختيار «سماح».", "متابعة", "ليس الآن");
   if (!go) return false;
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
@@ -97,7 +97,7 @@ async function renderAgencyCenter(c) {
     nm.textContent = (hh.display_name || "مستخدم") + lvlBadges(hh.id) + " (ID: " + (hh.user_code || "-") + ") — مكالمات: " + (hh.call_minutes ?? 0) + " د — غرف: " + (hh.room_minutes ?? 0) + " د — رسائل: " + (hh.messages ?? 0) + " — متابعين: " + (hh.followers ?? 0) + (tks.length ? " — مهام اليوم: " + tdn + "/" + tks.length : "");
     row.appendChild(nm);
     const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
-    bp.setAttribute("aria-label", "افتح ملف " + (hh.display_name || "المستخدم"));
+    bp.setAttribute("aria-label", "فتح ملف " + (hh.display_name || "المستخدم"));
     bp.addEventListener("click", () => { profileBack = "agency"; openProfile(hh.id, { name: hh.display_name, avatar: hh.avatar }); });
     row.appendChild(bp);
     box.appendChild(row);
@@ -153,7 +153,7 @@ $("host-open").addEventListener("click", async () => { centerBack = "account"; a
 // ---------- admin agency panels ----------
 $("assign-go").addEventListener("click", async () => {
   const n = parseInt($("assign-uid").value.trim(), 10);
-  if (!n) { say("assign-msg", "اكتب ID رقمي"); return; }
+  if (!n) { say("assign-msg", "يلزم إدخال معرّف رقمي"); return; }
   const { error } = await sb.rpc("admin_assign_agency_by_code", { p_user_code: n, p_agency: $("assign-agency-sel").value });
   say("assign-msg", error ? error.message : "اتضم للوكالة");
   if (!error) { $("assign-uid").value = ""; renderAgencies(); renderAdminUsers(); }
@@ -207,7 +207,7 @@ $("agency-edit-close").addEventListener("click", () => { $("agency-edit-panel").
 $("agency-edit-save").addEventListener("click", async () => {
   if (!agencyEditTarget) return;
   const nm = $("agency-edit-name").value.trim();
-  if (nm.length < 2) { alert("اكتب اسم الوكالة"); return; }
+  if (nm.length < 2) { alert("يلزم إدخال اسم الوكالة"); return; }
   const { error } = await sb.rpc("admin_update_agency", { p_agency: agencyEditTarget.id, p_name: nm, p_details: $("agency-edit-details").value.trim() });
   if (error) { alert(error.message); return; }
   $("agency-edit-panel").hidden = true; agencyEditTarget = null;
@@ -244,7 +244,7 @@ async function renderAdminRooms() {
 }
 $("room-create").addEventListener("click", async () => {
   const nm = ($("room-name").value || "").trim();
-  if (nm.length < 2) { alert("اكتب اسم الغرفة"); return; }
+  if (nm.length < 2) { alert("يلزم إدخال اسم الغرفة"); return; }
   const seats = parseInt($("room-seats").value, 10) || 8;
   const price = parseInt($("room-price").value, 10) || 0;
   const { error } = await sb.rpc("admin_create_room", { p_name: nm, p_seats: seats, p_info: ($("room-info").value || "").trim(), p_password: $("room-password").value || "", p_price: price });
