@@ -82,22 +82,26 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || ICONS.chat) + "</svg>";
   }
 
-  function isLoneSubP(el) {
-    if (el.children.length !== 1) return null;
-    var p = el.children[0];
-    if (!p || p.tagName !== "P") return null;
-    if (p.children.length) return null;
-    var cls = " " + (p.className || "") + " ";
-    if (cls.indexOf(" sub ") === -1 && cls.indexOf(" themes-hint ") === -1) return null;
-    if (!p.textContent.trim()) return null;
-    if (LOADING.test(p.textContent)) return null;
-    return p;
+  function loneEmptyP(el) {
+    var ps = [];
+    for (var i = 0; i < el.children.length; i++) {
+      var c = el.children[i];
+      if (c.tagName !== "P" || c.children.length) continue;
+      var cls = " " + (c.className || "") + " ";
+      if (cls.indexOf(" sub ") === -1 && cls.indexOf(" themes-hint ") === -1) continue;
+      if (!c.textContent.trim() || LOADING.test(c.textContent)) continue;
+      ps.push(c);
+    }
+    if (ps.length !== 1) return null;
+    if (el.children.length > 3) return null;
+    return ps[0];
   }
 
-  function makeEmpty(spec, titleEl) {
+  function makeEmpty(spec, titleEl, standalone) {
     var wrap = document.createElement("div");
     wrap.className = "empty" + (spec.compact ? " compact" : "");
     wrap.setAttribute("role", "note");
+    if (standalone) wrap.setAttribute("data-pl", "1");
 
     var ico = document.createElement("span");
     ico.className = "empty-ico";
@@ -141,24 +145,24 @@
 
   function upgrade(el, spec) {
     if (spec.skip) return;
-    var empty = el.querySelector(":scope > .empty");
+    var existing = el.querySelector(":scope > .empty");
+    var p = loneEmptyP(el);
+
+    if (p && p.parentElement === el) {          /* the app's own empty sentence */
+      if (existing) existing.remove();
+      el.replaceChild(makeEmpty(spec, p, false), p);
+      return;
+    }
+
     var others = 0;
     for (var i = 0; i < el.children.length; i++) {
       if (!el.children[i].classList.contains("empty")) others++;
     }
-    var p = isLoneSubP(el);
-
-    if (p) {                              /* the app's own empty sentence */
-      if (empty) empty.remove();
-      el.replaceChild(makeEmpty(spec, p), p);
+    if (existing) {
+      if (existing.getAttribute("data-pl") === "1" && others > 0) existing.remove();
       return;
     }
-    if (others > 0) {                     /* real content is there now */
-      if (empty) empty.remove();
-      return;
-    }
-    if (empty) return;
-    if (el.children.length === 0 && !el.textContent.trim()) el.appendChild(makeEmpty(spec, null));
+    if (others === 0 && !el.textContent.trim()) el.appendChild(makeEmpty(spec, null, true));
   }
 
   function scan() {
@@ -166,7 +170,9 @@
       var spec = REG[i];
       if (spec.skip) continue;
       var nodes = document.querySelectorAll(spec.sel);
-      for (var j = 0; j < nodes.length; j++) upgrade(nodes[j], spec);
+      for (var j = 0; j < nodes.length; j++) {
+        try { upgrade(nodes[j], spec); } catch (e) { /* keep the pass alive */ }
+      }
     }
   }
 
