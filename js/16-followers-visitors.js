@@ -11,8 +11,8 @@
     var lv = document.getElementById("fv-slot") || document.getElementById("acc-levels"); if (!lv) return false;
     box = document.createElement("div"); box.id = "fv-box";
     box.innerHTML = '<h3 class="set-h">المتابعين والزوار</h3>' +
-      '<button id="fv-fol" class="full secondary" aria-expanded="false" aria-controls="fv-fol-list" style="margin:.3rem 0">المتابعين (0)</button><div id="fv-fol-list" hidden></div>' +
-      '<button id="fv-vis" class="full secondary" aria-expanded="false" aria-controls="fv-vis-list" style="margin:.3rem 0">زوار البروفايل (0)</button><div id="fv-vis-list" hidden></div>';
+      '<button id="fv-fol" class="full secondary" aria-expanded="false" aria-controls="fv-fol-list" style="margin:.3rem 0">المتابعون (0)</button><div id="fv-fol-list" hidden></div>' +
+      '<button id="fv-vis" class="full secondary" aria-expanded="false" aria-controls="fv-vis-list" style="margin:.3rem 0">زوار الملف الشخصي (0)</button><div id="fv-vis-list" hidden></div>';
     lv.appendChild(box);
     box.querySelector("#fv-fol").addEventListener("click", function () { toggle("fol"); });
     box.querySelector("#fv-vis").addEventListener("click", function () { toggle("vis"); });
@@ -32,17 +32,17 @@
   async function counts() {
     if (!me || !build()) return;
     var a = await sb.from("follows").select("follower", { count: "exact", head: true }).eq("followed", me.id);
-    document.getElementById("fv-fol").textContent = "المتابعين (" + (a.count || 0) + ")";
+    document.getElementById("fv-fol").textContent = "المتابعون (" + (a.count || 0) + ")";
     var v = await sb.rpc("my_visitors");
     var n = (v.data && v.data.length) ? Number(v.data[0].total) : 0;
-    document.getElementById("fv-vis").textContent = "زوار البروفايل (" + n + ")";
+    document.getElementById("fv-vis").textContent = "زوار الملف الشخصي (" + n + ")";
     if (open.fol) listFol(); if (open.vis) listVis();
   }
   async function listFol() {
     var el = document.getElementById("fv-fol-list");
     var f = await sb.from("follows").select("follower").eq("followed", me.id);
     var ids = (f.data || []).map(function (x) { return x.follower; });
-    if (!ids.length) { empty(el, "لا يتابعك أحد بعد."); return; }
+    if (!ids.length) { empty(el, "لا يتابعك أحد حتى الآن."); return; }
     var p = await sb.from("profiles").select("id, display_name").in("id", ids);
     el.textContent = "";
     (p.data || []).forEach(function (x) { el.appendChild(row(x.id, x.display_name || "مستخدم")); });
@@ -50,7 +50,7 @@
   async function listVis() {
     var el = document.getElementById("fv-vis-list");
     var v = await sb.rpc("my_visitors");
-    if (!v.data || !v.data.length) { empty(el, "لا يوجد زوار بعد."); return; }
+    if (!v.data || !v.data.length) { empty(el, "لا يوجد زوار حتى الآن."); return; }
     el.textContent = "";
     v.data.forEach(function (x) { el.appendChild(row(x.id, (x.name || "مستخدم") + " — " + x.visits + " زيارة")); });
   }
