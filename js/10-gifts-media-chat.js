@@ -38,7 +38,7 @@ function renderBody(el, m) {
       if (!data || !data.signedUrl) { el.textContent = "الملف غير متاح"; return; }
       el.textContent = "";
       if (mm[1] === "img") { const i = document.createElement("img"); i.className = "media-img"; i.src = data.signedUrl; i.alt = "صورة مُرسَلة في الدردشة"; el.appendChild(i); }
-      else { const a = document.createElement("audio"); a.controls = true; a.src = data.signedUrl; a.setAttribute("aria-label", "رسالة صوتية"); el.appendChild(a); }
+      else { el.appendChild(voicePlayer(data.signedUrl)); }
     });
     return;
   }
@@ -54,6 +54,54 @@ function renderBody(el, m) {
   }
   el.textContent = body;
 }
+
+let currentVoice = null;
+function fmtTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), r = Math.floor(sec % 60);
+  return m + ":" + (r < 10 ? "0" + r : r);
+}
+function voicePlayer(url) {
+  const wrap = document.createElement("div");
+  wrap.className = "voice-msg";
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "voice-btn";
+  btn.setAttribute("aria-label", "تشغيل الرسالة الصوتية");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+  const bar = document.createElement("div"); bar.className = "voice-bar";
+  const fill = document.createElement("i"); fill.className = "voice-fill"; bar.appendChild(fill);
+  const tm = document.createElement("small"); tm.className = "voice-time"; tm.textContent = "0:00";
+  const a = new Audio();
+  a.preload = "metadata";
+  a.src = url;
+  const setIcon = (playing) => {
+    btn.classList.toggle("playing", playing);
+    btn.innerHTML = playing
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+    btn.setAttribute("aria-label", playing ? "إيقاف الرسالة الصوتية مؤقتًا" : "تشغيل الرسالة الصوتية");
+  };
+  btn.addEventListener("click", () => {
+    if (currentVoice && currentVoice !== a) { try { currentVoice.pause(); } catch (e) {} }
+    currentVoice = a;
+    if (a.paused) {
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => { setIcon(false); });
+    } else { a.pause(); }
+  });
+  a.addEventListener("play", () => setIcon(true));
+  a.addEventListener("pause", () => setIcon(false));
+  a.addEventListener("ended", () => { setIcon(false); a.currentTime = 0; fill.style.width = "0%"; tm.textContent = fmtTime(a.duration); });
+  a.addEventListener("loadedmetadata", () => { tm.textContent = fmtTime(a.duration); });
+  a.addEventListener("timeupdate", () => {
+    const d = a.duration || 0;
+    fill.style.width = d ? Math.min(100, (a.currentTime / d) * 100) + "%" : "0%";
+    tm.textContent = fmtTime(a.currentTime);
+  });
+  wrap.append(btn, bar, tm);
+  return wrap;
+}
+
 function setLbl(b, t) { b.setAttribute("aria-label", t); b.dataset.i18narialabel = t; }
 function levelMsg(feature) { const need = gates[feature] || 0; return "تُفتح هذه الميزة من المستوى " + need + ". مستواك الآن " + myRank + "."; }
 async function loadGates() {
