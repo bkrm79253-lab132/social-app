@@ -610,3 +610,104 @@ $("room-leave").addEventListener("click", async () => {
   if (currentRoom) await sb.rpc("leave_seat", { p_room: currentRoom.id });
   await forceLeaveRoom();
 });
+
+
+/* ============================================================
+   قائمة الخروج من الغرفة: إبلاغ / تصغير / خروج
+   زر «رجوع» داخل الغرفة يفتح القائمة بدل الخروج المباشر.
+   «تصغير» يخفي شاشة الغرفة ويُبقي الصوت شغالًا مع شريط أسفل الشاشة،
+   والضغط على الشريط يعيد الغرفة.
+   ============================================================ */
+(function () {
+  var sheet = null, mini = null;
+
+  function buildSheet() {
+    if (sheet) return sheet;
+    sheet = document.createElement("div");
+    sheet.id = "room-exit-sheet";
+    sheet.className = "modal";
+    sheet.hidden = true;
+    sheet.innerHTML =
+      '<div class="card" role="dialog" aria-modal="true" aria-labelledby="rx-title">' +
+        '<h2 id="rx-title">الغرفة</h2>' +
+        '<p class="sub">التصغير يُبقي الصوت شغالًا مع شريط أسفل الشاشة.</p>' +
+        '<button id="rx-min" class="full" type="button">تصغير</button>' +
+        '<button id="rx-report" class="full secondary" type="button">إبلاغ</button>' +
+        '<button id="rx-leave" class="full secondary" type="button">خروج</button>' +
+        '<button id="rx-cancel" class="full secondary" type="button">إلغاء</button>' +
+      '</div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.hidden = true; });
+    sheet.querySelector("#rx-cancel").addEventListener("click", function () { sheet.hidden = true; });
+    sheet.querySelector("#rx-min").addEventListener("click", function () { sheet.hidden = true; minimizeRoom(); });
+    sheet.querySelector("#rx-leave").addEventListener("click", function () {
+      sheet.hidden = true;
+      var b = document.getElementById("room-leave"); if (b) b.click();
+    });
+    sheet.querySelector("#rx-report").addEventListener("click", async function () {
+      sheet.hidden = true;
+      if (!currentRoom) return;
+      var reason = (await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ عن غرفة", ok: "إرسال" })) || "";
+      var full = "بلاغ عن غرفة: " + (currentRoom.name || "") + (reason ? " — " + reason : "");
+      await sb.rpc("report_user", { p_target: currentRoom.owner, p_reason: full.slice(0, 300) });
+      uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
+    });
+    return sheet;
+  }
+
+  function buildMini() {
+    if (mini) return mini;
+    mini = document.createElement("div");
+    mini.id = "room-mini";
+    mini.hidden = true;
+    mini.style.cssText = "position:fixed; inset-inline:10px; bottom:94px; z-index:60; display:flex; gap:.4rem; align-items:center; background:linear-gradient(180deg,#CE6037,#A8431F); color:#FFF7F1; border-radius:16px; padding:.45rem .5rem; box-shadow:0 10px 24px rgba(0,0,0,.28)";
+    mini.innerHTML =
+      '<button id="room-mini-open" type="button" style="all:unset; flex:1; display:flex; align-items:center; gap:.5rem; cursor:pointer; padding:.35rem .4rem; font-weight:700">' +
+        '<span id="room-mini-name">الغرفة</span>' +
+      '</button>' +
+      '<button id="room-mini-leave" type="button" style="all:unset; cursor:pointer; padding:.4rem .7rem; border-radius:12px; background:rgba(0,0,0,.18); font-size:.8rem; font-weight:700">خروج</button>';
+    document.body.appendChild(mini);
+    mini.querySelector("#room-mini-open").addEventListener("click", restoreRoom);
+    mini.querySelector("#room-mini-leave").addEventListener("click", function () {
+      var b = document.getElementById("room-leave"); if (b) b.click();
+    });
+    return mini;
+  }
+
+  function minimizeRoom() {
+    var v = document.getElementById("view-room");
+    if (!v || v.hidden) return;
+    buildMini();
+    document.getElementById("room-mini-name").textContent = (currentRoom && currentRoom.name) || "الغرفة";
+    v.hidden = true;
+    mini.hidden = false;
+    try { if (typeof showView === "function") showView("rooms"); } catch (e) {}
+  }
+
+  function restoreRoom() {
+    var v = document.getElementById("view-room");
+    if (!v) return;
+    buildMini();
+    mini.hidden = true;
+    v.hidden = false;
+    try { if (typeof applyViewTheme === "function") applyViewTheme("room"); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
+  window.openRoomExitSheet = function () { buildSheet().hidden = false; };
+
+  /* زر «رجوع» داخل الغرفة يفتح القائمة، ويُمنع الخروج المباشر */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var btn = t && t.closest ? t.closest("#side-back") : null;
+    if (!btn) return;
+    var v = document.getElementById("view-room");
+    if (!v || v.hidden) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.openRoomExitSheet();
+  }, true);
+
+  var leaveBtn = document.getElementById("room-leave");
+  if (leaveBtn) leaveBtn.addEventListener("click", function () { if (mini) mini.hidden = true; });
+})();
