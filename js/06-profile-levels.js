@@ -52,7 +52,7 @@ async function openProfile(uid, hint) {
     const { data: fc } = await sb.rpc("follow_counts", { p_user: uid });
     if (fc && fc.length) { followers = fc[0].followers; following = fc[0].following; }
   } catch (e) {}
-  cnt.textContent = "المتابعون: " + followers + " — يتابع: " + following;
+  cnt.textContent = "المتابعون: " + followers + " — المتابعات: " + following;
   box.appendChild(cnt);
   // actions
   const actions = document.createElement("div"); actions.className = "person";
