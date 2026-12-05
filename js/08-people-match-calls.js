@@ -133,16 +133,26 @@ function renderPeople() {
 
 async function invite(p, mode) {
   if (currentRoom) { alert("اخرج من الغرفة أولًا ثم أجرِ المكالمة"); return; }
-  if (client || partner) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
+  if (client) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
+  if (partner && !callId) { partner = null; } /* مكالمة معلّقة لم تبدأ بعد */
+  if (partner) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
   if (p.dnd) { showView("calls"); say("call-status", p.name + " غير متاح الآن (وضع عدم الإزعاج)"); return; }
   /* تأكيد قبل الاتصال: لا تبدأ مكالمة من غير ضغطة تأكيد */
   if (typeof uiConfirm === "function") {
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
-  say("call-status", "نكلّم " + p.name + "...");
+  /* تأكيد داخل الشاشة: المكالمة لا تبدأ إلا بضغط «ابدأ المكالمة» */
+  say("call-status", "جاهز لمكالمة " + (p.name || "الطرف الآخر") + " — اضغط «ابدأ المكالمة»");
   $("call-idle").hidden = true; $("call-active").hidden = false;
-  presence.send({ type: "broadcast", event: "invite", payload: { to: p.id, from: { id: me.id, name: myName, gender: myGender }, mode } });
+  $("call-start-now").hidden = false;
 }
+
+$("call-start-now").addEventListener("click", () => {
+  if (!partner || client) return;
+  $("call-start-now").hidden = true;
+  say("call-status", "نكلّم " + (partner.name || "الطرف الآخر") + "...");
+  presence.send({ type: "broadcast", event: "invite", payload: { to: partner.id, from: { id: me.id, name: myName, gender: myGender }, mode: callMode } });
+});
 
 $("accept").addEventListener("click", () => {
   stopRing();
@@ -364,6 +374,7 @@ async function endCall(notify) {
 
 function resetCallUi() {
   $("call-active").hidden = true; $("call-idle").hidden = false;
+  var _sb = $("call-start-now"); if (_sb) _sb.hidden = true;
   callId = null; iAmCaller = false; muted = false;
   $("mute").textContent = "كتم";
 }
