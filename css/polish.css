@@ -795,3 +795,9 @@ body.chat-full #chat-box{ max-width:34rem; margin-inline:auto; }
 .ci-table .ci-current{ background:var(--accent) !important; color:var(--accent-ink) !important; font-weight:700; }
 .ci-table .ci-claimed{ opacity:.55; }
 .ci-table .ci-next{ opacity:.4; }
+
+
+/* wide screens: keep the account panel in a readable column */
+@media (min-width: 900px) {
+  #view-account > .card { max-width: 620px; margin-inline: auto; }
+}
