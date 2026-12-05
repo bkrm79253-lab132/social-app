@@ -643,7 +643,7 @@ $("room-leave").addEventListener("click", async () => {
     sheet.querySelector("#rx-min").addEventListener("click", function () { sheet.style.display = "none"; minimizeRoom(); });
     sheet.querySelector("#rx-leave").addEventListener("click", function () {
       sheet.style.display = "none";
-      var b = document.getElementById("room-leave"); if (b) b.click();
+      doLeave();
     });
     sheet.querySelector("#rx-report").addEventListener("click", async function () {
       sheet.style.display = "none";
@@ -668,9 +668,7 @@ $("room-leave").addEventListener("click", async () => {
       '<button id="room-mini-leave" type="button" style="all:unset; cursor:pointer; padding:.4rem .7rem; border-radius:12px; background:rgba(0,0,0,.18); font-size:.8rem; font-weight:700">خروج</button>';
     document.body.appendChild(mini);
     mini.querySelector("#room-mini-open").addEventListener("click", restoreRoom);
-    mini.querySelector("#room-mini-leave").addEventListener("click", function () {
-      var b = document.getElementById("room-leave"); if (b) b.click();
-    });
+    mini.querySelector("#room-mini-leave").addEventListener("click", function () { doLeave(); });
     return mini;
   }
 
@@ -708,6 +706,23 @@ $("room-leave").addEventListener("click", async () => {
     window.openRoomExitSheet();
   }, true);
 
+  /* الخروج الحقيقي: نسمح بضغطة واحدة مقصودة، وأي ضغطة تانية (زي زر رجوع الجهاز)
+     بتفتح القائمة بدل ما تخرج على طول */
+  var allowLeave = false;
+  function doLeave() {
+    allowLeave = true;
+    var b = document.getElementById("room-leave");
+    if (b) b.click();
+    setTimeout(function () { allowLeave = false; }, 400);
+    if (mini) mini.style.display = "none";
+  }
   var leaveBtn = document.getElementById("room-leave");
-  if (leaveBtn) leaveBtn.addEventListener("click", function () { if (mini) mini.style.display = "none"; });
+  if (leaveBtn) {
+    leaveBtn.addEventListener("click", function (e) {
+      if (allowLeave) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.openRoomExitSheet();
+    }, true);
+  }
 })();
