@@ -35,14 +35,14 @@ async function loadRooms() {
     head.appendChild(nm);
     card.append(head, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
-    sup.textContent = "دعم الغرفة: " + (r.support || 0) + (i === 0 && r.support > 0 ? " — الأكثر دعماً" : "");
+    sup.textContent = "دعم الغرفة: " + (r.support || 0) + (i === 0 && r.support > 0 ? " — الأكثر دعمًا" : "");
     card.appendChild(sup);
     if (r.info) { const inf = document.createElement("p"); inf.className = "room-info"; inf.textContent = r.info; card.appendChild(inf); }
     const bj = document.createElement("button");
     bj.className = r.is_member ? "secondary" : "";
     bj.style.width = "100%";
-    bj.textContent = r.is_member ? "العودة إلى الغرفة" : "ادخل الغرفة";
-    bj.setAttribute("aria-label", (r.is_member ? "ارجع إلى غرفة: " : "ادخل الغرفة: ") + r.name);
+    bj.textContent = r.is_member ? "العودة إلى الغرفة" : "دخول الغرفة";
+    bj.setAttribute("aria-label", (r.is_member ? "الرجوع إلى غرفة: " : "دخول الغرفة: ") + r.name);
     bj.addEventListener("click", () => joinRoomGate(r));
     card.appendChild(bj);
     box.appendChild(card);
@@ -150,7 +150,7 @@ $("room-new-create").addEventListener("click", async () => {
   loadRooms();
 });
 
-async function joinRoomGate(r) {  if (client || partner) { alert("أنهِ المكالمة أولًا ثم ادخل الغرفة"); return; }
+async function joinRoomGate(r) {  if (client || partner) { alert("إنهاء المكالمة أولًا ثم دخول الغرفة"); return; }
   let pw = null;
   if (r.has_password) {
     pw = await uiAsk("هذه الغرفة محمية بكلمة سر. اكتبها:", { title: "كلمة سر الغرفة", ok: "دخول" });
@@ -318,27 +318,27 @@ setInterval(async function () {
     const uid = occupant(); if (!currentRoom) return;
     if (!uid) { msg("المقعد فارغ"); return; }
     const { error } = await sb.rpc("mod_mute_temp", { p_room: currentRoom.id, p_user: uid, p_minutes: 10 });
-    msg(error ? error.message : "كُتم ١٠ دقائق"); refreshRoomSeats();
+    msg(error ? error.message : "كُتم 10 دقائق"); refreshRoomSeats();
   });
   if ($("mod-kick10")) $("mod-kick10").addEventListener("click", async function () {
     const uid = occupant(); if (!currentRoom) return;
     if (!uid) { msg("المقعد فارغ"); return; }
-    const ok = await uiConfirm("أطرد الموجود في هذا المقعد من الغرفة ١٠ دقائق؟", { title: "طرد مؤقت", danger: true, ok: "طرد" });
+    const ok = await uiConfirm("أطرد الموجود في هذا المقعد من الغرفة 10 دقائق؟", { title: "طرد مؤقت", danger: true, ok: "طرد" });
     if (!ok) return;
     const { error } = await sb.rpc("mod_kick_temp", { p_room: currentRoom.id, p_user: uid, p_minutes: 10 });
-    msg(error ? error.message : "طُرد ١٠ دقائق"); refreshRoomSeats();
+    msg(error ? error.message : "طُرد 10 دقائق"); refreshRoomSeats();
   });
   if ($("room-chatlock-5")) $("room-chatlock-5").addEventListener("click", async function () {
     if (!currentRoom) return;
     const keepOther = (roomState && roomState.mic_locked_until && new Date(roomState.mic_locked_until).getTime() > Date.now()) ? Math.max(1, Math.ceil((new Date(roomState.mic_locked_until).getTime() - Date.now()) / 60000)) : 0;
     const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: 5, p_mic_min: keepOther });
-    msg(error ? error.message : "الدردشة مكتومة ٥ دقائق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
+    msg(error ? error.message : "الدردشة مكتومة 5 دقائق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
   });
   if ($("room-miclock-5")) $("room-miclock-5").addEventListener("click", async function () {
     if (!currentRoom) return;
     const keepOther = (roomState && roomState.chat_locked_until && new Date(roomState.chat_locked_until).getTime() > Date.now()) ? Math.max(1, Math.ceil((new Date(roomState.chat_locked_until).getTime() - Date.now()) / 60000)) : 0;
     const { error } = await sb.rpc("room_state_set", { p_room: currentRoom.id, p_chat_min: keepOther, p_mic_min: 5 });
-    msg(error ? error.message : "الغرفة استماع فقط ٥ دقائق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
+    msg(error ? error.message : "الغرفة استماع فقط 5 دقائق"); const { data } = await sb.from("room_state").select("chat_locked_until, mic_locked_until").eq("room_id", currentRoom.id).maybeSingle(); roomState = data || null; renderRoomState();
   });
   if ($("room-unlock-all")) $("room-unlock-all").addEventListener("click", async function () {
     if (!currentRoom) return;
