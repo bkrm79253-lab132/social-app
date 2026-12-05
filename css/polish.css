@@ -801,3 +801,19 @@ body.chat-full #chat-box{ max-width:34rem; margin-inline:auto; }
 @media (min-width: 900px) {
   #view-account > .card { max-width: 620px; margin-inline: auto; }
 }
+
+/* ---------- side screens: hide the bottom tab bar, leave room under the last card ---------- */
+body:has(#view-tasks:not([hidden])) nav.tabs,
+body:has(#view-levels:not([hidden])) nav.tabs,
+body:has(#view-host:not([hidden])) nav.tabs,
+body:has(#view-settings:not([hidden])) nav.tabs,
+body:has(#view-agency:not([hidden])) nav.tabs,
+body:has(#view-admin:not([hidden])) nav.tabs,
+body:has(#view-followers:not([hidden])) nav.tabs,
+body:has(#view-visitors:not([hidden])) nav.tabs { display:none !important; }
+
+body:has(#view-tasks:not([hidden])) #view-tasks,
+body:has(#view-levels:not([hidden])) #view-levels,
+body:has(#view-host:not([hidden])) #view-host,
+body:has(#view-settings:not([hidden])) #view-settings,
+body:has(#view-agency:not([hidden])) #view-agency { padding-bottom:28px; }
