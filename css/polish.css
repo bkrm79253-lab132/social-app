@@ -787,3 +787,11 @@ body.sub-full main > section[id^='view-']:not(.root-view){
 body.sub-full .side-back:not([hidden]){ display:inline-flex; }
 .side-back:not(.solo){ display:none !important; }
 body.chat-full #chat-box{ max-width:34rem; margin-inline:auto; }
+
+/* --- جدول مكافآت الحضور داخل صفحة المهام: حدود واضحة ومحاذاة مضبوطة --- */
+.ci-table table{ width:100%; border-collapse:collapse; table-layout:fixed; margin:.4rem 0 .2rem; }
+.ci-table th, .ci-table td{ border:1px solid var(--card-border) !important; padding:.45rem .15rem; font-size:.8rem; text-align:center; }
+.ci-table th[scope="row"], .ci-table th[scope="col"]:first-child{ width:4.6rem; font-size:.72rem; color:var(--muted); font-weight:600; }
+.ci-table .ci-current{ background:var(--accent) !important; color:var(--accent-ink) !important; font-weight:700; }
+.ci-table .ci-claimed{ opacity:.55; }
+.ci-table .ci-next{ opacity:.4; }
