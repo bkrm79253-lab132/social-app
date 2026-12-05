@@ -92,7 +92,7 @@ async function init() {
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
   setAvatar($("acc-avatar"), myAvatarUrl, myAvatar || (myName || "؟").slice(0, 1));
-  $("var _gEl = $("acc-gender");
+  var _gEl = $("acc-gender");
 if (_gEl) {
   var _gWord = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "";
   /* النوع يظهر أيقونة، والكلمة للحاسبات الصوتية بس */
