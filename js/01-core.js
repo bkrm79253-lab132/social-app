@@ -76,3 +76,17 @@ const say = (id, t) => ($(id).textContent = t);
   }
   var iv=setInterval(function(){ try{ if(typeof me!=="undefined"&&me){ clearInterval(iv); mark(); } }catch(e){} },1000);
 })();
+
+// ---------- فلترة الكلام وأرقام الهاتف ----------
+function msgFilterReason(t) {
+  if (!t) return null;
+  var b = String(t).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (c) { return String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(c) % 10); });
+  b = b.replace(/[0-9]{4}[-/.][0-9]{1,2}[-/.][0-9]{1,2}/g, " ");
+  if (/(^|[^0-9])\+?[0-9][0-9 .\-]{6,15}[0-9]([^0-9]|$)/.test(b)) return "phone";
+  if (/[0-9]{9,}/.test(b.replace(/[^0-9]/g, ""))) return "phone";
+  if (/(^|[^\u0621-\u064Aa-z])(\u0643+\u0633+|\u0637+\u064A+\u0632+|\u0632+\u0628+|\u0646+\u064A+\u0643+|\u0646\u064A\u0627\u0643|\u0634\u0631\u0645\u0648\u0637|\u0634\u0631\u0645\u0648\u0637\u0629|\u0639\u0631\u0635|\u0639+\u0631+\u0635+|\u062E\u0648\u0644|\u0642\u062D\u0628\u0629|\u0639\u0627\u0647\u0631|\u0645\u062A\u0646\u0627\u0643|\u0633\u0643\u0633|\u062E\u0631\u0627)([^\u0621-\u064Aa-z]|$)/i.test(b)) return "word";
+  return null;
+}
+function msgFilterText(r) {
+  return r === "phone" ? "لا يُسمح بمشاركة أرقام الهاتف في المحادثات." : "لا يُسمح باستخدام هذا اللفظ في المحادثات.";
+}
