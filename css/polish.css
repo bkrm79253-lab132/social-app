@@ -925,3 +925,7 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 #view-messages .subtabs{ background:transparent; border:0; padding:0; }
 #view-messages .subtabs button{ box-shadow:none; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
 #view-messages #convo-list > button.person:first-child{ margin-inline:0; width:100%; }
+
+/* ---------- 25. hide the page scrollbar on phones (RTL draws it on the left edge) + tidy admin stats ---------- */
+@media (max-width:900px){ html{ scrollbar-width:none; } html::-webkit-scrollbar{ width:0; height:0; } }
+#admin-stats{ text-wrap:balance; line-height:1.9; }
