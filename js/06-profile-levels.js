@@ -191,7 +191,7 @@ async function renderAdminLevels() {
     });
     row.append(nm, be, bd); box.appendChild(row);
   }
-  if (!adminLevels.length) box.innerHTML = '<p class="sub">لا توجد مستويات بعد.</p>';
+  if (!adminLevels.length) box.innerHTML = '<p class="sub">لا توجد مستويات حتى الآن.</p>';
 }
 $("lvl-cancel").addEventListener("click", resetLevelForm);
 $("lvl-save").addEventListener("click", async () => {
