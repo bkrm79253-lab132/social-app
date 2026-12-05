@@ -905,6 +905,16 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 #view-rooms .post-card button{ margin-block:.45rem 0; }
 #view-rooms .post-card > div:first-child{ margin-bottom:.2rem; }
 
+/* ---------- 34. شاشة المكالمات: توسيط الكارت في المساحة ---------- */
+#view-calls{ display:flex; flex-direction:column; justify-content:center; min-height:calc(100dvh - 210px); }
+
+/* ---------- 35. قائمة الغرف: مسافات منتظمة ومساحة تحت آخر كارت ---------- */
+#view-rooms{ padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
+#view-rooms .post-card{ margin-top:0; }
+
+/* ---------- 36. صورة أول منشور في الرئيسية: ارتفاع أقصر ---------- */
+#view-home .post-card > img{ max-height:38vh; }
+
 /* ---------- 34. كروت الغرف في صف واحد: الزر جنب النص مش تحته ---------- */
 #view-rooms .post-card{ display:grid; grid-template-columns:auto 1fr; column-gap:.85rem; align-items:center; margin-bottom:.7rem; }
 #view-rooms .post-card > div:first-child{ grid-column:1 / -1; }
