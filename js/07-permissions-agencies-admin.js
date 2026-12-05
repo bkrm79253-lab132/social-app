@@ -66,7 +66,7 @@ async function renderAgencyCenter(c) {
   const box = $("agency-center-body"); box.innerHTML = "";
   $("agency-title").textContent = "مركز الوكالة";
   const h = document.createElement("p"); h.className = "sub";
-  h.textContent = c.name + " — " + (c.kind === "charging" ? "وكالة شحن" : "وكالة استضافة") + (c.suspended ? " — موقوفة" : "") + " — اتعملت " + new Date(c.created_at).toLocaleDateString("ar-EG");
+  h.textContent = c.name + " — " + (c.kind === "charging" ? "وكالة شحن" : "وكالة استضافة") + (c.suspended ? " — موقوفة" : "") + " — تاريخ الإنشاء: " + new Date(c.created_at).toLocaleDateString("ar-EG");
   box.appendChild(h);
   if (c.details) { const d = document.createElement("p"); d.textContent = c.details; box.appendChild(d); }
   if (c.agent_name) { const g = document.createElement("p"); g.className = "sub"; g.textContent = "الوكيل: " + c.agent_name; box.appendChild(g); }
