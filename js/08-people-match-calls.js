@@ -132,7 +132,7 @@ function renderPeople() {
 }
 
 async function invite(p, mode) {
-  if (currentRoom) { alert("اخرج من الغرفة أولًا ثم أجرِ المكالمة"); return; }
+  if (currentRoom) { alert("الخروج من الغرفة أولًا ثم إجراء المكالمة"); return; }
   if (client) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
   if (partner && !callId) { partner = null; } /* مكالمة معلّقة لم تبدأ بعد */
   if (partner) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
@@ -223,7 +223,7 @@ async function rndTick() {
 
 async function rndStart() {
   if (!rndMode) { say("rnd-status", "اختار نوع المطابقة الأول"); return; }
-  if (!$("rnd-adult").checked) { say("rnd-status", "يجب أن تؤكد أن عمرك ١٨ سنة أو أكثر أولًا"); return; }
+  if (!$("rnd-adult").checked) { say("rnd-status", "يجب أن تؤكد أن عمرك 18 سنة أو أكثر أولًا"); return; }
   localStorage.setItem("rnd-adult-ok", "1");
   sb.from("profiles").update({ is_adult_confirmed: true }).eq("id", me.id).then(() => {}).catch(() => {});
   const rndNeed = rndMode === "video" ? 100 : 50;
@@ -231,7 +231,7 @@ async function rndStart() {
     say("rnd-status", "رصيدك غير كافٍ للمطابقة. تحتاج " + rndNeed + " كوينز.");
     return;
   }
-  if (currentRoom) { say("rnd-status", "اخرج من الغرفة أولًا ثم ابحث"); return; }
+  if (currentRoom) { say("rnd-status", "الخروج من الغرفة أولًا ثم البحث"); return; }
   if (client || partner) { say("rnd-status", "هناك مكالمة جارية بالفعل"); return; }
   rndSearching = true; rndElapsed = 0;
   $("match-setup").hidden = true; $("match-searching").hidden = false;
@@ -257,7 +257,7 @@ $("rnd-next").addEventListener("click", async () => {
 
 // ---------- calls ----------
 $("join-voice").addEventListener("click", async () => {
-  if (currentRoom) { alert("اخرج من الغرفة أولًا ثم أجرِ المكالمة"); return; }
+  if (currentRoom) { alert("الخروج من الغرفة أولًا ثم إجراء المكالمة"); return; }
   callMode = "voice"; partner = null; callId = null; iAmCaller = false;
   $("call-idle").hidden = true; $("call-active").hidden = false;
   await startCall($("channel").value.trim() || CHANNEL);
@@ -328,7 +328,7 @@ async function startCall(chan) {
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
-  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. يتم خصم كوينز كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
+  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. يتم خصم كوينز كل دقيقة (صوت 50 / فيديو 100)." : "متصل. مستني الطرف التاني...");
   if (callId) {
     if (hbTimer) clearInterval(hbTimer);
     hbTimer = setInterval(async () => {
