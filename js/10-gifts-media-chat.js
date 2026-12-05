@@ -311,6 +311,8 @@ async function sendMsg() {
     say("chat-status", "رصيدك غير كافٍ لإرسال رسالة.");
     return;
   }
+  const fr = msgFilterReason(body);
+  if (fr) { say("chat-status", msgFilterText(fr)); return; }
   $("body").value = "";
   const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName, reply_to: (replyCtx && replyCtx.scope === "dm") ? replyCtx.id : null, reply_body: (replyCtx && replyCtx.scope === "dm") ? replyCtx.body : null, reply_name: (replyCtx && replyCtx.scope === "dm") ? replyCtx.name : null }); clearReply("dm");;
   if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
