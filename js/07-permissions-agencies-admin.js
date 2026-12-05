@@ -76,9 +76,12 @@ async function renderAgencyCenter(c) {
     box.appendChild(n); return;
   }
   if (c.code) { const k = document.createElement("p"); k.setAttribute("role", "status"); k.textContent = "رمز الوكالة للانضمام: " + c.code; box.appendChild(k); }
-  const s = document.createElement("p"); s.className = "sub";
-  s.textContent = "الترتيب: " + (c.rank ?? "-") + " من " + (c.agencies_total ?? "-") + " وكالة — المضيفين: " + (c.host_count ?? 0) + " — إجمالي دقائق المكالمات: " + (c.total_call_minutes ?? 0) + " — إجمالي دقائق الغرف: " + (c.total_room_minutes ?? 0) + " — إجمالي الرسائل: " + (c.total_messages ?? 0) + " — إجمالي المتابعين: " + (c.total_followers ?? 0);
-  box.appendChild(s);
+  [["الترتيب", (c.rank ?? "-") + " من " + (c.agencies_total ?? "-")], ["المضيفون", c.host_count ?? 0], ["دقائق المكالمات", c.total_call_minutes ?? 0], ["دقائق الغرف", c.total_room_minutes ?? 0], ["الرسائل", c.total_messages ?? 0], ["المتابعون", c.total_followers ?? 0]].forEach((kv) => {
+    const r = document.createElement("div"); r.className = "person";
+    const l = document.createElement("span"); l.className = "nm"; l.style.flex = "1"; l.textContent = kv[0];
+    const v = document.createElement("strong"); v.textContent = String(kv[1]);
+    r.appendChild(l); r.appendChild(v); box.appendChild(r);
+  });
   const hosts = c.hosts || [];
   const allT = hosts.flatMap((x) => x.tasks || []);
   if (allT.length) { const tp = document.createElement("p"); tp.className = "sub"; tp.textContent = "هدف اليوم الإجمالي: " + allT.reduce((a, x) => a + (x.progress || 0), 0) + " من " + allT.reduce((a, x) => a + (x.target || 0), 0) + " — مهام مكتملة: " + allT.filter((x) => x.done).length + "/" + allT.length; box.appendChild(tp); }
