@@ -18,7 +18,7 @@ function uiDialog(o) {
     const inp = $("dlg-input");
     inp.hidden = !o.input;
     inp.value = o.value || "";
-    inp.setAttribute("aria-label", o.title || "اكتب هنا");
+    inp.setAttribute("aria-label", o.title || "الإدخال هنا");
     $("dlg-ok").textContent = o.ok || "موافق";
     $("dlg-ok").className = o.danger ? "full danger" : "full";
     $("dlg-cancel").textContent = o.cancel || "إلغاء";
@@ -83,7 +83,7 @@ $("edit-profile-open").addEventListener("click", () => {
 });
 $("ep-save").addEventListener("click", async () => {
   const nm = $("ep-name").value.trim();
-  if (!nm) { $("ep-msg").textContent = "اكتب اسمك أولًا"; return; }
+  if (!nm) { $("ep-msg").textContent = "يلزم إدخال الاسم أولًا"; return; }
   const h = parseInt($("ep-height").value, 10), w = parseInt($("ep-weight").value, 10), rg = $("ep-region").value.trim();
   const ag = parseInt($("ep-age") ? $("ep-age").value : "", 10);
   const bio = ($("ep-bio") ? $("ep-bio").value : "").trim().slice(0, 160);
@@ -172,7 +172,7 @@ function showSetup() {
 $("s-save").addEventListener("click", async () => {
   const nm = $("s-name").value.trim();
   const g = $("s-gender").value;
-  if (!nm) return say("s-msg", "اكتب اسمك");
+  if (!nm) return say("s-msg", "يلزم إدخال الاسم");
   if (!g) return say("s-msg", "اختار النوع");
   if (!$("s-adult").checked) return say("s-msg", "يجب تأكيد أن عمرك 18 سنة أو أكثر");
   say("s-msg", "...");
