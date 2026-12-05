@@ -511,7 +511,7 @@ async function openSeatMenu(row, prof) {
   const menu = $("seat-menu"); const ttl = $("seat-menu-title");
   ttl.textContent = nm0 + (row.user_id === currentRoom.owner ? " — صاحب الغرفة" : roomMods.has(row.user_id) ? " — مشرف" : "");
   $("seat-menu-mute").innerHTML = svgIc(row.muted ? "mic" : "mute") + (row.muted ? " فك الكتم" : " كتم");
-  $("seat-menu-mod").textContent = roomMods.has(row.user_id) ? "شيل الإشراف" : "عيّنه مشرف";
+  $("seat-menu-mod").textContent = roomMods.has(row.user_id) ? "إزالة الإشراف" : "تعيين مشرف";
   const isOwner = row.user_id === currentRoom.owner;
   $("seat-menu-kick").hidden = isOwner && myRole !== "admin";
   $("seat-menu-ban").hidden = isOwner && myRole !== "admin";
