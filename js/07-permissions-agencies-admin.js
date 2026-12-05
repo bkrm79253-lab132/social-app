@@ -31,18 +31,18 @@ async function ensureMedia(kinds) {
   if (states.every((x) => x === "granted")) return true;
   const labels = kinds.map((k) => PERM_INFO[k].label).join(" و");
   if (states.some((x) => x === "denied")) {
-    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، ثم حاول مرة أخرى.", "تمام", "");
+    await permDialog("صلاحية " + labels + " مقفولة", "افتح إعدادات المتصفح وفعّل " + labels + "، ثم حاول مرة أخرى.", "حسنًا", "");
     return false;
   }
   const why = kinds.map((k) => PERM_INFO[k].why).join(" ");
-  const go = await permDialog("محتاجين " + labels, why + " ستظهر لك رسالة من النظام، اضغط سماح.", "كمّل", "ليس الآن");
+  const go = await permDialog("نحتاج " + labels, why + " ستظهر لك رسالة من النظام، اضغط سماح.", "كمّل", "ليس الآن");
   if (!go) return false;
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("mic"), video: kinds.includes("cam") });
     st.getTracks().forEach((t) => t.stop());
     return true;
   } catch (e) {
-    await permDialog("الصلاحية متوافقش عليها", "من غير " + labels + " مش هنقدر نكمّل. تقدر تفعّلها من إعدادات المتصفح.", "تمام", "");
+    await permDialog("الصلاحية متوافقش عليها", "من غير " + labels + " لن نتمكن من المتابعة. يمكنك تفعيلها من إعدادات المتصفح.", "حسنًا", "");
     return false;
   }
 }
@@ -216,7 +216,7 @@ async function renderAdminRooms() {
   if (myRole !== "admin") return;
   const box = $("admin-rooms-list");
   const { data: rooms } = await sb.from("rooms").select("id, name, seats, info, entry_price, enabled, has_password").order("created_at");
-  if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">مفيش غرف لسه.</p>'; return; }
+  if (!rooms || !rooms.length) { box.innerHTML = '<p class="sub">لا توجد غرف بعد.</p>'; return; }
   box.innerHTML = "";
   for (const r of rooms) {
     const row = document.createElement("div"); row.className = "person";
