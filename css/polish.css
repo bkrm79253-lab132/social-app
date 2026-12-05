@@ -726,3 +726,8 @@ html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border
 #profile-box > .person:first-of-type .nm{ padding-top:.35rem; }
 #profile-box .av-edit{ margin-top:.2rem; }
 #profile-box .av-msg{ min-height:1.1rem; color:var(--accent-soft); }
+
+/* 25. profile hero actions + full chat name */
+.av-actions{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.55rem; }
+.av-actions > button{ flex:1 1 auto; width:auto; }
+.chat-names b{ white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25; }
