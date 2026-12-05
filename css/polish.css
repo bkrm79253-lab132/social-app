@@ -651,11 +651,13 @@ html.light #profile-box > .person:first-of-type{
 /* 23.2 posts: photo first, edge to edge */
 .post-card{ display:flex; flex-direction:column; }
 .post-card:has(> img){ padding:0 !important; overflow:hidden; }
+.post-card > .person:first-child{ order:-2; }
 .post-card > img{ order:-1; width:100% !important; margin:0 !important; border-radius:0 !important;
   aspect-ratio:4 / 5; object-fit:cover; display:block; background:var(--surface-2); }
 .post-card:has(> img) > .person:first-child{ margin:0 1rem; padding-top:.85rem; }
 .post-card:has(> img) > p{ margin:.45rem 1rem .2rem; }
-.post-card:has(> img) > .person:last-child{ margin:.55rem 1rem .9rem; padding-top:0; border-top:0; }
+.post-card:has(> img) > .person:last-child{ order:2; margin:.55rem 1rem .9rem; padding-top:0; border-top:0; }
+.post-card:has(> img) > p{ order:1; }
 .post-card > .person:first-child .avatar{ width:42px; height:42px; flex:0 0 42px; border-radius:14px; font-size:1.15rem; }
 .post-card > .person:first-child .nm{ font-size:.92rem; font-weight:600; }
 
