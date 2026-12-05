@@ -541,7 +541,15 @@ async function refreshBalance() {
   const unit = myGender === "male" ? "كوينز" : "ماسات";
   $("balance").textContent = c + " " + unit;
   $("acc-balance").textContent = c + " " + unit;
+  loadPrices();
   renderAccLevels();
+}
+var __pricesAt = 0;
+function dmCostNow() { return (window.__prices && window.__prices.dm_cost != null) ? window.__prices.dm_cost : 1; }
+async function loadPrices() {
+  if (Date.now() - __pricesAt < 60000) return;
+  __pricesAt = Date.now();
+  try { const r = await sb.rpc("get_prices"); if (r && r.data) window.__prices = r.data; } catch (e) {}
 }
 async function renderAccLevels() {
   try {
