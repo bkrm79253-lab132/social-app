@@ -98,7 +98,7 @@ async function loadRoomMembers(roomId) {
     row.append(av, nm);
     if (m.user_id !== me.id) {
       const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "ملفه";
-      bp.setAttribute("aria-label", "افتح ملف " + (m.name || "مستخدم"));
+      bp.setAttribute("aria-label", "فتح ملف " + (m.name || "مستخدم"));
       bp.addEventListener("click", () => { profileBack = "room"; openProfile(m.user_id, { name: m.name, avatar: m.avatar }); });
       row.appendChild(bp);
     }
