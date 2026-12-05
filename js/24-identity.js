@@ -166,8 +166,8 @@
     const box = document.getElementById("profile-box");
     if (!box) return;
     if (box.dataset.mine === "1" && !box.querySelector(".av-edit")) {
-      const head = box.querySelector(".person");
-      if (!head) return;
+      const rows = box.querySelectorAll(".person");
+      const host = rows.length > 1 ? rows[rows.length - 1] : box;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "secondary av-edit";
@@ -176,8 +176,9 @@
       msg.className = "sub av-msg";
       msg.setAttribute("role", "status");
       b.addEventListener("click", () => changeAvatar(msg));
-      head.appendChild(b);
-      box.insertBefore(msg, box.children[1] || null);
+      host.appendChild(b);
+      if (host !== box) host.parentNode.insertBefore(msg, host.nextSibling);
+      else box.appendChild(msg);
     }
     if (box.dataset.mine === "0" && !box.querySelector(".av-report")) {
       const actions = box.querySelectorAll(".person");
