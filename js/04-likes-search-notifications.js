@@ -14,19 +14,19 @@ async function refreshLike(btn, postId) {
     if (!row) return;
     btn.innerHTML = svgIc("heart") + " إعجاب" + (row.likes > 0 ? " " + row.likes : "");
     btn.style.color = row.mine ? "var(--danger)" : "";
-    btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالمنشور — " + row.likes + " إعجاب");
+    btn.setAttribute("aria-label", (row.mine ? "إزالة الإعجاب" : "إعجاب") + " بالمنشور — " + row.likes + " إعجاب");
   } catch (e) {}
 }
 async function runUserSearch() {
   const q = $("user-search").value.trim();
   const box = $("search-results");
   if (!q) { box.innerHTML = ""; return; }
-  box.innerHTML = '<p class="sub">بندوّر...</p>';
+  box.innerHTML = '<p class="sub">جارٍ البحث...</p>';
   const { data, error } = await sb.rpc("search_users", { p_q: q });
   box.innerHTML = "";
-  if (error) { box.innerHTML = '<p class="sub">حصلت مشكلة في البحث.</p>'; return; }
+  if (error) { box.innerHTML = '<p class="sub">تعذّر إتمام البحث.</p>'; return; }
   if (!data || !data.length) { box.innerHTML = '<p class="sub">لا يوجد أحد بهذا الاسم.</p>'; return; }
-  const h = document.createElement("h2"); h.className = "set-h"; h.textContent = "نتايج البحث"; box.appendChild(h);
+  const h = document.createElement("h2"); h.className = "set-h"; h.textContent = "نتائج البحث"; box.appendChild(h);
   for (const p of data) {
     const row = document.createElement("div"); row.className = "person";
     const av = document.createElement("div"); av.className = "avatar"; av.textContent = p.avatar || (p.display_name || "؟").slice(0, 1);
