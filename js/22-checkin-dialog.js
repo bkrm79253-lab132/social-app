@@ -86,7 +86,7 @@
     btn.disabled = true;
     try {
       var r = await sb.rpc("daily_checkin");
-      if (r.error) { sub.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
+      if (r.error) { sub.textContent = r.error.message || "حدثت مشكلة. يُرجى إعادة المحاولة."; return; }
       var d = r.data;
       sub.textContent = d.already ? ("تم تسجيل حضورك اليوم. سلسلة الحضور: " + d.streak + " يوم")
         : ("تم تسجيل الحضور: " + (d.type === "coins" ? d.reward + " " + unit(d.type) : cardsText(d.reward)) + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" }));
@@ -95,7 +95,7 @@
       if (cs.data) fillTable(cs.data);
       if (d.type === "coins") { try { await refreshBalance(); } catch (e) {} }
       dlg.querySelector("#ci-dlg-close").focus();
-    } catch (e) { sub.textContent = "حدثت مشكلة، حاول مرة أخرى."; }
+    } catch (e) { sub.textContent = "حدثت مشكلة. يُرجى إعادة المحاولة."; }
     finally { btn.disabled = false; }
   }
   async function maybeAuto() {
