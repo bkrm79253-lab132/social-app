@@ -50,12 +50,26 @@ async function renderPosts() {
   for (const post of list) box.appendChild(postCard(post, pmap.get(post.author) || {}));
 }
 
+function timeAgo(v) {
+  const t = new Date(v).getTime(); if (!t) return "";
+  const d = Math.round((Date.now() - t) / 1000);
+  const lang = (document.documentElement.lang || "ar").slice(0, 2);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(lang === "ar" ? "ar-EG-u-nu-latn" : lang, { numeric: "auto" });
+    if (d < 60) return rtf.format(-d, "second");
+    if (d < 3600) return rtf.format(-Math.round(d / 60), "minute");
+    if (d < 86400) return rtf.format(-Math.round(d / 3600), "hour");
+    if (d < 604800) return rtf.format(-Math.round(d / 86400), "day");
+  } catch (e) {}
+  return new Date(v).toLocaleDateString("ar-EG");
+}
+
 function postCard(post, pr) {
   const card = document.createElement("div"); card.className = "post-card";
   const head = document.createElement("div"); head.className = "person";
   const av = document.createElement("div"); av.className = "avatar"; setAvatar(av, pr.avatar_url, pr.avatar || (pr.display_name || "؟").slice(0, 1));
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
-  nm.textContent = (pr.display_name || "مستخدم") + " — " + new Date(post.created_at).toLocaleString("ar-EG");
+  nm.textContent = (pr.display_name || "مستخدم") + " — " + timeAgo(post.created_at);
   head.setAttribute("role", "button");
   head.setAttribute("aria-label", "الملف الشخصي لـ " + (pr.display_name || "مستخدم"));
   head.style.cursor = "pointer";
