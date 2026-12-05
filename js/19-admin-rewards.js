@@ -56,7 +56,7 @@
     var armed = false;
     del.addEventListener("click", async function () {
       if (!d.id) { f.remove(); return; }
-      if (!armed) { armed = true; del.textContent = "اضغط مرة أخرى لتأكيد الحذف"; return; }
+      if (!armed) { armed = true; del.textContent = "النقر مرة أخرى يؤكد الحذف"; return; }
       var r = await sb.rpc("admin_task_delete", { p_id: d.id }); if (r.error) { msg.textContent = r.error.message; return; } f.remove();
     });
     return f;
