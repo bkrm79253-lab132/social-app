@@ -894,3 +894,6 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 @media (min-width:1024px){
   body.sub-full .hdr-back{ right: calc(50% - 17rem + .9rem); left:auto; top:1.2rem; }
 }
+
+/* ---------- 32. سهم صفوف لوحة الإدارة: نفس الاتجاه، بيلف لتحت بس ---------- */
+#view-admin .acc-t[aria-expanded="true"]::after{ transform: rotate(-45deg); }
