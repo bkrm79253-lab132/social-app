@@ -772,7 +772,7 @@ body.chat-full #chat-box #chat-status{ padding-inline:.9rem; }
 /* --- الشاشات الجانبية: شاشة كاملة بدون تبويبات --- */
 body.sub-full nav.tabs{ display:none !important; }
 body.sub-full main{ padding:0 !important; max-width:none !important; }
-body.sub-full main > section.view:not(.root-view){
+body.sub-full main > section[id^='view-']:not(.root-view){
   position:fixed; inset:0; z-index:55; margin:0 auto; max-width:34rem;
   width:100%; height:100dvh; overflow-y:auto; background:var(--bg);
   border-radius:0; padding:.9rem 1rem 2rem; box-sizing:border-box;
