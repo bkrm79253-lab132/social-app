@@ -137,9 +137,6 @@ async function invite(p, mode) {
   if (p.dnd) { showView("calls"); say("call-status", p.name + " غير متاح الآن (وضع عدم الإزعاج)"); return; }
   /* تأكيد قبل الاتصال: لا تبدأ مكالمة من غير ضغطة تأكيد */
   if (typeof uiConfirm === "function") {
-    var _okCall = await uiConfirm("هل تريد بدء " + (mode === "video" ? "مكالمة فيديو" : "مكالمة صوتية") + " مع " + (p.name || "هذا المستخدم") + "؟", { ok: "اتصال" });
-    if (!_okCall) return;
-  }
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
   say("call-status", "نكلّم " + p.name + "...");
