@@ -7,26 +7,23 @@
   var box = null, info = null;
   function build() {
     if (box) return true;
-    var lo = document.getElementById("logout"); if (!lo) return false;
+    var anchor = document.getElementById("share-fallback") || document.getElementById("acc-share");
+    if (!anchor || !anchor.parentNode) return false;
     box = document.createElement("div"); box.id = "inv-box";
-    box.innerHTML = '<h3 class="set-h">ادعُ أصدقاءك</h3>' +
-      '<p class="sub" id="inv-note">كل واحد فيكم بياخد 100 كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.</p>' +
-      '<p class="sub" id="inv-code" role="status" aria-live="polite"></p>' +
-      '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>' +
-      '<div id="inv-redeem" hidden><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="كود دعوة صاحبك" aria-label="كود دعوة صاحبك" />' +
-      '<button id="inv-go">استخدم الكود</button></div></div>' +
+    box.innerHTML = '<h3 class="set-h">استخدام كود دعوة</h3>' +
+      '<p class="sub">إذا وصلك كود من صديق، أدخله هنا خلال أول 7 أيام من إنشاء حسابك.</p>' +
+      '<div id="inv-redeem"><div class="composer"><input id="inv-input" maxlength="12" autocapitalize="characters" placeholder="كود دعوة الصديق" aria-label="كود دعوة الصديق" />' +
+      '<button id="inv-go">استخدام الكود</button></div></div>' +
       '<div id="inv-msg" class="status" role="status"></div>';
-    lo.before(box);
-    box.querySelector("#inv-share").addEventListener("click", share);
-    box.querySelector("#inv-go").addEventListener("click", redeem);
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    var go = box.querySelector("#inv-go");
+    if (go) go.addEventListener("click", redeem);
     return true;
   }
   function paint() {
     if (!info) return;
-    document.getElementById("inv-code").innerHTML = "";
-    document.getElementById("inv-code").textContent = "كودك: " + info.code + " — عدد المدعوين: " + info.count;
-    document.getElementById("inv-note").textContent = "يحصل كل منكما على " + info.reward + " كوينز عندما يدخل صديقك بكودك خلال أول 7 أيام من إنشاء حسابه.";
-    document.getElementById("inv-redeem").hidden = !info.can_redeem;
+    var msg = document.getElementById("inv-msg");
+    if (msg && !msg.textContent) msg.textContent = "";
   }
   async function load() {
     if (!me || !build()) return;
@@ -77,6 +74,8 @@
   }
   function bindShare(){
     var b = document.getElementById("acc-share"), c = document.getElementById("share-copy");
+    var tb = document.getElementById("share-text");
+    if (tb && !tb.value) { if (!info) { load(); } tb.value = shareText(); }
     if (b && !b.dataset.bound) { b.dataset.bound = "1"; b.addEventListener("click", doShare); }
     if (c && !c.dataset.bound) { c.dataset.bound = "1"; c.addEventListener("click", copyShare); }
   }
