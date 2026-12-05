@@ -55,7 +55,7 @@ $("delete-account").addEventListener("click", async () => {
   if (!(await uiConfirm("هل أنت متأكد أنك تريد حذف حسابك نهائيًا؟ لا رجوع.", { ok: "حذف حسابي", danger: true }))) return;
   if (!(await uiConfirm("تأكيد أخير: سيُحذف حسابك وبياناتك ورصيدك بالكامل.", { ok: "نعم، احذف", danger: true }))) return;
   const { error } = await sb.rpc("delete_my_account");
-  if (error) { alert("حصلت مشكلة: " + error.message); return; }
+  if (error) { alert("تعذّرت العملية: " + error.message); return; }
   await sb.auth.signOut();
   window.location.href = "index.html";
 });
