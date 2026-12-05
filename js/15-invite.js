@@ -49,15 +49,20 @@
   }
 
   var APP_URL = "https://bkrm79253-lab132.github.io/social-app/";
-  function shareText(){ return "جرّب تطبيق تواصل — مكالمات ورسائل مع أشخاص جدد. رابط التطبيق: " + APP_URL + (info && info.code ? " — كود الدعوة: " + info.code : ""); }
+  /* الكود هو الأصل: اللينك بيتبني منه على الـ base URL الحالي */
+  function inviteLink(){ return APP_URL + (info && info.code ? "?ref=" + encodeURIComponent(info.code) : ""); }
+  function shareText(){ return "جرّب تطبيق تواصل — مكالمات ورسائل مع أشخاص جدد. رابط التطبيق: " + inviteLink() + (info && info.code ? " — كود الدعوة: " + info.code : ""); }
   async function doShare(){
     if (!info) await load();
     var msg = document.getElementById("share-msg");
     var fb = document.getElementById("share-fallback");
     var txt = shareText();
     if (msg) msg.textContent = "";
+    var box0 = document.getElementById("share-text");
+    if (box0) box0.value = txt;
+    if (fb) fb.hidden = false;   /* اللينك والكود والنسخ يظهروا مع بعض دايمًا */
     if (navigator.share) {
-      try { await navigator.share({ title: "تواصل", text: txt, url: APP_URL }); if (msg) msg.textContent = "تم فتح نافذة المشاركة."; return; }
+      try { await navigator.share({ title: "تواصل", text: txt, url: inviteLink() }); if (msg) msg.textContent = "تم فتح نافذة المشاركة."; return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     var box = document.getElementById("share-text");
