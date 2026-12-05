@@ -186,7 +186,7 @@ $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift(
     const { data, error } = await sb.rpc("room_invite_candidates", { p_room: currentRoom.id });
     list.innerHTML = "";
     if (error) { say("room-invite-msg", "تعذر جلب القائمة"); return; }
-    if (!data || !data.length) { list.innerHTML = '<p class="sub">لا يوجد أحد يتابعك أو تتابعه بعد.</p>'; return; }
+    if (!data || !data.length) { list.innerHTML = '<p class="sub">لا يوجد أحد يتابعك أو تتابعه حتى الآن.</p>'; return; }
     for (const p of data) {
       const b = document.createElement("button"); b.className = "full secondary";
       b.textContent = "ادعُ " + (p.display_name || "مستخدم");
