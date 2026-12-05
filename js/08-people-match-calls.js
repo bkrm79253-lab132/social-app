@@ -137,8 +137,6 @@ async function invite(p, mode) {
   if (partner && !callId) { partner = null; } /* مكالمة معلّقة لم تبدأ بعد */
   if (partner) { say("call-status", "هناك مكالمة جارية بالفعل"); return; }
   if (p.dnd) { showView("calls"); say("call-status", p.name + " غير متاح الآن (وضع عدم الإزعاج)"); return; }
-  /* تأكيد قبل الاتصال: لا تبدأ مكالمة من غير ضغطة تأكيد */
-  if (typeof uiConfirm === "function") {
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
   /* تأكيد داخل الشاشة: المكالمة لا تبدأ إلا بضغط «ابدأ المكالمة» */
