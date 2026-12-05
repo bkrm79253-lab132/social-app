@@ -3,6 +3,9 @@
    Daily check-in with streak reward. Server side: daily_checkin() / checkin_status().
    المكافأة (بطاقات الدردشة أو كوينز) والأرقام بتتغير من لوحة الإدارة (جدول reward_settings).
    ============================================================ */
+/* cardsText: العدّ اللفظي لبطاقات الدردشة (1 / 2 / 3-10 / 11+) */
+function cardsText(n) { n = Math.abs(Number(n) || 0); if (n === 1) return "بطاقة دردشة واحدة"; if (n === 2) return "بطاقتا دردشة"; if (n >= 3 && n <= 10) return n + " بطاقات دردشة"; return n + " بطاقة دردشة"; }
+function rewardText(n, type) { return type === "coins" ? n + " كوينز" : cardsText(n); }
 (function () {
   var box = null;
   function build() {
@@ -16,9 +19,8 @@
   }
   function show(s) {
     var el = document.getElementById("ci-status"); if (!el) return;
-    var u = s.type === "coins" ? "كوينز" : "بطاقات الدردشة";
     el.textContent = s.done ? "تم تسجيل حضورك اليوم. سلسلة الحضور: " + arCount(s.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" })
-      : "سلسلة الحضور: " + s.streak + " يوم. مكافأة اليوم: " + s.next_reward + " " + u;
+      : "سلسلة الحضور: " + arCount(s.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" }) + ". مكافأة اليوم: " + rewardText(s.next_reward, s.type);
   }
   async function load() {
     if (!me || !build()) return;
@@ -32,7 +34,7 @@
       if (r.error) { el.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
       var d = r.data;
       if (d.already) el.textContent = "تم تسجيل حضورك اليوم. سلسلة الحضور: " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
-      else el.textContent = "تم تسجيل الحضور: +" + d.reward + " " + (d.type === "coins" ? "كوينز" : "بطاقات الدردشة") + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
+      else el.textContent = "تم تسجيل الحضور: " + rewardText(d.reward, d.type) + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
       if (d.type === "coins") { try { await refreshBalance(); } catch (e) {} }
     } catch (e) { el.textContent = "حدثت مشكلة، حاول مرة أخرى."; }
     finally { btn.disabled = false; }
