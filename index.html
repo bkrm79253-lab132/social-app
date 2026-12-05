@@ -76,13 +76,13 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
     <p class="sub">مكالمات ورسايل مع ناس جديدة</p>
     <input id="name" type="text" placeholder="الاسم (لحساب جديد)" aria-label="الاسم" />
     <input id="email" type="email" placeholder="الإيميل" aria-label="الإيميل" />
-    <input id="password" type="password" placeholder="كلمة السر (٦ حروف أو أكتر)" aria-label="كلمة السر" />
+    <input id="password" type="password" placeholder="كلمة السر (6 حروف أو أكثر)" aria-label="كلمة السر" />
     <select id="gender" aria-label="النوع">
-      <option value="">اختار النوع</option>
+      <option value="">اختر النوع</option>
       <option value="male">ذكر</option>
       <option value="female">أنثى</option>
     </select>
-    <p class="sub gender-note">النوع بيحدد اسم عملتك: كوينز للذكر، ماسات للأنثى. لا يمكن تغيير النوع بعد التسجيل.</p>
+    <p class="sub gender-note">النوع يحدد اسم عملتك: كوينز للذكر، ماسات للأنثى. لا يمكن تغيير النوع بعد التسجيل.</p>
     <label class="check-row">
       <input id="adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
       <span>أقر بأن عمري 18 عامًا أو أكثر</span>
@@ -95,8 +95,8 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
     <h2 style="font-size:1rem; margin:0;">دخول من غير كلمة سر</h2>
     <p class="sub">أدخل بريدك الإلكتروني وسنرسل إليك رابطًا. افتح البريد واضغط على الرابط للدخول مباشرة.</p>
     <input id="ml-email" type="email" placeholder="الإيميل" aria-label="الإيميل للدخول برابط" />
-    <button id="magic" class="full secondary">ابعتلي لينك الدخول</button>
-    <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب">شارك التطبيق على واتساب</button>
+    <button id="magic" class="full secondary">إرسال رابط الدخول</button>
+    <button id="share-wa" class="full secondary" aria-label="مشاركة رابط التطبيق عبر واتساب">مشاركة التطبيق عبر واتساب</button>
     <div id="msg" class="status" role="status" aria-live="polite"></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -122,14 +122,14 @@ document.getElementById("login").addEventListener("click", async () => {
 
 document.getElementById("magic").addEventListener("click", async () => {
   const email = document.getElementById("ml-email").value.trim();
-  if (!email) return say("اكتب إيميلك الأول");
-  say("بنبعت اللينك...");
+  if (!email) return say("الإيميل مطلوب أولًا");
+  say("جارٍ إرسال الرابط...");
   const { error } = await sb.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true, emailRedirectTo: new URL("app.html", window.location.href).href },
   });
-  if (error) return say("مشكلة: " + error.message);
-  say("اتبعت اللينك على إيميلك. افتح الإيميل واضغط على اللينك وهيدخلك.");
+  if (error) return say("حدثت مشكلة: " + error.message);
+  say("تم إرسال الرابط إلى الإيميل. بفتح الرسالة والضغط على الرابط يتم الدخول.");
 });
 
 document.getElementById("signup").addEventListener("click", async () => {
@@ -139,9 +139,9 @@ document.getElementById("signup").addEventListener("click", async () => {
   const gender = document.getElementById("gender").value;
   const adult = document.getElementById("adult").checked;
 
-  if (!displayName) return say("اكتب اسمك");
-  if (!gender) return say("اختار النوع");
-  if (!adult) return say("لازم تؤكد إن عمرك 18 سنة أو أكتر");
+  if (!displayName) return say("الاسم مطلوب");
+  if (!gender) return say("يجب اختيار النوع");
+  if (!adult) return say("يجب تأكيد أن العمر 18 عامًا أو أكثر");
 
   say("...");
   const { data, error } = await sb.auth.signUp({ email, password });
@@ -150,7 +150,7 @@ document.getElementById("signup").addEventListener("click", async () => {
     const { error: pErr } = await sb
       .from("profiles")
       .insert({ id: data.user.id, display_name: displayName, gender });
-    if (pErr) return say("مشكلة في حفظ الملف: " + pErr.message);
+    if (pErr) return say("حدثت مشكلة في حفظ الملف: " + pErr.message);
   }
   const { error: loginError } = await sb.auth.signInWithPassword({ email, password });
   if (loginError) return say(loginError.message);
