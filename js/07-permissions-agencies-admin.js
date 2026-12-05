@@ -57,8 +57,8 @@ $("perm-check").addEventListener("click", async () => { await ensureMedia(["mic"
 let centerBack = "account";
 async function openAgencyCenter(agId) {
   const { data, error } = await sb.rpc("agency_center", agId ? { p_agency: agId } : {});
-  if (error) { alert("مشكلة: " + error.message); return; }
-  if (!data) { alert("لا توجد وكالة مرتبطة بحسابك بعد."); return; }
+  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
+  if (!data) { alert("لا توجد وكالة مرتبطة بهذا الحساب بعد."); return; }
   await renderAgencyCenter(data);
   showView("agency");
 }
@@ -102,8 +102,8 @@ async function renderAgencyCenter(c) {
 }
 async function openHostCenter() {
   const { data, error } = await sb.rpc("host_center");
-  if (error) { alert("مشكلة: " + error.message); return; }
-  if (!data) { alert("مركز المضيف بيفتح للمضيفات بعد ما ينضمّوا لوكالة استضافة."); return; }
+  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
+  if (!data) { alert("مركز المضيف متاح للمضيفين المنضمين إلى وكالة استضافة."); return; }
   await renderHostCenter(data);
   showView("host");
 }
@@ -127,7 +127,7 @@ async function renderHostCenter(c) {
     const mine = lvlOf(me.id)[kind];
     const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
     const p = document.createElement("p"); p.className = "sub"; p.setAttribute("data-lvl-kind", kind);
-    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
+    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لا يوجد بعد") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — تم بلوغ أعلى مستوى" : ""));
     box.appendChild(p);
   }
   const cp = document.createElement("p"); cp.className = "sub";
@@ -245,7 +245,7 @@ $("room-create").addEventListener("click", async () => {
   const seats = parseInt($("room-seats").value, 10) || 8;
   const price = parseInt($("room-price").value, 10) || 0;
   const { error } = await sb.rpc("admin_create_room", { p_name: nm, p_seats: seats, p_info: ($("room-info").value || "").trim(), p_password: $("room-password").value || "", p_price: price });
-  if (error) { alert("مشكلة: " + error.message); return; }
+  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
   $("room-name").value = ""; $("room-seats").value = ""; $("room-info").value = ""; $("room-password").value = ""; $("room-price").value = "";
   renderAdminRooms();
 });
