@@ -279,7 +279,7 @@ async function getJoinArgs(chan) {
 
 async function startCall(chan) {
   showView("calls");
-  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "أُغلقت المكالمة لأن الصلاحية غير متاحة"); if (inRandomCall) say("rnd-status", "المكالمة تحتاج إذن الميكروفون" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
+  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "أُغلقت المكالمة لأن الصلاحية غير متاحة"); if (inRandomCall) say("rnd-status", "المكالمة تحتاج إذن الميكروفون" + (callMode === "video" ? " والكاميرا" : "") + ". يجب السماح بالصلاحية ثم إعادة المحاولة."); await endCall(true); return; }
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("rnd-next").hidden = !inRandomCall;
   $("videos").hidden = callMode !== "video";
@@ -304,7 +304,7 @@ async function startCall(chan) {
     joinArgs = await getJoinArgs(chan);
     await client.join(joinArgs.appId, joinArgs.channel, joinArgs.token, joinArgs.uid);
   } catch (e) {
-    say("call-status", "حصلت مشكلة في الاتصال، جرب تاني");
+    say("call-status", "تعذّر الاتصال. يمكن إعادة المحاولة.");
     return;
   }
   if (callTimer) clearInterval(callTimer);
