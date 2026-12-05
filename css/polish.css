@@ -897,3 +897,9 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 
 /* ---------- 32. سهم صفوف لوحة الإدارة: نفس الاتجاه، بيلف لتحت بس ---------- */
 #view-admin .acc-t[aria-expanded="true"]::after{ transform: rotate(-45deg); }
+
+/* ---------- 33. كروت الغرف: مسافات أضيق ---------- */
+#view-rooms .post-card{ padding:.7rem .85rem .55rem; gap:.1rem; margin-bottom:.7rem; }
+#view-rooms .post-card p.sub{ margin:0 .2rem; line-height:1.5; }
+#view-rooms .post-card button{ margin-block:.5rem 0; }
+#view-rooms .post-card > div:first-child{ margin-bottom:.2rem; }
