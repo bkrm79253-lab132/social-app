@@ -6,6 +6,8 @@
 (function () {
   var box = null, info = null;
   function build() {
+    /* حازم: الواجهة الداخلية لا تعرض استخدام كود الدعوة إطلاقًا. الكود يُدخل عند التسجيل فقط. */
+    return false;
     if (box) return true;
     var anchor = document.getElementById("share-fallback") || document.getElementById("acc-share");
     if (!anchor || !anchor.parentNode) return false;
