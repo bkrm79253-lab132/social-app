@@ -24,6 +24,7 @@
       back.hidden=false;
       var h=$(id+"-h");
       if(h){h.setAttribute("tabindex","-1");h.focus();}
+      if(id==="setg-privacy" && typeof renderBlockedList==="function"){ try{ renderBlockedList(); }catch(e){} }
     }
     entries.addEventListener("click",function(e){
       var b=e.target.closest(".set-entry"); if(!b) return;
