@@ -525,7 +525,7 @@ async function renderAccLevels() {
       const mine = lvlOf(me.id)[kind];
       const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
       const p = document.createElement("p"); p.className = "sub";
-      p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لا يوجد بعد") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصل إلى أعلى مستوى" : ""));
+      p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لم تصل إلى مستوى بعد") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصل إلى أعلى مستوى" : ""));
       box.appendChild(p);
     }
   } catch (e) {}
