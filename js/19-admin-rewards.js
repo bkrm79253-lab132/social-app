@@ -40,7 +40,7 @@
     var title = el("input", { type: "text", maxlength: "80" }); title.value = d.title;
     var kind = el("select"); KINDS.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.kind) o.selected = true; kind.appendChild(o); });
     var target = num(d.target, 1, 1000), mins = num(d.min_seconds, 0, 3600), rtype = el("select");
-    [["cards", "بطاقات الدردشة"], ["coins", "كوينز (فاصوليا للفتيات)"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
+    [["cards", "بطاقات الدردشة"], ["coins", "كوينز (ماسات للفتيات)"]].forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === d.reward_type) o.selected = true; rtype.appendChild(o); });
     var amt = num(d.reward_amount, 1, 1000), sort = num(d.sort, 0, 999);
     var aud = el("select"); AUD.forEach(function (k) { var o = el("option", { value: k[0] }, k[1]); if (k[0] === (d.audience || "all")) o.selected = true; aud.appendChild(o); });
     var en = el("input", { type: "checkbox" }); en.checked = !!d.enabled;
