@@ -117,7 +117,7 @@ async function toggleComments(card, post) {
   const inp = document.createElement("input"); inp.placeholder = "اكتب تعليق..."; inp.setAttribute("aria-label", "اكتب تعليق");
   const bs = document.createElement("button"); bs.textContent = "إرسال";
   async function load() {
-    list.innerHTML = '<p class="sub">بنحمّل التعليقات...</p>';
+    list.innerHTML = '<p class="sub">جارٍ تحميل التعليقات...</p>';
     const { data: cs } = await sb.from("comments").select("id, author, body, created_at").eq("post_id", post.id).order("created_at", { ascending: true }).limit(100);
     list.innerHTML = "";
     if (!cs || !cs.length) { list.innerHTML = '<p class="sub">لا توجد تعليقات بعد.</p>'; return; }
@@ -184,7 +184,7 @@ async function renderMyAlbum() {
   const box = $("my-album"); if (!box) return;
   const { data: photos } = await sb.from("album_photos").select("id, path").eq("owner", me.id).order("created_at", { ascending: false }).limit(60);
   box.innerHTML = "";
-  if (!photos || !photos.length) { box.innerHTML = '<p class="sub">ألبومك فارغ بعد. المتابعون فقط من يرونه.</p>'; return; }
+  if (!photos || !photos.length) { box.innerHTML = '<p class="sub">ألبومك فارغ حتى الآن. المتابعون فقط من يرونه.</p>'; return; }
   for (const ph of photos) {
     const wrap = document.createElement("div"); wrap.className = "cell";
     const img = document.createElement("img");
@@ -208,7 +208,7 @@ async function openAlbum(pid, pname) {
   albumOwnerId = pid;
   $("album-title").textContent = "ألبوم " + (pname || "المستخدم");
   showView("album");
-  const box = $("album-list"); box.innerHTML = '<p class="sub" style="grid-column:1/-1">بنحمّل الألبوم...</p>';
+  const box = $("album-list"); box.innerHTML = '<p class="sub" style="grid-column:1/-1">جارٍ تحميل الألبوم...</p>';
   const { data: photos } = await sb.from("album_photos").select("id, path, owner").eq("owner", pid).order("created_at", { ascending: false }).limit(60);
   box.innerHTML = "";
   if (!photos || !photos.length) { box.innerHTML = '<p class="sub" style="grid-column:1/-1">لا توجد صور هنا — يظهر الألبوم للمتابعين فقط.</p>'; return; }
