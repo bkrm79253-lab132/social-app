@@ -45,7 +45,7 @@ async function renderPosts() {
   if (feedMode === "following") list = list.filter((p) => p.author === me.id || myFollowing.has(p.author));
   if (!list.length) { box.innerHTML = '<p class="sub">' + (feedMode === "following" ? "لا توجد منشورات ممن تتابعهم بعد." : "لا توجد منشورات بعد. كن أول من ينشر!") + "</p>"; return; }
   const ids = [...new Set(list.map((p) => p.author))];
-  const { data: profs } = await sb.from("profiles").select("id, display_name, avatar").in("id", ids);
+  const { data: profs } = await sb.from("profiles").select("id, display_name, avatar, avatar_url").in("id", ids);
   const pmap = new Map((profs || []).map((p) => [p.id, p]));
   for (const post of list) box.appendChild(postCard(post, pmap.get(post.author) || {}));
 }
@@ -53,7 +53,7 @@ async function renderPosts() {
 function postCard(post, pr) {
   const card = document.createElement("div"); card.className = "post-card";
   const head = document.createElement("div"); head.className = "person";
-  const av = document.createElement("div"); av.className = "avatar"; av.textContent = pr.avatar || (pr.display_name || "؟").slice(0, 1);
+  const av = document.createElement("div"); av.className = "avatar"; setAvatar(av, pr.avatar_url, pr.avatar || (pr.display_name || "؟").slice(0, 1));
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
   nm.textContent = (pr.display_name || "مستخدم") + " — " + new Date(post.created_at).toLocaleString("ar-EG");
   head.setAttribute("role", "button");
