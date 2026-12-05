@@ -58,7 +58,7 @@ async function refreshNotifBadge() {
   } catch (e) {}
 }
 async function renderNotifications() {
-  const box = $("notif-list"); box.innerHTML = '<p class="sub">بنحمّل الإشعارات...</p>';
+  const box = $("notif-list"); box.innerHTML = '<p class="sub">جارٍ تحميل الإشعارات...</p>';
   const { data } = await sb.from("notifications").select("id, kind, body, read, created_at, room").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
   box.innerHTML = "";
   if (!data || !data.length) { box.innerHTML = '<p class="sub">لا توجد إشعارات بعد.</p>'; return; }
