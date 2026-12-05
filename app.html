@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#14110D" />
   
   <title>تواصل</title>
-  <link rel="stylesheet" href="css/app.css?v=50" />
-  <link rel="stylesheet" href="css/polish.css?v=50" />
+  <link rel="stylesheet" href="css/app.css?v=51" />
+  <link rel="stylesheet" href="css/polish.css?v=51" />
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
@@ -72,7 +72,7 @@
 
     <section id="view-rooms" hidden>
       <div class="card">
-        <h2>الغرف الصوتية</h2>
+        <h2>الغرف</h2>
         <button id="room-create-open" class="full"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span> إنشاء غرفة</button>
         <div id="room-create-box" hidden>
           <input id="room-new-name" maxlength="40" placeholder="اسم الغرفة" aria-label="اسم الغرفة" />
@@ -97,12 +97,12 @@
           <button id="mod-lock-pw" class="full secondary">قفل المقعد بكلمة سر</button>
           <button id="mod-lock-lvl" class="full secondary">قفل المقعد بمستوى</button>
           <button id="mod-unlock" class="full secondary">فتح قفل المقعد</button>
-          <button id="mod-mute10" class="full secondary">كتم المقعد ١٠ دقائق</button>
-          <button id="mod-kick10" class="full secondary">طرد من الغرفة ١٠ دقائق</button>
+          <button id="mod-mute10" class="full secondary">كتم المقعد 10 دقائق</button>
+          <button id="mod-kick10" class="full secondary">طرد من الغرفة 10 دقائق</button>
           <p id="mod-msg" class="status" role="status"></p>
           <h2 class="set-h">حالة الغرفة</h2>
-          <button id="room-chatlock-5" class="full secondary">كتم الدردشة ٥ دقائق</button>
-          <button id="room-miclock-5" class="full secondary">استماع فقط ٥ دقائق</button>
+          <button id="room-chatlock-5" class="full secondary">كتم الدردشة 5 دقائق</button>
+          <button id="room-miclock-5" class="full secondary">استماع فقط 5 دقائق</button>
           <button id="room-unlock-all" class="full secondary">إلغاء القفلين</button>
         </div>
         <p id="room-support" class="sub" aria-live="polite"></p>
@@ -115,10 +115,10 @@
           <input id="room-chat-input" placeholder="اكتب رسالة..." aria-label="اكتب رسالة في دردشة الغرفة" maxlength="300" />
           <button id="room-chat-send" aria-label="إرسال الرسالة">إرسال</button>
         </div>
-        <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> غادر المقعد</button>
-                <button id="room-invite-open" class="full secondary" aria-label="ادعُ صديقك إلى الغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> ادعُ صديقك</button>
+        <button id="seat-leave" class="full secondary" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> مغادرة المقعد</button>
+                <button id="room-invite-open" class="full secondary" aria-label="دعوة صديق إلى الغرفة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> دعوة صديق</button>
         <div id="room-invite-box" hidden>
-          <h2 class="set-h">ادعُ شخصًا</h2>
+          <h2 class="set-h">دعوة شخص</h2>
           <p class="sub">سيصله إشعار، وعند الضغط عليه تُفتح الغرفة مباشرة.</p>
           <div id="room-invite-list"></div>
           <p id="room-invite-msg" class="status" role="status" aria-live="polite"></p>
@@ -132,7 +132,7 @@
           <button data-support="100" aria-label="ادعم الغرفة بـ 100">100</button>
         </div>
         <div id="room-support-msg" class="status" role="status"></div>
-        <button id="room-leave" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> اخرج من الغرفة</button>
+        <button id="room-leave" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> الخروج من الغرفة</button>
       </div>
     </section>
 
@@ -376,7 +376,7 @@
           <button id="agency-edit-save" class="secondary full">حفظ التعديل</button>
           <button id="agency-edit-close" class="secondary full">قفل</button>
         </div>
-        <h3 class="set-h">الغرف الصوتية</h3>
+        <h3 class="set-h">الغرف</h3>
         <div class="composer">
           <input id="room-name" placeholder="اسم الغرفة الجديدة" aria-label="اسم الغرفة الجديدة" />
           <input id="room-seats" inputmode="numeric" placeholder="عدد المقاعد" aria-label="عدد المقاعد" style="max-width:6rem" />
@@ -592,7 +592,7 @@
     <div class="card">
       <h2 id="seat-menu-title">خيارات المقعد</h2>
       <button id="seat-menu-mute" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M3 3l18 18"/></svg></span> كتم</button>
-      <button id="seat-menu-kick" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> أنزله من المقعد</button>
+      <button id="seat-menu-kick" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></span> إنزال من المقعد</button>
       <button id="seat-menu-ban" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> طرده من الغرفة</button>
       <button id="seat-menu-mod" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg></span> تعيينه مشرفًا</button>
       <button id="seat-menu-report" class="full secondary"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span> إبلاغ</button>
@@ -677,18 +677,18 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
-  <script src="config.js?v=50"></script>
-  <script src="js/01-core.js?v=50"></script>
-  <script src="js/02-shell-and-lists.js?v=50"></script>
-  <script src="js/03-posts-albums.js?v=50"></script>
-  <script src="js/04-likes-search-notifications.js?v=50"></script>
-  <script src="js/05-voice-rooms.js?v=50"></script>
-  <script src="js/06-profile-levels.js?v=50"></script>
-  <script src="js/07-permissions-agencies-admin.js?v=50"></script>
-  <script src="js/08-people-match-calls.js?v=50"></script>
-  <script src="js/09-messages-presence.js?v=50"></script>
-  <script src="js/10-gifts-media-chat.js?v=50"></script>
-  <script src="js/11-dialogs-settings-boot.js?v=50"></script>
+  <script src="config.js?v=51"></script>
+  <script src="js/01-core.js?v=51"></script>
+  <script src="js/02-shell-and-lists.js?v=51"></script>
+  <script src="js/03-posts-albums.js?v=51"></script>
+  <script src="js/04-likes-search-notifications.js?v=51"></script>
+  <script src="js/05-voice-rooms.js?v=51"></script>
+  <script src="js/06-profile-levels.js?v=51"></script>
+  <script src="js/07-permissions-agencies-admin.js?v=51"></script>
+  <script src="js/08-people-match-calls.js?v=51"></script>
+  <script src="js/09-messages-presence.js?v=51"></script>
+  <script src="js/10-gifts-media-chat.js?v=51"></script>
+  <script src="js/11-dialogs-settings-boot.js?v=51"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script>
 (function(){
@@ -701,19 +701,19 @@
 </script>
 
 
-<script src="js/13-checkin.js?v=50"></script>
-<script src="js/14-leaderboard.js?v=50"></script>
-<script src="js/15-invite.js?v=50"></script>
-<script src="js/16-followers-visitors.js?v=50"></script>
-<script src="js/18-daily-tasks.js?v=50"></script>
-<script src="js/19-admin-rewards.js?v=50"></script>
-<script src="js/20-profile-tidy.js?v=50"></script>
-    <script src="js/21-settings-tidy.js?v=50"></script>
-    <script src="js/22-checkin-dialog.js?v=50"></script>
-<script src="js/17-a11y-nav.js?v=50"></script>
-<script src="js/23-polish.js?v=50"></script>
-<script src="js/24-identity.js?v=50"></script>
-<script src="js/12-i18n-and-extras.js?v=50"></script>
+<script src="js/13-checkin.js?v=51"></script>
+<script src="js/14-leaderboard.js?v=51"></script>
+<script src="js/15-invite.js?v=51"></script>
+<script src="js/16-followers-visitors.js?v=51"></script>
+<script src="js/18-daily-tasks.js?v=51"></script>
+<script src="js/19-admin-rewards.js?v=51"></script>
+<script src="js/20-profile-tidy.js?v=51"></script>
+    <script src="js/21-settings-tidy.js?v=51"></script>
+    <script src="js/22-checkin-dialog.js?v=51"></script>
+<script src="js/17-a11y-nav.js?v=51"></script>
+<script src="js/23-polish.js?v=51"></script>
+<script src="js/24-identity.js?v=51"></script>
+<script src="js/12-i18n-and-extras.js?v=51"></script>
 </body>
 </html>
 
