@@ -85,7 +85,7 @@ function postCard(post, pr) {
     card.appendChild(img);
   }
   const actions = document.createElement("div"); actions.className = "person";
-  const bl = document.createElement("button"); bl.className = "secondary"; bl.innerHTML = svgIc("heart");
+  const bl = document.createElement("button"); bl.className = "secondary"; bl.innerHTML = svgIc("heart") + " إعجاب";
   bl.setAttribute("aria-label", "إعجاب بالمنشور");
   bl.addEventListener("click", async () => {
     const { data, error } = await sb.rpc("toggle_like", { p_post: post.id });
@@ -99,7 +99,7 @@ function postCard(post, pr) {
   bc.addEventListener("click", () => toggleComments(card, post));
   actions.appendChild(bc);
   if (post.author !== me.id) {
-    const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag") + " إبلاغ";
+    const br = document.createElement("button"); br.className = "secondary danger-soft"; br.innerHTML = svgIc("flag") + " إبلاغ";
     br.setAttribute("aria-label", "الإبلاغ عن المنشور");
     br.addEventListener("click", async () => {
       const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
@@ -109,7 +109,7 @@ function postCard(post, pr) {
     });
     actions.appendChild(br);
   } else {
-    const bd = document.createElement("button"); bd.className = "secondary"; bd.innerHTML = svgIc("trash") + " حذف";
+    const bd = document.createElement("button"); bd.className = "secondary danger-soft"; bd.innerHTML = svgIc("trash") + " حذف";
     bd.setAttribute("aria-label", "حذف المنشور");
     bd.addEventListener("click", async () => {
       if (!(await uiConfirm("هل تحذف هذا المنشور؟", { ok: "حذف", danger: true }))) return;
