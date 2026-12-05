@@ -145,7 +145,9 @@ async function refreshFollowing() {
   const { data } = await sb.from("follows").select("followed").eq("follower", me.id);
   myFollowing = new Set((data || []).map((f) => f.followed));
 }
+let renderConvosSeq = 0;
 async function renderConvos() {
+  const mySeq = ++renderConvosSeq;
   const box = $("convo-list"); box.innerHTML = "";
   const lobbyBtn = document.createElement("button");
   lobbyBtn.className = "person"; lobbyBtn.style.width = "100%";
@@ -177,7 +179,9 @@ async function renderConvos() {
     box.appendChild(p); return;
   }
   const otherIds = [...seen.keys()].map((r) => r.slice(3).split("_").find((x) => x !== me.id)).filter(Boolean);
+  if (mySeq !== renderConvosSeq) return;
   const { data: profs } = await sb.from("profiles").select("id, display_name, gender").in("id", otherIds);
+  if (mySeq !== renderConvosSeq) return;
   const pmap = new Map((profs || []).map((p) => [p.id, p]));
   for (const [rm, m] of seen) {
     const otherId = rm.slice(3).split("_").find((x) => x !== me.id);
