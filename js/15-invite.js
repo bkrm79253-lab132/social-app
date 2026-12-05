@@ -7,7 +7,7 @@
   var info = null;
   async function load() {
     if (!me) return;
-    var r = await sb.rpc("my_invite"); if (r.error || !r.data) return; info = r.data; paint();
+    var r = await sb.rpc("my_invite"); if (r.error || !r.data) return; info = r.data; 
   }
   var APP_URL = (typeof APP_LINK_BASE !== "undefined" && APP_LINK_BASE) ? APP_LINK_BASE : "https://bkrm79253-lab132.github.io/social-app/";
   /* الكود هو الأصل: اللينك بيتبني منه على الـ base URL الحالي */
