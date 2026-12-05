@@ -938,3 +938,6 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
   html, html.light, html.dark { scrollbar-color: transparent transparent; scrollbar-width: none; }
   html::-webkit-scrollbar, body::-webkit-scrollbar { width:0; height:0; }
 }
+
+/* 28. زر رجوع مكرر داخل صفحة العضو: يبقى الزر العائم فقط */
+#view-profile .card > button#profile-back{ position:absolute !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; border:0 !important; }
