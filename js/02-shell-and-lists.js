@@ -314,7 +314,7 @@ async function renderAdminAlerts() {
     const nm = document.createElement("span");
     const d = a.detail || {};
         const kinds = { invite_fast: "دعوات سريعة", device_shared: "نفس الجهاز لأكثر من حساب", multi_device: "أجهزة كتير لنفس الحساب" };
-    nm.textContent = "⚠️ " + (kinds[a.kind] || a.kind) + ": " + (a.display_name || "مستخدم") + " #" + (a.user_code || "") + (d.count ? " — " + d.count + " مكافأة في ٢٤ ساعة (الحد " + (d.cap ?? 0) + ")" : "") + (d.other_accounts ? " — " + d.other_accounts + " حساب آخر على نفس الجهاز" : "") + (d.devices_24h ? " — " + d.devices_24h + " أجهزة في ٢٤ ساعة" : "");
+    nm.textContent = "⚠️ " + (kinds[a.kind] || a.kind) + ": " + (a.display_name || "مستخدم") + " #" + (a.user_code || "") + (d.count ? " — " + d.count + " مكافأة في 24 ساعة (الحد " + (d.cap ?? 0) + ")" : "") + (d.other_accounts ? " — " + d.other_accounts + " حساب آخر على نفس الجهاز" : "") + (d.devices_24h ? " — " + d.devices_24h + " أجهزة في 24 ساعة" : "");
     nm.style.display = "block";
     row.appendChild(nm);
     const acts = document.createElement("div"); acts.className = "row-actions";
