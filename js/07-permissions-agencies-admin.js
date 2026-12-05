@@ -57,7 +57,7 @@ $("perm-check").addEventListener("click", async () => { await ensureMedia(["mic"
 let centerBack = "account";
 async function openAgencyCenter(agId) {
   const { data, error } = await sb.rpc("agency_center", agId ? { p_agency: agId } : {});
-  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
+  if (error) { hostNotice("تعذر التنفيذ: " + error.message); return; }
   if (!data) { alert("لا توجد وكالة مرتبطة بهذا الحساب بعد."); return; }
   await renderAgencyCenter(data);
   showView("agency");
@@ -103,10 +103,15 @@ async function renderAgencyCenter(c) {
     box.appendChild(row);
   }
 }
+function hostNotice(text) {
+  const body = $("host-center-body");
+  if (body) { body.innerHTML = ""; const p = document.createElement("p"); p.className = "sub"; p.textContent = text; body.appendChild(p); }
+  showView("host");
+}
 async function openHostCenter() {
   const { data, error } = await sb.rpc("host_center");
-  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
-  if (!data) { alert("مركز المضيف متاح للمضيفين المنضمين إلى وكالة استضافة."); return; }
+  if (error) { hostNotice("تعذر التنفيذ: " + error.message); return; }
+  if (!data) { hostNotice("مركز المضيف متاح للمضيفين المنضمين إلى وكالة استضافة."); return; }
   await renderHostCenter(data);
   showView("host");
 }
@@ -248,7 +253,7 @@ $("room-create").addEventListener("click", async () => {
   const seats = parseInt($("room-seats").value, 10) || 8;
   const price = parseInt($("room-price").value, 10) || 0;
   const { error } = await sb.rpc("admin_create_room", { p_name: nm, p_seats: seats, p_info: ($("room-info").value || "").trim(), p_password: $("room-password").value || "", p_price: price });
-  if (error) { alert("تعذر التنفيذ: " + error.message); return; }
+  if (error) { hostNotice("تعذر التنفيذ: " + error.message); return; }
   $("room-name").value = ""; $("room-seats").value = ""; $("room-info").value = ""; $("room-password").value = ""; $("room-price").value = "";
   renderAdminRooms();
 });
