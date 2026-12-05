@@ -1,0 +1,230 @@
+/* ============================================================
+   js/23-polish.js — تحسينات الشكل الداخلي (حالات فاضية + تفاصيل)
+   Adds nothing to the data layer: it only decorates containers that
+   render an empty state, keeps TalkBack labels intact, and adds
+   small accessibility touches (aria-current on the tab bar).
+   Safe by design: it never rewrites content a screen already shows.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  /* ---------- icons (stroke, 24x24) ---------- */
+  var ICONS = {
+    post: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12.5h5"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16.5 5.6a3.2 3.2 0 0 1 0 5.8"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/>',
+    chat: '<path d="M21 11.5a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    bell: '<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+    camera: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.2-2h4.6l1.2 2"/>',
+    shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/>',
+    gift: '<path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-2.5 0-4-1-4-2.5S9.5 2 12 7c2.5-5 4-4.5 4-2.5S14.5 7 12 7z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'
+  };
+
+  /* ---------- registry: container -> empty-state shape ---------- */
+  var REG = [
+    { sel: "#posts-list", icon: "post", title: "لا منشورات بعد",
+      hint: "أول منشور بيكسر الجو. اكتب حاجة خفيفة والناس هترد.",
+      act: { label: "اكتب أول منشور", target: "#composer-open" } },
+    { sel: "#home-online-list", icon: "users", title: "محدش متصل دلوقتي",
+      hint: "أول ما حد يفتح التطبيق هتلاقيه هنا." },
+    { sel: "#people-mini", icon: "users", title: "لسه مفيش ناس",
+      hint: "جرّب المطابقة أو ابحث بالاسم من صفحة الناس.",
+      act: { label: "المطابقة", target: "#rnd-open" } },
+    { sel: "#convo-list", icon: "chat", title: "لا توجد محادثات خاصة بعد",
+      hint: "ابدأ محادثة من صفحة الناس، أو كلّم الناس في الغرفة العامة.",
+      act: { label: "تصفح الناس", target: '[data-go="people"]' } },
+    { sel: "#list", icon: "chat", title: "لا رسائل بعد",
+      hint: "اكتب أول رسالة من الخانة تحت.", compact: true },
+    { sel: "#room-chat-list", icon: "chat", title: "لا رسائل في الغرفة بعد",
+      hint: "أول رسالة هتظهر هنا للكل.", compact: true },
+    { sel: "#call-history-list", icon: "phone", title: "لا مكالمات بعد",
+      hint: "أول مكالمة صوت أو فيديو هتظهر هنا.",
+      act: { label: "ابدأ مكالمة", target: '[data-go="calls"]' } },
+    { sel: "#follows-list", icon: "users", title: "لا متابعات بعد",
+      hint: "المتابعين والزوار هيظهروا هنا أول ما حد يتفاعل معاك." },
+    { sel: "#notif-list", icon: "bell", title: "مفيش إشعارات",
+      hint: "هنبلغك هنا بأي رد أو متابعة أو هدية." },
+    { sel: "#rooms-list", icon: "mic", title: "لا غرف صوتية دلوقتي",
+      hint: "اعمل غرفة واجمع أصحابك على المايك.",
+      act: { label: "إنشاء غرفة", target: "#room-create-open" } },
+    { sel: "#album-list", icon: "camera", title: "الألبوم فاضي",
+      hint: "صاحب الحساب لسه مضافش صور." },
+    { sel: "#my-album", icon: "camera", title: "مفيش صور في ألبومك",
+      hint: "أضف صورة من المعرض عشان الناس تعرفك أسرع." },
+    { sel: "#active-calls-list", icon: "phone", title: "مفيش مكالمات جارية",
+      hint: "المكالمات الشغالة هتظهر هنا.", compact: true },
+    { sel: "#blocked-list", icon: "shield", title: "لا يوجد أحد محظور",
+      hint: "أي حد تحظره هيظهر هنا وتقدر ترجعه." },
+    { sel: "#room-invite-list", icon: "users", title: "مفيش حد متاح للدعوة",
+      hint: "جرّب تاني بعد شوية.", compact: true },
+    { sel: "#room-members", icon: "mic", title: "مفيش أعضاء غيرك",
+      hint: "ابعت دعوة لصاحبك يخش الغرفة.", compact: true },
+    { sel: "#agencies-list", icon: "shield", title: "لا وكالات بعد",
+      hint: "الوكالات اللي هتتعمل هتظهر هنا.", compact: true },
+    { sel: "#reports-list", icon: "shield", title: "لا بلاغات",
+      hint: "كل البلاغات اللي تيجي هتظهر هنا.", compact: true },
+    { sel: "#admin-users-list", icon: "users", title: "لا نتائج",
+      hint: "جرّب بحث تاني.", compact: true },
+    { sel: "#admin-gifts-list", icon: "gift", title: "لا هدايا",
+      hint: "سجل الهدايا هيظهر هنا.", compact: true },
+    { sel: "#admin-rooms-list", icon: "mic", title: "لا غرف",
+      hint: "الغرف المفتوحة هتظهر هنا.", compact: true },
+    { sel: "#levels-list", icon: "star", title: "لا مستويات",
+      hint: "المستويات هتظهر هنا.", compact: true },
+  ];
+
+  var LOADING = /(بنحمّل|نحمّل|جارٍ|جاري|تحميل)/;
+
+  function svg(name) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || ICONS.chat) + "</svg>";
+  }
+
+  function isLoneSubP(el) {
+    if (el.children.length !== 1) return null;
+    var p = el.children[0];
+    if (!p || p.tagName !== "P") return null;
+    if (p.children.length) return null;
+    var cls = " " + (p.className || "") + " ";
+    if (cls.indexOf(" sub ") === -1 && cls.indexOf(" themes-hint ") === -1) return null;
+    if (!p.textContent.trim()) return null;
+    if (LOADING.test(p.textContent)) return null;
+    return p;
+  }
+
+  function makeEmpty(spec, titleEl) {
+    var wrap = document.createElement("div");
+    wrap.className = "empty" + (spec.compact ? " compact" : "");
+    wrap.setAttribute("role", "note");
+
+    var ico = document.createElement("span");
+    ico.className = "empty-ico";
+    ico.setAttribute("aria-hidden", "true");
+    ico.innerHTML = svg(spec.icon);
+
+    var title;
+    if (titleEl) {
+      title = titleEl;                       /* keep the app's own sentence, live-updatable */
+      title.className = "empty-title";
+    } else {
+      title = document.createElement("p");
+      title.className = "empty-title";
+      title.textContent = spec.title || "";
+    }
+
+    wrap.appendChild(ico);
+    wrap.appendChild(title);
+
+    if (spec.hint) {
+      var hint = document.createElement("p");
+      hint.className = "empty-hint";
+      hint.textContent = spec.hint;
+      wrap.appendChild(hint);
+    }
+
+    if (spec.act && spec.act.label) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "empty-act";
+      btn.textContent = spec.act.label;
+      var target = spec.act.target;
+      btn.addEventListener("click", function () {
+        var t = target ? document.querySelector(target) : null;
+        if (t && typeof t.click === "function") t.click();
+      });
+      wrap.appendChild(btn);
+    }
+    return wrap;
+  }
+
+  function upgrade(el, spec) {
+    if (spec.skip) return;
+    var empty = el.querySelector(":scope > .empty");
+    var others = 0;
+    for (var i = 0; i < el.children.length; i++) {
+      if (!el.children[i].classList.contains("empty")) others++;
+    }
+    var p = isLoneSubP(el);
+
+    if (p) {                              /* the app's own empty sentence */
+      if (empty) empty.remove();
+      el.replaceChild(makeEmpty(spec, p), p);
+      return;
+    }
+    if (others > 0) {                     /* real content is there now */
+      if (empty) empty.remove();
+      return;
+    }
+    if (empty) return;
+    if (el.children.length === 0 && !el.textContent.trim()) el.appendChild(makeEmpty(spec, null));
+  }
+
+  function scan() {
+    for (var i = 0; i < REG.length; i++) {
+      var spec = REG[i];
+      if (spec.skip) continue;
+      var nodes = document.querySelectorAll(spec.sel);
+      for (var j = 0; j < nodes.length; j++) upgrade(nodes[j], spec);
+    }
+  }
+
+  /* debounce bursts of renders into one pass */
+  var t = null;
+  function schedule() {
+    if (t) clearTimeout(t);
+    t = setTimeout(function () { t = null; scan(); }, 450);
+  }
+
+  function watch() {
+    if (!window.MutationObserver) return;
+    var mo = new MutationObserver(schedule);
+    REG.forEach(function (spec) {
+      if (spec.skip) return;
+      document.querySelectorAll(spec.sel).forEach(function (el) {
+        mo.observe(el, { childList: true });
+      });
+    });
+    /* containers that appear later (dynamic panels) */
+    var body = new MutationObserver(function () { schedule(); });
+    body.observe(document.body, { childList: true, subtree: false });
+  }
+
+  /* ---------- tab bar: aria-current for screen readers ---------- */
+  function syncTabs() {
+    var nav = document.querySelector("nav.tabs");
+    if (!nav) return;
+    var btns = nav.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].classList.contains("active")) btns[i].setAttribute("aria-current", "page");
+      else btns[i].removeAttribute("aria-current");
+    }
+  }
+
+  /* ---------- lazy images ---------- */
+  function lazyImages() {
+    var imgs = document.querySelectorAll("img:not([loading])");
+    for (var i = 0; i < imgs.length; i++) imgs[i].setAttribute("loading", "lazy");
+  }
+
+  function boot() {
+    scan();
+    watch();
+    syncTabs();
+    lazyImages();
+    var nav = document.querySelector("nav.tabs");
+    if (nav) nav.addEventListener("click", function () { setTimeout(syncTabs, 30); });
+    if (window.MutationObserver) {
+      var lt = null;
+      new MutationObserver(function () {
+        if (lt) clearTimeout(lt);
+        lt = setTimeout(lazyImages, 700);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  window.addEventListener("load", schedule);
+})();
