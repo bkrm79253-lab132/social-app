@@ -861,3 +861,21 @@ html.light .m.mine{ background:var(--accent); color:var(--accent-ink); border-co
 
 /* ---------- 27. صورة المنشور في الرئيسية: حد أقصى للارتفاع ---------- */
 #view-home .post-card > img{ max-height:60vh; object-fit:cover; }
+
+/* ---------- 28. سطح المكتب: شاشة المحادثة بشريط جانبي وقائمة محادثات ---------- */
+@media (min-width:1024px){
+  body.chat-full nav.tabs{ display:flex !important; }
+  body.chat-full main{ padding:0 !important; }
+  body.chat-full #convo-list{
+    display:block !important; position:fixed; top:0; bottom:0; right:15rem; left:auto;
+    width:20rem; margin:0; border-radius:0; border:0;
+    border-inline-start:1px solid var(--line); background:var(--card);
+    overflow-y:auto; z-index:61; padding:.9rem .7rem;
+  }
+  body.chat-full #chat-box{
+    position:fixed; top:0; bottom:0; left:0; right:35rem; margin:0;
+    max-width:none; width:auto; height:100dvh; max-height:100dvh;
+    border-radius:0; border:0; border-inline-start:1px solid var(--line);
+    background:var(--card); display:flex; flex-direction:column;
+  }
+}
