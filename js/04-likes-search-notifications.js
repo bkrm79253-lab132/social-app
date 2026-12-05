@@ -73,7 +73,7 @@ async function renderNotifications() {
     if (n.kind === "room_invite" && n.room) {
       const go = document.createElement("button"); go.className = "secondary";
       go.textContent = "ادخل الغرفة";
-      go.setAttribute("aria-label", "ادخل الغرفة اللي اتدعيت ليها");
+      go.setAttribute("aria-label", "ادخل الغرفة التي دُعيت إليها");
       go.addEventListener("click", async () => {
         const { data: rlist2 } = await sb.rpc("rooms_list"); const rm = (rlist2 || []).find((x) => x.id === n.room);
         if (!rm) { alert("هذه الغرفة غير موجودة"); return; }
