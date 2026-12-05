@@ -38,7 +38,7 @@
       var txt = document.createElement("span"); txt.style.flex = "1";
       var unit = t.reward_type === "coins" ? (g === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة";
       txt.textContent = t.title + " — " + t.progress + "/" + t.target;
-      var sm = document.createElement("small"); sm.textContent = "المكافأة: " + t.reward_amount + " " + unit;
+      var sm = document.createElement("small"); sm.textContent = "المكافأة: " + (t.reward_type === "coins" ? t.reward_amount + " " + unit : cardsText(t.reward_amount));
       txt.appendChild(sm); row.appendChild(txt);
       if (t.claimed) { var ok = document.createElement("b"); ok.textContent = "تم الاستلام"; row.appendChild(ok); }
       else if (t.claimable) {
@@ -52,7 +52,7 @@
     var msg = document.getElementById("tk-msg"); btn.disabled = true;
     var r = await sb.rpc("claim_task", { p_id: id });
     if (r.error) msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى.";
-    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + r.data.reward + " " + ug; if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
+    else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + (r.data.reward_type === "coins" ? r.data.reward + " " + ug : cardsText(r.data.reward)); if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
     load();
   }
   var prev = window.showView;
