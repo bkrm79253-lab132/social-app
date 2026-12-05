@@ -269,13 +269,21 @@ async function joinRoom(name, label) {
 (function () {
   var box = document.getElementById("chat-box");
   if (!box) return;
+  var host = box.closest("section");
+  function isOpen() {
+    if (box.hidden) return false;
+    if (host && host.hidden) return false;
+    return box.offsetParent !== null;
+  }
   function sync() {
-    var open = !box.hidden;
+    var open = isOpen();
     document.body.classList.toggle("chat-full", open);
     if (open) { try { box.scrollTop = 0; } catch (e) {} }
   }
   try {
-    new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+    var mo = new MutationObserver(sync);
+    mo.observe(box, { attributes: true, attributeFilter: ["hidden"] });
+    if (host) mo.observe(host, { attributes: true, attributeFilter: ["hidden"] });
   } catch (e) {}
   sync();
 })();
