@@ -194,7 +194,7 @@ $("room-new-create").addEventListener("click", async () => {
 async function joinRoomGate(r) {  if (client || partner) { alert("إنهاء المكالمة أولًا ثم دخول الغرفة"); return; }
   let pw = null;
   if (r.has_password) {
-    pw = await uiAsk("هذه الغرفة محمية بكلمة سر. اكتبها:", { title: "كلمة سر الغرفة", ok: "دخول" });
+    pw = await uiAsk("هذه الغرفة محمية بكلمة سر. يجب إدخال كلمة السر:", { title: "كلمة سر الغرفة", ok: "دخول" });
     if (pw === null) return;
   }
   const { error } = await sb.rpc("join_room", { p_room: r.id, p_password: pw });
@@ -337,7 +337,7 @@ setInterval(async function () {
   const occupant = function () { const row = roomSeats.get(seatIdx()); return row ? row.user_id : null; };
   if ($("mod-lock-pw")) $("mod-lock-pw").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بكلمة سر", ok: "حفظ" });
+    const pw = await uiAsk("كلمة سر مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بكلمة سر", ok: "حفظ" });
     if (!pw) return;
     const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "password", p_password: pw });
     msg(error ? error.message : "المقعد اتقفل بكلمة سر"); refreshRoomSeats();
@@ -421,10 +421,10 @@ function renderSeats() {
       seat.setAttribute("role", "button");
       if (speakingUsers.has(row.user_id)) { seat.classList.add("speaking"); const spk = document.createElement("small"); spk.className = "sub speaking-lbl"; spk.textContent = "يتحدث"; seat.appendChild(spk); }
       if (row.user_id === me.id) {
-        seat.setAttribute("aria-label", "مقعدك — اضغط لت" + (seatMuted ? "تفتح" : "تكتم") + " المايك" + (speakingUsers.has(row.user_id) ? " — يتحدث" : ""));
+        seat.setAttribute("aria-label", "مقعدك — زر " + (seatMuted ? "فتح" : "كتم") + " المايك" + (speakingUsers.has(row.user_id) ? " — يتحدث" : ""));
         seat.addEventListener("click", toggleMuteSeat);
       } else {
-        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (lvlNames(row.user_id) ? " — " + lvlNames(row.user_id) : "") + (row.muted ? " صامت" : "") + (speakingUsers.has(row.user_id) ? " — يتحدث" : "") + " — اضغط للخيارات");
+        seat.setAttribute("aria-label", "مقعد " + (i + 1) + ": " + nm0 + (lvlNames(row.user_id) ? " — " + lvlNames(row.user_id) : "") + (row.muted ? " صامت" : "") + (speakingUsers.has(row.user_id) ? " — يتحدث" : "") + " — خيارات العضو");
         seat.addEventListener("click", () => openSeatMenu(row, prof));
       }
     } else {
