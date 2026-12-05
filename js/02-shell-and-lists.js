@@ -535,7 +535,7 @@ async function renderAccLevels() {
   var ROOT = { "view-home": 1, "view-messages": 1, "view-calls": 1, "view-rooms": 1, "view-account": 1 };
   var secs = [].slice.call(document.querySelectorAll("main > section[id^='view-']"));
   if (!secs.length) return;
-  var mem = {}, prev = {}, histDepth = 0;
+  var mem = {}, prev = {}, lastRoot = "view-account";
 
   secs.forEach(function (s) { s.classList.toggle("root-view", !!ROOT[s.id]); prev[s.id] = !s.hidden; });
 
@@ -576,12 +576,20 @@ async function renderAccLevels() {
   }
 
   function backControl(sec) {
-    var cands = [].slice.call(sec.querySelectorAll("#room-leave, [id$='-back'], [data-go]"));
+    var cands = [].slice.call(sec.querySelectorAll("#room-leave, [id$='-back']"));
     for (var i = 0; i < cands.length; i++) {
       var c = cands[i];
       if (c.offsetParent !== null && !c.hidden) return c;
     }
     return null;
+  }
+
+  function showRoot(id) {
+    var name = String(id || "view-home").replace("view-", "");
+    if (name === "home" || name === "messages" || name === "calls" || name === "rooms" || name === "account") {
+      try { if (typeof showView === "function") { showView(name); return; } } catch (e) {}
+    }
+    secs.forEach(function (s) { if (ROOT[s.id]) s.hidden = s.id !== (id || "view-home"); });
   }
 
   function closeSide() {
@@ -591,8 +599,9 @@ async function renderAccLevels() {
     if (c) { c.click(); }
     else {
       sec.hidden = true;
-      var r = rootVisible();
-      if (!r) { var home = document.getElementById("view-home"); if (home) home.hidden = false; }
+      showRoot(lastRoot);
+      var m = mem[lastRoot] || { y: 0, t: 0 };
+      requestAnimationFrame(function () { try { window.scrollTo(0, m.y); } catch (e) {} });
     }
     setTimeout(sync, 30);
   }
@@ -600,6 +609,8 @@ async function renderAccLevels() {
   function sync() {
     remember();
     var sec = sideVisible();
+    var rt = rootVisible();
+    if (rt) lastRoot = rt.id;
     document.body.classList.toggle("sub-full", !!sec);
     var b = ensureBackBtn();
     if (sec) {
