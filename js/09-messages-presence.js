@@ -113,8 +113,8 @@ async function sendGreeting(p, text) {
   if (!me || !p || !text) return;
   if (myGender === "male" && myCredits < 1) { st.textContent = "رصيدك غير كافٍ لإرسال رسالة."; return; }
   const { error } = await sb.from("messages").insert({ room: dmRoom(me.id, p.id), body: text.slice(0, 300), sender: me.id, sender_name: myName });
-  if (error) { st.textContent = "التحية ماتبعتتش: " + error.message; return; }
-  st.textContent = "اتبعتت التحية لـ " + (p.display_name || "مستخدم");
+  if (error) { st.textContent = "تعذّر إرسال التحية. يمكن إعادة المحاولة."; return; }
+  st.textContent = "تم إرسال التحية إلى " + (p.display_name || "مستخدم") + ".";
   refreshBalance();
 }
 (function initLastSeen() {
@@ -154,6 +154,7 @@ function dmRoom(a, b) { return "dm_" + [a, b].sort().join("_"); }
 async function openDm(otherId, otherName) {
   showView("messages");
   await joinRoom(dmRoom(me.id, otherId), "محادثة مع " + (otherName || "مستخدم"));
+  try { await renderConvos(); } catch (e) {}
 }
 
 let replyCtx = null;
@@ -161,7 +162,7 @@ function chipEls(scope) { return scope === "room" ? { chip: $("reply-room-chip")
 function setReply(m, scope) {
   replyCtx = { id: m.id, name: m.sender_name || "مستخدم", body: String(m.body || "").slice(0, 80), scope: scope || "dm" };
   const c = chipEls(replyCtx.scope);
-  if (c.chip && c.txt) { c.txt.textContent = "بترد على " + replyCtx.name + ": " + replyCtx.body; c.chip.hidden = false; }
+  if (c.chip && c.txt) { c.txt.textContent = "ردًا على " + replyCtx.name + ": " + replyCtx.body; c.chip.hidden = false; }
   const box = (scope === "room") ? $("room-chat-list") : $("list");
   const el = box ? box.querySelector('[data-mid="' + m.id + '"]') : null;
   if (el) el.scrollIntoView({ block: "nearest" });
@@ -217,6 +218,7 @@ function addMessage(m) {
   row.appendChild(div);
   $("list").appendChild(row);
   $("list").scrollTop = $("list").scrollHeight;
+  if (mine && String(room || "").startsWith("dm_")) { try { renderConvos(); } catch (e) {} }
 }
 
 
