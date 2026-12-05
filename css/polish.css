@@ -746,3 +746,11 @@ html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border
 .voice-bar{ flex:1; height:5px; border-radius:999px; background:rgba(255,255,255,.25); overflow:hidden; min-width:80px; }
 .voice-fill{ display:block; height:100%; width:0%; background:currentColor; opacity:.85; }
 .voice-time{ font-size:.72rem; opacity:.8; font-variant-numeric:tabular-nums; min-width:34px; text-align:end; }
+
+/* own-message bubbles keep their accent background in the light theme */
+html.light .m.mine{
+  background:linear-gradient(160deg, #C9582F, #A8431F);
+  border-color:rgba(255,255,255,.12);
+  color:#FFF7F1;
+}
+html.light .m.mine small{ color:#FFF7F1; opacity:.8; }
