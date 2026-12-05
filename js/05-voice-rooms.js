@@ -716,6 +716,15 @@ $("room-leave").addEventListener("click", async () => {
     setTimeout(function () { allowLeave = false; }, 400);
     if (mini) mini.style.display = "none";
   }
+  /* زر رجوع الجهاز: لو إحنا جوه غرفة، نرجّع شاشتها ونفتح القائمة بدل الخروج */
+  window.addEventListener("popstate", function () {
+    var v = document.getElementById("view-room");
+    if (!v || !currentRoom) return;
+    if (mini && getComputedStyle(mini).display !== "none") return;
+    if (v.hidden) v.hidden = false;
+    window.openRoomExitSheet();
+  });
+
   var leaveBtn = document.getElementById("room-leave");
   if (leaveBtn) {
     leaveBtn.addEventListener("click", function (e) {
