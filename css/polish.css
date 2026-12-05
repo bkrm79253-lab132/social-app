@@ -832,3 +832,5 @@ body.sub-full .side-back{ display:none !important; }
 
 /* الشاشات الجانبية: مساحة فوق عشان الكارت ميلزقش تحت الهيدر */
 body.sub-full main > section[id^='view-']:not(.root-view){ padding-top:4.4rem; }
+/* HDRBACK-RIGHT */
+body.sub-full .hdr-back{ right:.6rem; left:auto; }
