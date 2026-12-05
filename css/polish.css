@@ -817,3 +817,15 @@ body:has(#view-levels:not([hidden])) #view-levels,
 body:has(#view-host:not([hidden])) #view-host,
 body:has(#view-settings:not([hidden])) #view-settings,
 body:has(#view-agency:not([hidden])) #view-agency { padding-bottom:28px; }
+
+/* --- سهم الرجوع في الهيدر لكل شاشة جانبية --- */
+.hdr-back{
+  position:fixed; top:.5rem; inset-inline-end:.6rem; z-index:120;
+  display:inline-flex; align-items:center; gap:.3rem; min-height:40px;
+  padding:.3rem .85rem; border-radius:999px; border:1px solid var(--card-border);
+  background:var(--card); color:var(--text); font-size:.9rem; font-weight:600;
+  box-shadow:0 6px 18px rgba(0,0,0,.18); cursor:pointer;
+}
+.hdr-back svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+body.sub-full header.bar .badge{ display:none !important; }
+body.sub-full .side-back{ display:none !important; }
