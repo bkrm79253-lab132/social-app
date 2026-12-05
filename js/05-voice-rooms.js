@@ -567,7 +567,7 @@ $("room-chat-send").addEventListener("click", async () => {
   const body = inp.value.trim();
   if (!body || !currentRoom) return;
   const fr = msgFilterReason(body);
-  if (fr) { say("room-state", msgFilterText(fr)); $("room-state").hidden = false; return; }
+  if (fr) { alert(msgFilterText(fr)); return; }
   inp.value = "";
   const isReply = replyCtx && replyCtx.scope === "room" ? replyCtx : null; clearReply("room"); const { error } = await sb.from("messages").insert({ room: "rm_" + currentRoom.id, sender: me.id, sender_name: myName, body: body.slice(0, 300), reply_to: isReply ? isReply.id : null, reply_body: isReply ? isReply.body : null, reply_name: isReply ? isReply.name : null });
   if (error) alert(error.message);
