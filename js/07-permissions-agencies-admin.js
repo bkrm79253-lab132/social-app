@@ -110,10 +110,10 @@ async function openHostCenter() {
 async function renderHostCenter(c) {
   const box = $("host-center-body"); box.innerHTML = "";
   const head = document.createElement("p"); head.className = "sub";
-  head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " — الوكالة موقوفة" : "") + " — انضمّيتي " + new Date(c.joined).toLocaleDateString("ar-EG");
+  head.textContent = (c.display_name || "") + " — الوكالة: " + (c.agency_name || "-") + (c.agency_suspended ? " — الوكالة موقوفة" : "") + " — تاريخ الانضمام: " + new Date(c.joined).toLocaleDateString("ar-EG");
   box.appendChild(head);
   const s = document.createElement("p"); s.className = "sub";
-  s.textContent = "دقائق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقايق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
+  s.textContent = "دقائق المكالمات: " + (c.call_minutes ?? 0) + " — عدد المكالمات: " + (c.calls_count ?? 0) + " — دقائق الغرف: " + (c.room_minutes ?? 0) + " — المتابعين: " + (c.followers ?? 0);
   box.appendChild(s);
   await loadLevels([me.id]);
   const ln = lvlNames(me.id);
@@ -127,7 +127,7 @@ async function renderHostCenter(c) {
     const mine = lvlOf(me.id)[kind];
     const nxt = (lvls || []).filter((l) => l.kind === kind && l.metric && (mv[l.metric] ?? 0) < l.threshold).sort((a, b) => a.rank - b.rank)[0];
     const p = document.createElement("p"); p.className = "sub"; p.setAttribute("data-lvl-kind", kind);
-    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — الجاي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
+    p.textContent = (kind === "host" ? "مستوى المضيف: " : "مستوى الداعم: ") + (mine ? mine.badge + " " + mine.name + " (مستوى " + mine.rank + ")" : "لسه مفيش") + (nxt ? " — التالي: " + nxt.badge + " " + nxt.name + " (باقي " + Math.max(nxt.threshold - (mv[nxt.metric] ?? 0), 0) + " " + (LVL_METRIC_AR[nxt.metric] || "") + ")" : (mine ? " — وصلت لأعلى مستوى" : ""));
     box.appendChild(p);
   }
   const cp = document.createElement("p"); cp.className = "sub";
