@@ -12,7 +12,7 @@ async function openProfile(uid, hint) {
   showView("profile");
   const box = $("profile-box");
   box.innerHTML = '<p class="sub">بنحمّل الملف...</p>';
-  const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, region, created_at, user_code, age, bio").eq("id", uid).maybeSingle();
+  const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, avatar_url, region, created_at, user_code, age, bio").eq("id", uid).maybeSingle();
   let online = null;
   if (presence) {
     const st = presence.presenceState();
@@ -26,7 +26,8 @@ async function openProfile(uid, hint) {
   box.innerHTML = "";
   const head = document.createElement("div"); head.className = "person";
   const av = document.createElement("div"); av.className = "avatar"; av.style.fontSize = "1.6rem";
-  av.textContent = avatar || name.slice(0, 1);
+  setAvatar(av, pr && pr.avatar_url, avatar || name.slice(0, 1));
+  box.dataset.uid = uid; box.dataset.mine = (uid === me.id) ? "1" : "0";
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
   nm.textContent = name + (online ? " — متصل" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
   head.append(av, nm); box.appendChild(head);
