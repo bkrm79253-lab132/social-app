@@ -66,7 +66,8 @@ function renderPeople() {
       const av = document.createElement("div"); av.className = "avatar"; av.textContent = p.avatar || (p.name || "؟").slice(0, 1);
       const nm = document.createElement("span");
       nm.className = "nm";
-      nm.textContent = (p.name || "مستخدم") + " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")" + (p.region ? " - " + p.region : "");
+      nm.textContent = (p.name || "مستخدم") + (p.region ? " - " + p.region : "");
+  if (p.gender && window.genderIcon) { const gi = document.createElement("span"); gi.className = "gender-wrap"; gi.innerHTML = window.genderIcon(p.gender); nm.appendChild(gi); }
       const bm = document.createElement("button"); bm.textContent = "مراسلة";
       bm.addEventListener("click", () => openDm(p.id, p.name));
       const bv = document.createElement("button"); bv.textContent = "صوت"; bv.className = "secondary";
@@ -121,7 +122,8 @@ function renderPeople() {
       const b = document.createElement("button");
       b.className = "full secondary";
       b.style.textAlign = "start";
-      b.textContent = (p.name || "مستخدم") + " — " + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + (p.region ? " — " + p.region : "");
+      b.textContent = (p.name || "مستخدم") + (p.region ? " — " + p.region : "");
+  if (p.gender && window.genderIcon) { const gi = document.createElement("span"); gi.className = "gender-wrap"; gi.innerHTML = window.genderIcon(p.gender); b.appendChild(gi); }
       b.setAttribute("aria-label", "افتح ملف " + (p.name || "مستخدم"));
       b.addEventListener("click", () => { profileBack = "home"; openProfile(p.id, p); });
       mini.appendChild(b);
