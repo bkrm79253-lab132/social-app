@@ -18,7 +18,7 @@
   }
   async function load() {
     body.textContent = "";
-    var rs = await sb.from("reward_settings").select("key,value");
+    var rs = await sb.rpc("admin_get_reward_settings");
     var vals = {}; (rs.data || []).forEach(function (x) { vals[x.key] = x.value; });
     body.appendChild(el("h4", null, "الأرقام العامة"));
     SET.forEach(function (s) {
