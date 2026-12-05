@@ -118,7 +118,7 @@ async function renderHostCenter(c) {
   await loadLevels([me.id]);
   const ln = lvlNames(me.id);
   const lp = document.createElement("p"); lp.className = "sub";
-  lp.textContent = ln ? "مستوياتك: " + ln : "لا يوجد مستوى بعد. أكملي نشاطًا لتصلي إلى أول مستوى.";
+  lp.textContent = ln ? "مستوياتك: " + ln : "لا يوجد مستوى بعد. يُفتح أول مستوى بنشاط إضافي.";
   box.appendChild(lp);
   const { data: mt } = await sb.rpc("my_level_metrics");
   const mv = {}; for (const r of (mt || [])) mv[r.metric] = r.value;
@@ -136,7 +136,7 @@ async function renderHostCenter(c) {
 }
 $("join-agency-go").addEventListener("click", async () => {
   const code = $("join-agency-code").value.trim();
-  if (!code) { say("join-agency-msg", "اكتبي الرمز أولًا"); return; }
+  if (!code) { say("join-agency-msg", "رمز الوكالة مطلوب."); return; }
   const { data, error } = await sb.rpc("join_agency_by_code", { p_code: code });
   if (error) { say("join-agency-msg", error.message); return; }
   say("join-agency-msg", "اتضمّيتي لوكالة " + data);
