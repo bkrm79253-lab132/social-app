@@ -29,7 +29,9 @@ async function openProfile(uid, hint) {
   setAvatar(av, pr && pr.avatar_url, avatar || name.slice(0, 1));
   box.dataset.uid = uid; box.dataset.mine = (uid === me.id) ? "1" : "0";
   const nm = document.createElement("b"); nm.className = "nm"; nm.style.flex = "1";
-  nm.textContent = name + (online ? " — متصل" : "") + lvlBadges(uid) + (gender ? " (" + (gender === "male" ? "ذكر" : gender === "female" ? "أنثى" : "-") + ")" : "");
+  nm.textContent = name + (online ? " — متصل" : "");
+  if (gender === "male" || gender === "female") { const gi = document.createElement("span"); gi.className = "gender-wrap"; gi.innerHTML = genderIcon(gender); nm.appendChild(gi); }
+  const bi = document.createElement("span"); bi.className = "lvl-badges"; bi.innerHTML = lvlBadgeIcons(uid); nm.appendChild(bi);
   head.append(av, nm); box.appendChild(head);
   const meta = document.createElement("p"); meta.className = "sub";
   meta.textContent = (region ? "المنطقة: " + region + " — " : "") + (pr && pr.created_at ? "عضو من " + new Date(pr.created_at).toLocaleDateString("ar-EG") : "") + (pr && pr.user_code ? " — ID: " + pr.user_code : "");
@@ -121,9 +123,28 @@ async function loadLevels(ids) {
   for (const r of (data || [])) fresh.get(r.user_id)[r.kind] = r;
   for (const [id, v] of fresh) { levelCache.set(id, v); levelTs.set(id, Date.now()); }
 }
+
+const BADGE_ICONS = {
+  supporter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3 9.4l6.1-.8z"/></svg>',
+  host: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4 3 5-6 5 6 4-3-2 10H5z"/></svg>'
+};
+function lvlBadgeIcons(uid) {
+  const l = lvlOf(uid); const out = [];
+  if (l.supporter) out.push('<span class="lvl-badge" title="' + (l.supporter.name || "داعم") + '">' + BADGE_ICONS.supporter + '</span>');
+  if (l.host) out.push('<span class="lvl-badge" title="' + (l.host.name || "مضيف") + '">' + BADGE_ICONS.host + '</span>');
+  return out.join("");
+}
+window.GENDER_ICONS = {
+  male: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="5"/><path d="M14.5 9.5L21 3M21 3h-5M21 3v5"/></svg>',
+  female: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/></svg>'
+};
+window.genderIcon = function (g) {
+  if (g !== "male" && g !== "female") return "";
+  return '<span class="gender-ic" title="' + (g === "male" ? "ذكر" : "أنثى") + '">' + window.GENDER_ICONS[g] + '</span>';
+};
 function decorateName(el, uid, plain) {
   if (!uid) return;
-  const apply = () => { el.textContent = plain; const n = lvlNames(uid); if (n) { const b = document.createElement("span"); b.setAttribute("aria-hidden", "true"); b.textContent = lvlBadges(uid); const h = document.createElement("span"); h.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; h.textContent = " — " + n; el.append(b, h); } };
+  const apply = () => { el.textContent = plain; const n = lvlNames(uid); if (n) { const b = document.createElement("span"); b.className = "lvl-badges"; b.setAttribute("aria-hidden", "true"); b.innerHTML = lvlBadgeIcons(uid); const h = document.createElement("span"); h.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; h.textContent = " — " + n; el.append(b, h); } };
   if (levelCache.has(uid)) apply();
   loadLevels([uid]).then(apply).catch(() => {});
 }
