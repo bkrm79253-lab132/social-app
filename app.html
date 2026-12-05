@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#14110D" />
   
   <title>تواصل</title>
-  <link rel="stylesheet" href="css/app.css?v=90" />
-  <link rel="stylesheet" href="css/polish.css?v=90" />
+  <link rel="stylesheet" href="css/app.css?v=91" />
+  <link rel="stylesheet" href="css/polish.css?v=91" />
 <style>
   /* مقاعد الغرفة: شبكة متساوية والكلام في النص */
   #seats-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:.55rem; margin:.7rem 0; }
@@ -127,7 +127,7 @@
         <div id="room-chat-list" style="max-height:30vh; overflow-y:auto; display:flex; flex-direction:column; gap:.4rem" aria-live="polite"></div>
         <div id="reply-room-chip" class="reply-chip" hidden><span id="reply-room-text"></span> <button id="reply-room-cancel" class="secondary" aria-label="إلغاء الرد">إلغاء</button></div>
         <div class="composer">
-          <input id="room-chat-input" placeholder="رسالة..." aria-label="اكتب رسالة في دردشة الغرفة" maxlength="300" />
+          <input id="room-chat-input" placeholder="رسالة..." aria-label="كتابة رسالة في دردشة الغرفة" maxlength="300" />
           <button id="room-chat-send" aria-label="إرسال الرسالة">إرسال</button>
         </div>
         <div id="room-chat-msg" class="status" role="status" aria-live="polite"></div>
@@ -198,7 +198,7 @@
             <div class="greet-row" id="greet-row" role="group" aria-label="تحيات جاهزة" hidden></div>
             <div id="reply-chip" class="reply-chip" hidden><span id="reply-chip-text"></span> <button id="reply-chip-cancel" class="secondary" aria-label="إلغاء الرد">إلغاء</button></div>
             <div class="composer">
-              <input id="body" placeholder="رسالة..." aria-label="اكتب رسالة" />
+              <input id="body" placeholder="رسالة..." aria-label="كتابة رسالة" />
               <button id="send">إرسال</button>
             </div>
             <div id="chat-status" class="status" role="status"></div>
@@ -265,7 +265,7 @@
         <h2>الأشخاص النشطون</h2>
         <p class="sub">كل المتصلين الآن.</p>
         <div class="composer">
-          <input id="user-search" placeholder="ابحث عن شخص بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
+          <input id="user-search" placeholder="البحث عن شخص بالاسم..." aria-label="البحث عن مستخدم بالاسم" />
           <button id="user-search-btn" aria-label="بحث">بحث</button>
         </div>
         <div id="search-results" aria-live="polite"></div>
@@ -357,7 +357,7 @@
         <h3 class="set-h">الميزات</h3>
         <div id="feature-flags"></div>
         <h3 class="set-h">المستخدمين</h3>
-        <input id="admin-user-search" placeholder="ابحث بالاسم..." aria-label="ابحث عن مستخدم بالاسم" />
+        <input id="admin-user-search" placeholder="البحث بالاسم..." aria-label="البحث عن مستخدم بالاسم" />
         <div id="admin-user-detail" class="sub"></div>
         <div id="admin-users-list"></div>
         <h3 class="set-h">الوكالات</h3>
@@ -381,8 +381,8 @@
           <h4 class="set-h" id="agency-agent-title">تعيين وكيل</h4>
           <p class="sub" id="agency-agent-current"></p>
           <div class="composer">
-            <input id="agency-agent-q" placeholder="اسم المستخدم" aria-label="ابحث عن مستخدم بالاسم لتعيينه وكيلًا" />
-            <button id="agency-agent-go" aria-label="ابحث عن المستخدم">ابحث</button>
+            <input id="agency-agent-q" placeholder="اسم المستخدم" aria-label="البحث عن مستخدم بالاسم لتعيينه وكيلًا" />
+            <button id="agency-agent-go" aria-label="البحث عن المستخدم">بحث</button>
           </div>
           <div id="agency-agent-results"></div>
           <button id="agency-agent-remove" class="secondary full" hidden>إزالة الوكيل الحالي</button>
@@ -450,8 +450,8 @@
         </div>
         <h4 class="set-h">تعيين مستوى لمستخدم</h4>
         <div class="composer">
-          <input id="lvl-user-q" placeholder="اسم المستخدم" aria-label="ابحث عن مستخدم بالاسم" />
-          <button id="lvl-user-go" aria-label="ابحث">ابحث</button>
+          <input id="lvl-user-q" placeholder="اسم المستخدم" aria-label="البحث عن مستخدم بالاسم" />
+          <button id="lvl-user-go" aria-label="بحث">بحث</button>
         </div>
         <div id="lvl-user-results"></div>
         <div id="lvl-assign" hidden>
@@ -491,7 +491,7 @@
         <input id="ep-weight" inputmode="numeric" aria-label="الوزن، اختياري" />
 
         <h3 class="set-h">الاهتمامات</h3>
-        <p class="sub">اكتب اهتماماتك مفصولة بفاصلة (اختياري، 120 حرفًا)</p>
+        <p class="sub">الاهتمامات مفصولة بفاصلة (اختياري، 120 حرفًا)</p>
         <input id="ep-interests" maxlength="120" aria-label="الاهتمامات، اختياري" placeholder="مثال: الموسيقى، السفر، القراءة" />
 
         <h3 class="set-h">الألبوم</h3>
@@ -536,7 +536,7 @@
         <div class="set-group" id="setg-appearance" hidden>
           <h3 class="set-h" id="setg-appearance-h" tabindex="-1">المظهر والسمات</h3>
           <button id="settings-theme" class="full secondary" aria-label="تبديل بين الوضع الفاتح والداكن">الوضع الفاتح / الداكن</button>
-          <p class="themes-hint" id="themes-hint">اختر سمة لكل قسم على حدة. يُطبَّق التغيير فورًا ويُحفَظ في حسابك.</p>
+          <p class="themes-hint" id="themes-hint">يمكن اختيار سمة لكل قسم على حدة. يُطبَّق التغيير فورًا ويُحفَظ في حسابك.</p>
           <div id="themes-box"></div>
         </div>
 
@@ -643,7 +643,7 @@
       <p class="sub" style="margin:0">الهدايا تُخصم من رصيدك.</p>
       <div id="gift-target-box" hidden>
         <label for="gift-target" class="sub">لمن؟</label>
-        <select id="gift-target" aria-label="اختر من يستلم الهدية"></select>
+        <select id="gift-target" aria-label="اختيار من يستلم الهدية"></select>
       </div>
       <div id="gift-grid" class="gift-grid" role="group" aria-label="قائمة الهدايا"></div>
       <div id="gift-status" class="status" role="status"></div>
@@ -672,7 +672,7 @@
       <p class="sub">أول مرة تدخل. اسمك ونوعك بس.</p>
       <input id="s-name" type="text" placeholder="الاسم" aria-label="الاسم" />
       <select id="s-gender" aria-label="النوع">
-        <option value="">اختر النوع</option>
+        <option value="">النوع</option>
         <option value="male">ذكر</option>
         <option value="female">أنثى</option>
       </select>
@@ -696,19 +696,19 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
-  <script src="config.js?v=90"></script>
-  <script src="js/01-core.js?v=90"></script>
-  <script src="js/02-shell-and-lists.js?v=90"></script>
-  <script src="js/03-posts-albums.js?v=90"></script>
-  <script src="js/04-likes-search-notifications.js?v=90"></script>
-  <script src="js/05-voice-rooms.js?v=90"></script>
-  <script src="app.html?v=90"></script>
-  <script src="js/06-profile-levels.js?v=90"></script>
-  <script src="js/07-permissions-agencies-admin.js?v=90"></script>
-  <script src="js/08-people-match-calls.js?v=90"></script>
-  <script src="js/09-messages-presence.js?v=90"></script>
-  <script src="js/10-gifts-media-chat.js?v=90"></script>
-  <script src="js/11-dialogs-settings-boot.js?v=90"></script>
+  <script src="config.js?v=91"></script>
+  <script src="js/01-core.js?v=91"></script>
+  <script src="js/02-shell-and-lists.js?v=91"></script>
+  <script src="js/03-posts-albums.js?v=91"></script>
+  <script src="js/04-likes-search-notifications.js?v=91"></script>
+  <script src="js/05-voice-rooms.js?v=91"></script>
+  <script src="app.html?v=91"></script>
+  <script src="js/06-profile-levels.js?v=91"></script>
+  <script src="js/07-permissions-agencies-admin.js?v=91"></script>
+  <script src="js/08-people-match-calls.js?v=91"></script>
+  <script src="js/09-messages-presence.js?v=91"></script>
+  <script src="js/10-gifts-media-chat.js?v=91"></script>
+  <script src="js/11-dialogs-settings-boot.js?v=91"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script>
 (function(){
@@ -721,19 +721,19 @@
 </script>
 
 
-<script src="js/13-checkin.js?v=90"></script>
-<script src="js/14-leaderboard.js?v=90"></script>
-<script src="js/15-invite.js?v=90"></script>
-<script src="js/16-followers-visitors.js?v=90"></script>
-<script src="js/18-daily-tasks.js?v=90"></script>
-<script src="js/19-admin-rewards.js?v=90"></script>
-<script src="js/20-profile-tidy.js?v=90"></script>
-    <script src="js/21-settings-tidy.js?v=90"></script>
-    <script src="js/22-checkin-dialog.js?v=90"></script>
-<script src="js/17-a11y-nav.js?v=90"></script>
-<script src="js/23-polish.js?v=90"></script>
-<script src="js/24-identity.js?v=90"></script>
-<script src="js/12-i18n-and-extras.js?v=90"></script>
+<script src="js/13-checkin.js?v=91"></script>
+<script src="js/14-leaderboard.js?v=91"></script>
+<script src="js/15-invite.js?v=91"></script>
+<script src="js/16-followers-visitors.js?v=91"></script>
+<script src="js/18-daily-tasks.js?v=91"></script>
+<script src="js/19-admin-rewards.js?v=91"></script>
+<script src="js/20-profile-tidy.js?v=91"></script>
+    <script src="js/21-settings-tidy.js?v=91"></script>
+    <script src="js/22-checkin-dialog.js?v=91"></script>
+<script src="js/17-a11y-nav.js?v=91"></script>
+<script src="js/23-polish.js?v=91"></script>
+<script src="js/24-identity.js?v=91"></script>
+<script src="js/12-i18n-and-extras.js?v=91"></script>
 </body>
 </html>
 
