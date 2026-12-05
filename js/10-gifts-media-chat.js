@@ -126,7 +126,7 @@ async function refreshChatExtras(name) {
     const old = b.querySelector(".lock"); if (old) old.remove();
     if (locked) b.insertAdjacentHTML("beforeend", '<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>');
   });
-  if (!dmPartnerGender) { const oid = otherOfDm(); if (oid) { const { data: opg } = await sb.from("profiles").select("gender").eq("id", oid).maybeSingle(); dmPartnerGender = (opg && opg.gender) || null; } } if (!greetCache) { const { data } = await sb.from("greetings").select("text_ar,gender").eq("active", true).order("sort"); greetCache = data || []; }
+  { const oid = otherOfDm(); dmPartnerGender = null; if (oid) { const { data: opg } = await sb.from("profiles").select("gender").eq("id", oid).maybeSingle(); dmPartnerGender = (opg && opg.gender) || null; } } if (!greetCache) { const { data } = await sb.from("greetings").select("text_ar,gender").eq("active", true).order("sort"); greetCache = data || []; }
   row.innerHTML = "";
   greetCache.filter((x) => (x.gender || "m") === (dmPartnerGender === "female" ? "f" : "m")).forEach((g) => { const b = document.createElement("button"); b.type = "button"; b.textContent = g.text_ar; b.setAttribute("aria-label", "تحية جاهزة: " + g.text_ar); b.addEventListener("click", () => { $("body").value = g.text_ar; $("body").focus(); }); row.appendChild(b); });
 }
@@ -195,8 +195,8 @@ $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift(
         b.disabled = true;
         const { data: res, error: e2 } = await sb.rpc("room_invite", { p_room: currentRoom.id, p_target: p.id });
         if (e2) { say("room-invite-msg", "تعذّر إرسال الدعوة"); b.disabled = false; return; }
-        say("room-invite-msg", res === "ok" ? "الدعوة اتبعتت لـ " + (p.display_name || "المستخدم") : (res || "تعذّر إرسال الدعوة"));
-        if (res === "ok") b.textContent = "اتبعتت ✓";
+        say("room-invite-msg", res === "ok" ? "تم إرسال الدعوة إلى " + (p.display_name || "المستخدم") : (res || "تعذّر إرسال الدعوة"));
+        if (res === "ok") b.textContent = "تم الإرسال ✓";
       });
       list.appendChild(b);
     }
@@ -222,7 +222,7 @@ async function sendMedia(kind, blob, ext, mime) {
   const up = await sb.storage.from("dm-media").upload(path, blob, { contentType: mime });
   if (up.error) { say("chat-status", "الملف ماترفعش: " + up.error.message); return false; }
   const { error } = await sb.from("messages").insert({ room, body: "[[" + kind + ":" + path + "]]", sender: me.id, sender_name: myName });
-  if (error) { say("chat-status", "الرسالة ماتبعتتش: " + error.message); return false; }
+  if (error) { say("chat-status", "تعذّر إرسال الرسالة. يمكن إعادة المحاولة."); return false; }
   say("chat-status", ""); refreshBalance(); return true;
 }
 $("dm-photo").addEventListener("click", () => { if (gated("photo")) return; $("dm-photo-file").click(); });
@@ -315,7 +315,7 @@ async function sendMsg() {
   if (fr) { say("chat-status", msgFilterText(fr)); return; }
   $("body").value = "";
   const { error } = await sb.from("messages").insert({ room, body, sender: me.id, sender_name: myName, reply_to: (replyCtx && replyCtx.scope === "dm") ? replyCtx.id : null, reply_body: (replyCtx && replyCtx.scope === "dm") ? replyCtx.body : null, reply_name: (replyCtx && replyCtx.scope === "dm") ? replyCtx.name : null }); clearReply("dm");;
-  if (error) say("chat-status", "الرسالة ماتبعتتش: " + error.message);
+  if (error) say("chat-status", "تعذّر إرسال الرسالة. يمكن إعادة المحاولة.");
   else { say("chat-status", ""); if (room.startsWith("dm_")) refreshBalance(); }
 }
 
