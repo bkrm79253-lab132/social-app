@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#14110D" />
   
   <title>تواصل</title>
-  <link rel="stylesheet" href="css/app.css?v=13" />
-  <link rel="stylesheet" href="css/polish.css?v=13" />
+  <link rel="stylesheet" href="css/app.css?v=14" />
+  <link rel="stylesheet" href="css/polish.css?v=14" />
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
@@ -286,8 +286,6 @@
           </div>
           <div id="join-agency-msg" class="status" role="status"></div>
         </div>
-        <h3 class="set-h">المحظورون</h3>
-        <div id="blocked-list"><p class="sub">لا يوجد مستخدمون محظورون.</p></div>
         <button id="acc-share" class="full secondary" aria-label="مشاركة التطبيق"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> مشاركة التطبيق</button>
         <div id="share-msg" class="status" role="status"></div>
         <div id="share-fallback">
@@ -510,6 +508,7 @@
           <button class="full secondary set-entry" data-setg="setg-notif">الإشعارات والمكالمات</button>
           <button class="full secondary set-entry" data-setg="setg-perf">الأداء</button>
           <button class="full secondary set-entry" data-setg="setg-perm">الصلاحيات</button>
+          <button class="full secondary set-entry" data-setg="setg-privacy">الخصوصية</button>
           <button class="full secondary set-entry" data-setg="setg-legal">قانوني</button>
           <button class="full secondary set-entry" data-setg="setg-account">الحساب</button>
         </div>
@@ -565,6 +564,14 @@
           <h3 class="set-h" id="setg-perm-h" tabindex="-1">الصلاحيات</h3>
           <p id="perm-status" class="sub" role="status"></p>
           <button id="perm-check" class="full secondary">الميكروفون والكاميرا</button>
+        </div>
+
+        <div class="set-group" id="setg-privacy" hidden>
+          <h3 class="set-h" id="setg-privacy-h" tabindex="-1">الخصوصية</h3>
+          <div id="privacy-items">
+            <div class="set-row"><span class="set-lbl">قائمة المحظورين</span></div>
+            <div id="blocked-list"><p class="sub">لا يوجد مستخدمون محظورون.</p></div>
+          </div>
         </div>
 
         <div class="set-group" id="setg-legal" hidden>
@@ -671,17 +678,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
   <script src="config.js"></script>
-  <script src="js/01-core.js?v=13"></script>
-  <script src="js/02-shell-and-lists.js?v=13"></script>
-  <script src="js/03-posts-albums.js?v=13"></script>
-  <script src="js/04-likes-search-notifications.js?v=13"></script>
-  <script src="js/05-voice-rooms.js?v=13"></script>
-  <script src="js/06-profile-levels.js?v=13"></script>
-  <script src="js/07-permissions-agencies-admin.js?v=13"></script>
-  <script src="js/08-people-match-calls.js?v=13"></script>
-  <script src="js/09-messages-presence.js?v=13"></script>
-  <script src="js/10-gifts-media-chat.js?v=13"></script>
-  <script src="js/11-dialogs-settings-boot.js?v=13"></script>
+  <script src="js/01-core.js?v=14"></script>
+  <script src="js/02-shell-and-lists.js?v=14"></script>
+  <script src="js/03-posts-albums.js?v=14"></script>
+  <script src="js/04-likes-search-notifications.js?v=14"></script>
+  <script src="js/05-voice-rooms.js?v=14"></script>
+  <script src="js/06-profile-levels.js?v=14"></script>
+  <script src="js/07-permissions-agencies-admin.js?v=14"></script>
+  <script src="js/08-people-match-calls.js?v=14"></script>
+  <script src="js/09-messages-presence.js?v=14"></script>
+  <script src="js/10-gifts-media-chat.js?v=14"></script>
+  <script src="js/11-dialogs-settings-boot.js?v=14"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script>
 (function(){
@@ -694,19 +701,19 @@
 </script>
 
 
-<script src="js/13-checkin.js?v=13"></script>
-<script src="js/14-leaderboard.js?v=13"></script>
-<script src="js/15-invite.js?v=13"></script>
-<script src="js/16-followers-visitors.js?v=13"></script>
-<script src="js/18-daily-tasks.js?v=13"></script>
-<script src="js/19-admin-rewards.js?v=13"></script>
-<script src="js/20-profile-tidy.js?v=13"></script>
-    <script src="js/21-settings-tidy.js?v=13"></script>
-    <script src="js/22-checkin-dialog.js?v=13"></script>
-<script src="js/17-a11y-nav.js?v=13"></script>
-<script src="js/23-polish.js?v=13"></script>
-<script src="js/24-identity.js?v=13"></script>
-<script src="js/12-i18n-and-extras.js?v=13"></script>
+<script src="js/13-checkin.js?v=14"></script>
+<script src="js/14-leaderboard.js?v=14"></script>
+<script src="js/15-invite.js?v=14"></script>
+<script src="js/16-followers-visitors.js?v=14"></script>
+<script src="js/18-daily-tasks.js?v=14"></script>
+<script src="js/19-admin-rewards.js?v=14"></script>
+<script src="js/20-profile-tidy.js?v=14"></script>
+    <script src="js/21-settings-tidy.js?v=14"></script>
+    <script src="js/22-checkin-dialog.js?v=14"></script>
+<script src="js/17-a11y-nav.js?v=14"></script>
+<script src="js/23-polish.js?v=14"></script>
+<script src="js/24-identity.js?v=14"></script>
+<script src="js/12-i18n-and-extras.js?v=14"></script>
 </body>
 </html>
 
