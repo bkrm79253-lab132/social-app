@@ -15,7 +15,7 @@ function fmtSeen(iso) {
   let t = "";
   try { t = d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); } catch (e) { t = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
   if (d.toDateString() === now.toDateString()) return "آخر ظهور الساعة " + t;
-  if (new Date(now.getTime() - 86400000).toDateString() === d.toDateString()) return "آخر ظهور امبارح الساعة " + t;
+  if (new Date(now.getTime() - 86400000).toDateString() === d.toDateString()) return "آخر ظهور أمس الساعة " + t;
   let ds = "";
   try { ds = d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (e) { ds = d.toLocaleDateString(); }
   return "آخر ظهور " + ds + " الساعة " + t;
