@@ -12,6 +12,9 @@
   /* ---------- 1. avatar rendering ---------- */
   window.setAvatar = function (el, url, fallback) {
     if (!el) return;
+    const cur = el.querySelector("img.av-img");
+    if (url) { if (cur && cur.getAttribute("src") === url) return; }
+    else if (!cur && el.textContent === (fallback || "")) return;
     el.textContent = "";
     el.classList.toggle("has-photo", !!url);
     if (url) {
@@ -196,6 +199,14 @@
     }
   }
 
+  function paintAvatars() {
+    const url = (typeof myAvatarUrl !== "undefined" && myAvatarUrl) || "";
+    const letter = (typeof myName !== "undefined" && myName ? String(myName).slice(0, 1) : "؟");
+    const acc = document.getElementById("acc-avatar");
+    if (acc) setAvatar(acc, url, letter);
+  }
+  window.paintAvatars = paintAvatars;
+
   function mountAccountAvatar() {
     const acc = document.getElementById("acc-avatar");
     if (!acc || acc.dataset.avBound) return;
@@ -216,13 +227,15 @@
       setTimeout(() => {
         pending = false;
         relabelCredits(document.body);
+        paintAvatars();
         mountAvatarTools();
         mountAccountAvatar();
       }, 350);
     });
     mo.observe(document.body, { childList: true, subtree: true });
-    setTimeout(() => { mountAvatarTools(); mountAccountAvatar(); askGenderIfMissing(); }, 1500);
-    setTimeout(() => { mountAvatarTools(); mountAccountAvatar(); }, 4000);
+    setTimeout(() => { paintAvatars(); mountAvatarTools(); mountAccountAvatar(); askGenderIfMissing(); }, 1500);
+    setTimeout(() => { paintAvatars(); mountAvatarTools(); mountAccountAvatar(); }, 4000);
+    setInterval(paintAvatars, 2500);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
