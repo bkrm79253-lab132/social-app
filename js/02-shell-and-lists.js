@@ -61,7 +61,7 @@ function showView(name) {
   currentView = name;
   try { applyViewTheme(name); } catch (e) {}
   if (name === "settings") { refreshPermStatus(); renderThemeSettings(); }
-  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderAdminUsers(); renderAdminStats(); renderAdminAlerts(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); renderAdminExtras(); }
+  if (name === "admin") { if (myRole !== "admin") { showView("account"); return; } renderReports(); renderFilteredMessages(); renderAdminUsers(); renderAdminStats(); renderAdminAlerts(); renderAgencies(); renderFeatureFlags(); renderActiveCalls(); loadAnnouncement(); renderAdminRooms(); renderAdminLevels(); renderAdminExtras(); }
 }
 function showSubTab(name) {
   for (const t of ["msgs","calls","follows"]) {
@@ -262,6 +262,23 @@ async function renderBlockedList() {
     bu.setAttribute("aria-label", "إلغاء حظر " + (pr.display_name || "مستخدم"));
     bu.addEventListener("click", async () => { await sb.rpc("unblock_user", { p_target: pr.id }); await refreshBlocks(); });
     row.append(nm, bu);
+    box.appendChild(row);
+  }
+}
+
+async function renderFilteredMessages() {
+  if (myRole !== "admin") return;
+  const box = $("filtered-list");
+  if (!box) return;
+  const { data: rows, error } = await sb.rpc("admin_get_filtered", { p_limit: 50 });
+  if (error || !rows || !rows.length) { box.innerHTML = '<p class="sub">لا توجد رسائل مرفوضة.</p>'; return; }
+  box.innerHTML = "";
+  for (const r of rows) {
+    const row = document.createElement("div");
+    row.className = "person";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
+    nm.textContent = (r.reason === "phone" ? "رقم هاتف" : "لفظ ممنوع") + " — " + new Date(r.created_at).toLocaleString("ar-EG") + " — " + (r.room || "") + ": " + (r.body || "");
+    row.appendChild(nm);
     box.appendChild(row);
   }
 }
@@ -494,7 +511,7 @@ async function refreshAdminBadge() {
 }
 $("admin-user-search").addEventListener("input", () => renderAdminUsers());
 
-document.querySelector('[data-go="account"]').addEventListener("click", () => { renderReports(); });
+document.querySelector('[data-go="account"]').addEventListener("click", () => { renderReports(); renderFilteredMessages(); });
 
 async function refreshBalance() {
   let data = null;
