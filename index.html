@@ -181,7 +181,7 @@ document.getElementById("signup").addEventListener("click", async () => {
   if(!b) return;
   b.addEventListener("click", async () => {
     const url = "https://bkrm79253-lab132.github.io/social-app/";
-    const text = "جرّب تطبيق تواصل — مكالمات ورسايل مع ناس جديدة: " + url;
+    const text = "جرّب تطبيق تواصل — مكالمات ورسائل مع أشخاص جدد: " + url;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch(e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   });
