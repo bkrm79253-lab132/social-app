@@ -74,7 +74,7 @@ async function renderHomeOnline() {
   const seen = {}; (rows || []).forEach((r) => { seen[r.user_id] = r.last_seen; });
   const ids = (rows || []).map((r) => r.user_id).filter((x) => x !== me.id && !myBlocks.has(x));
   if (!ids.length) { st.textContent = "لا يوجد أحد متصل الآن. حاول مرة أخرى بعد قليل."; return; }
-  const { data: profs } = await sb.from("profiles").select("id,display_name,gender,avatar").in("id", ids);
+  const { data: profs } = await sb.from("profiles").select("id,display_name,gender,avatar,avatar_url").in("id", ids);
   const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
   const people = (profs || []).filter((p) => !want || p.gender === want);
   if (!people.length) { st.textContent = "لا يوجد أحد متصل من الجنس الآخر الآن."; return; }
@@ -82,7 +82,7 @@ async function renderHomeOnline() {
   await loadGreetCards();
   people.forEach((p) => {
     const row = document.createElement("div"); row.className = "online-row";
-    const av = document.createElement("span"); av.className = "chat-avatar"; av.setAttribute("aria-hidden", "true"); av.textContent = (p.display_name || "م").charAt(0);
+    const av = document.createElement("span"); av.className = "chat-avatar"; av.setAttribute("aria-hidden", "true"); setAvatar(av, p.avatar_url, (p.display_name || "م").charAt(0));
     const box = document.createElement("div"); box.style.flex = "1"; box.style.minWidth = "0";
     const nm = document.createElement("b"); nm.textContent = p.display_name || "مستخدم";
     const sub = document.createElement("small"); sub.className = "sub"; sub.textContent = presenceText(seen[p.id]);
