@@ -61,7 +61,7 @@ function fmtTime(sec) {
   const m = Math.floor(sec / 60), r = Math.floor(sec % 60);
   return m + ":" + (r < 10 ? "0" + r : r);
 }
-function voicePlayer(url) {
+window.voicePlayer = function voicePlayer(url) {
   const wrap = document.createElement("div");
   wrap.className = "voice-msg";
   const btn = document.createElement("button");
@@ -100,7 +100,7 @@ function voicePlayer(url) {
   });
   wrap.append(btn, bar, tm);
   return wrap;
-}
+};
 
 function setLbl(b, t) { b.setAttribute("aria-label", t); b.dataset.i18narialabel = t; }
 function levelMsg(feature) { const need = gates[feature] || 0; return "تُفتح هذه الميزة من المستوى " + need + ". مستواك الآن " + myRank + "."; }
