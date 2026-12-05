@@ -9,7 +9,7 @@
     if (box) return true;
     var lo = document.getElementById("logout"); if (!lo) return false;
     box = document.createElement("div"); box.id = "inv-box";
-    box.innerHTML = '<h3 class="set-h">ادعو أصحابك</h3>' +
+    box.innerHTML = '<h3 class="set-h">ادعُ أصدقاءك</h3>' +
       '<p class="sub" id="inv-note">كل واحد فيكم بياخد 100 كوينز لما صاحبك يدخل بكودك في أول 7 أيام من حسابه.</p>' +
       '<p class="sub" id="inv-code" role="status" aria-live="polite"></p>' +
       '<button id="inv-share" class="full secondary" style="margin:.4rem 0">شارك كود الدعوة</button>' +
