@@ -27,7 +27,7 @@
   async function load() {
     var list = document.getElementById("tk-list"), cards = document.getElementById("tk-cards");
     var r = await sb.rpc("tasks_status");
-    if (r.error || !r.data) { list.textContent = "تعذر تحميل المهام، حاول مرة أخرى."; return; }
+    if (r.error || !r.data) { list.textContent = "تعذر تحميل المهام. يُرجى إعادة المحاولة."; return; }
     var d = r.data; var g = d.my_gender || "male"; gSex = g;
     if (g === "male") { cards.textContent = "بطاقات الدردشة: " + d.cards + " — الحد اليومي: " + d.today_cards + "/" + d.daily_cap; }
     else { cards.textContent = "تُضاف مكافآتك بالماسات إلى رصيدك مباشرة"; }
@@ -51,7 +51,7 @@
   async function claim(id, btn) {
     var msg = document.getElementById("tk-msg"); btn.disabled = true;
     var r = await sb.rpc("claim_task", { p_id: id });
-    if (r.error) msg.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى.";
+    if (r.error) msg.textContent = r.error.message || "حدثت مشكلة. يُرجى إعادة المحاولة.";
     else { var ug = r.data.reward_type === "coins" ? (gSex === "male" ? "كوينز" : "ماسات") : "بطاقات الدردشة"; msg.textContent = (gSex === "male" ? "تم، حصلت على " : "تم، حصلت على ") + (r.data.reward_type === "coins" ? r.data.reward + " " + ug : cardsText(r.data.reward)); if (r.data.reward_type === "coins") { try { await refreshBalance(); } catch (e) {} } }
     load();
   }
