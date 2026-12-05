@@ -19,7 +19,7 @@ async function loadRooms() {
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الغرف الآن.</p>'; return; }
   const list = rooms || [];
   if (!list.length) { box.innerHTML = '<p class="sub">لا توجد غرف بعد. أنشئ أول غرفة!</p>'; return; }
-  const unit = myGender === "male" ? "كوينز" : "فاصوليا";
+  const unit = myGender === "male" ? "كوينز" : "ماسات";
   list.forEach((r, i) => {
     const card = document.createElement("div"); card.className = "post-card";
     if (r.image) {
@@ -96,7 +96,7 @@ document.querySelectorAll("[data-support]").forEach((b) => b.addEventListener("c
   const { data, error } = await sb.rpc("support_room", { p_room: currentRoom.id, p_amount: amt });
   b.disabled = false;
   if (error) { say("room-support-msg", error.message); return; }
-  const unit = myGender === "male" ? "كوينز" : "فاصوليا";
+  const unit = myGender === "male" ? "كوينز" : "ماسات";
   say("room-support-msg", "شكراً! دعمت الغرفة بـ " + amt + " " + unit + ". إجمالي الدعم: " + data);
   $("room-support").textContent = "دعم الغرفة: " + data;
   refreshBalance();
@@ -134,12 +134,12 @@ $("room-new-create").addEventListener("click", async () => {
   let img = null;
   const f = $("room-new-image").files[0];
   if (f) {
-    try { img = await readImageSmall(f, 640); } catch (e) { return say("room-new-msg", "الصورة مش مقروءة، جرب صورة تانية"); }
+    try { img = await readImageSmall(f, 640); } catch (e) { return say("room-new-msg", "تعذّر قراءة الصورة. جرّب صورة أخرى."); }
     if (img.length > 200000) return say("room-new-msg", "الصورة كبيرة، اختار صورة أصغر");
   }
   const { error } = await sb.rpc("create_my_room", { p_name: nm, p_image: img });
   if (error) return say("room-new-msg", error.message);
-  say("room-new-msg", "الغرفة اتعملت");
+  say("room-new-msg", "تم إنشاء الغرفة");
   $("room-new-name").value = ""; $("room-new-image").value = ""; $("room-create-box").hidden = true;
   loadRooms();
 });
@@ -147,7 +147,7 @@ $("room-new-create").addEventListener("click", async () => {
 async function joinRoomGate(r) {  if (client || partner) { alert("أنهِ المكالمة أولًا ثم ادخل الغرفة"); return; }
   let pw = null;
   if (r.has_password) {
-    pw = await uiAsk("الغرفة دي بكلمة سر. اكتبها:", { title: "كلمة سر الغرفة", ok: "دخول" });
+    pw = await uiAsk("هذه الغرفة محمية بكلمة سر. اكتبها:", { title: "كلمة سر الغرفة", ok: "دخول" });
     if (pw === null) return;
   }
   const { error } = await sb.rpc("join_room", { p_room: r.id, p_password: pw });
@@ -188,7 +188,7 @@ async function enterRoom(r) {
     .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: "room_id=eq." + r.id }, refreshRoomSeats)
     .on("postgres_changes", { event: "*", schema: "public", table: "room_mods", filter: "room_id=eq." + r.id }, refreshRoomMods)
     .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: "room_id=eq." + r.id }, async ({ eventType, new: row }) => {
-      if (row && row.user_id === me.id && eventType === "INSERT") { alert("اتحظرت من الغرفة دي"); await forceLeaveRoom(); }
+      if (row && row.user_id === me.id && eventType === "INSERT") { alert("تم حظرك من هذه الغرفة"); await forceLeaveRoom(); }
       else refreshRoomBans();
     })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq.rm_" + r.id }, ({ new: m }) => {
@@ -413,10 +413,10 @@ function renderSeats() {
 
 let seatLocks = new Map(), roomState = null;
 async function takeSeat(i) {
-  if (roomSeats.has(i) && roomSeats.get(i).user_id !== me.id) { alert("المقعد ده اتاخد"); return; }
+  if (roomSeats.has(i) && roomSeats.get(i).user_id !== me.id) { alert("هذا المقعد محجوز"); return; }
   const lk = seatLocks.get(i);
   let pw = null;
-  if (lk && lk.kind === "level" && (typeof myRank === "number" ? myRank : 0) < (lk.level || 0)) { alert("المقعد ده لمستوى " + (lk.level || 0) + " أو أعلى. مستواك " + (typeof myRank === "number" ? myRank : 0) + "."); return; }
+  if (lk && lk.kind === "level" && (typeof myRank === "number" ? myRank : 0) < (lk.level || 0)) { alert("هذا المقعد مخصص للمستوى " + (lk.level || 0) + " أو أعلى. مستواك " + (typeof myRank === "number" ? myRank : 0) + "."); return; }
   if (lk && lk.kind === "password") {
     pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (i + 1), { title: "المقعد مقفول", ok: "اقعد" });
     if (pw == null) return;
@@ -450,7 +450,7 @@ async function toggleMuteSeat() {
   await refreshRoomSeats();
 }
 async function openSeatMenu(row, prof) {
-  const nm0 = prof.display_name || "المستخدم ده";
+  const nm0 = prof.display_name || "هذا المستخدم";
   if (!amRoomMod()) {
     if (await uiConfirm(nm0 + " — تبلغ عنه؟", { ok: "إبلاغ" })) {
       const reason = (await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ عن " + nm0, ok: "إرسال" })) || "";
