@@ -207,7 +207,7 @@ $("lvl-save").addEventListener("click", async () => {
 function fillLevelSelect(sel, kind, current, blocked) {
   sel.innerHTML = "";
   const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "تلقائي (حسب النشاط)"; sel.appendChild(o0);
-  const o1 = document.createElement("option"); o1.value = "none"; o1.textContent = "من غير مستوى (إلغاء)"; sel.appendChild(o1);
+  const o1 = document.createElement("option"); o1.value = "none"; o1.textContent = "بدون مستوى (إلغاء)"; sel.appendChild(o1);
   for (const l of adminLevels.filter((x) => x.kind === kind)) {
     const o = document.createElement("option"); o.value = l.id; o.textContent = l.badge + " " + l.name; sel.appendChild(o);
   }
