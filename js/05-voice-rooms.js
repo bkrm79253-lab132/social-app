@@ -32,6 +32,7 @@ async function loadRooms() {
     head.style.cssText = "display:flex; align-items:center; gap:.6rem; margin-bottom:.35rem";
     /* صورة الغرفة أيقونة صغيرة جنب الاسم بدل بانر كبير يغطي الكارت */
     if (r.image) { const im = document.createElement("img"); im.src = r.image; im.alt = ""; im.setAttribute("aria-hidden", "true"); im.style.cssText = "width:44px; height:44px; object-fit:cover; border-radius:50%; flex:0 0 44px"; head.appendChild(im); }
+    else { const ph = document.createElement("span"); ph.className = "room-ph"; ph.setAttribute("aria-hidden", "true"); ph.appendChild(iconEl("mic")); head.appendChild(ph); }
     head.appendChild(nm);
     card.append(head, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
