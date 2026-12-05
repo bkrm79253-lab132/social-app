@@ -35,7 +35,13 @@ async function loadRooms() {
     head.appendChild(nm);
     card.append(head, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
-    sup.textContent = "دعم الغرفة: " + (r.support || 0) + " " + (myGender === "male" ? "كوينز" : "ماسات") + (i === 0 && r.support > 0 ? " — الأكثر دعمًا" : "");
+    sup.textContent = "دعم الغرفة: " + (r.support || 0) + " " + (myGender === "male" ? "كوينز" : "ماسات");
+    if (i === 0 && r.support > 0) {
+      const topTag = document.createElement("span");
+      topTag.textContent = "الأكثر دعمًا";
+      topTag.style.cssText = "margin-inline-start:auto; font-size:.7rem; font-weight:700; color:var(--accent-soft); background:var(--surface-3); border:1px solid var(--line); border-radius:999px; padding:2px 8px; white-space:nowrap; flex:0 0 auto";
+      head.appendChild(topTag);
+    }
     card.appendChild(sup);
     if (r.info) { const inf = document.createElement("p"); inf.className = "room-info"; inf.textContent = r.info; card.appendChild(inf); }
     const bj = document.createElement("button");
