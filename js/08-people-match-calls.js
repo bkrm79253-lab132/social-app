@@ -86,7 +86,7 @@ function renderPeople() {
       const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
       brp.setAttribute("aria-label", "إبلاغ عن " + (p.name || "مستخدم"));
       brp.addEventListener("click", async () => {
-        const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
+        const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
         if (reason === null) return;
         await sb.rpc("report_user", { p_target: p.id, p_reason: reason });
         uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
@@ -126,7 +126,7 @@ function renderPeople() {
       b.style.textAlign = "start";
       b.textContent = (p.name || "مستخدم") + (p.region ? " — " + p.region : "");
   if (p.gender && window.genderIcon) { const gi = document.createElement("span"); gi.className = "gender-wrap"; gi.innerHTML = window.genderIcon(p.gender); b.appendChild(gi); }
-      b.setAttribute("aria-label", "افتح ملف " + (p.name || "مستخدم"));
+      b.setAttribute("aria-label", "فتح ملف " + (p.name || "مستخدم"));
       b.addEventListener("click", () => { profileBack = "home"; openProfile(p.id, p); });
       mini.appendChild(b);
     }
@@ -142,7 +142,7 @@ async function invite(p, mode) {
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
   /* تأكيد داخل الشاشة: المكالمة لا تبدأ إلا بضغط «بدء المكالمة» */
-  say("call-status", "جاهز لمكالمة " + (p.name || "الطرف الآخر") + " — اضغط «بدء المكالمة»");
+  say("call-status", "جاهز لمكالمة " + (p.name || "الطرف الآخر") + " — يمكن البدء بزر «بدء المكالمة»");
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("call-start-now").hidden = false;
 }
@@ -216,7 +216,7 @@ async function rndTick() {
     clearInterval(rndTimer); rndTimer = null; rndSearching = false;
     try { await sb.rpc("match_leave"); } catch (e) {}
     $("match-setup").hidden = false; $("match-searching").hidden = true;
-    say("rnd-status", "لا يوجد أحد متاح الآن. حاول مرة أخرى بعد قليل.");
+    say("rnd-status", "لا يوجد أحد متاح الآن. يمكن إعادة المحاولة بعد قليل.");
     return;
   }
   if (rndElapsed % 15 === 0) say("rnd-wait", "ما زلنا نبحث عن شخص متاح... " + rndElapsed + " ثانية");
