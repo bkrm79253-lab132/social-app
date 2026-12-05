@@ -73,7 +73,7 @@ async function renderHomeOnline() {
   const { data: rows } = await sb.from("user_presence").select("user_id,last_seen").gte("last_seen", since).order("last_seen", { ascending: false }).limit(60);
   const seen = {}; (rows || []).forEach((r) => { seen[r.user_id] = r.last_seen; });
   const ids = (rows || []).map((r) => r.user_id).filter((x) => x !== me.id && !myBlocks.has(x));
-  if (!ids.length) { st.textContent = "لا يوجد أحد متصل الآن. حاول مرة أخرى بعد قليل."; return; }
+  if (!ids.length) { st.textContent = "لا يوجد أحد متصل الآن. يمكن إعادة المحاولة بعد قليل."; return; }
   const { data: profs } = await sb.from("profiles").select("id,display_name,gender,avatar,avatar_url").in("id", ids);
   const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
   const people = (profs || []).filter((p) => !want || p.gender === want);
@@ -184,7 +184,7 @@ function msgQuoteEl(m, scope) {
   const q = document.createElement("button");
   q.type = "button"; q.className = "quote";
   q.textContent = (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70);
-  q.setAttribute("aria-label", "ردًا على " + (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70) + "، اضغط للانتقال إلى الرسالة الأصلية");
+  q.setAttribute("aria-label", "ردًا على " + (m.reply_name || "رسالة") + ": " + String(m.reply_body).slice(0, 70) + "، للانتقال إلى الرسالة الأصلية");
   q.addEventListener("click", (e) => { e.stopPropagation(); jumpToMsg(m.reply_to, scope); });
   return q;
 }
