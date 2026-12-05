@@ -264,3 +264,18 @@ async function joinRoom(name, label) {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room=eq." + room }, (p) => addMessage(p.new))
     .subscribe();
 }
+
+/* ---------- شاشة المحادثة الكاملة: نخفي التبويبات وناخد الشاشة ---------- */
+(function () {
+  var box = document.getElementById("chat-box");
+  if (!box) return;
+  function sync() {
+    var open = !box.hidden;
+    document.body.classList.toggle("chat-full", open);
+    if (open) { try { box.scrollTop = 0; } catch (e) {} }
+  }
+  try {
+    new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+  } catch (e) {}
+  sync();
+})();
