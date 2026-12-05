@@ -33,7 +33,7 @@ function applyViewTheme(view) {
 function renderThemeSettings() {
   const box = $("themes-box");
   if (!box) return;
-  if (!THEMES.length) { box.innerHTML = '<p class="themes-hint">مفيش ثيمات متاحة دلوقتي.</p>'; return; }
+  if (!THEMES.length) { box.innerHTML = '<p class="themes-hint">لا توجد سمات متاحة حاليًا.</p>'; return; }
   box.innerHTML = THEME_SECTIONS.map(([k, label]) => {
     const cur = myThemes[k] || "";
     const opts = ['<option value="">الافتراضي (حبر ورمل)</option>'].concat(THEMES.map((t) => '<option value="' + t.id + '"' + (t.id === cur ? " selected" : "") + ">" + t.name_ar + "</option>")).join("");
@@ -81,13 +81,13 @@ async function init() {
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
   accessToken = data.session.access_token;
-  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, avatar_url, region, height, weight, dnd, suspended, user_code, app_themes").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, avatar_url, region, height, weight, interests, dnd, suspended, user_code, app_themes").eq("id", me.id).maybeSingle();
   myThemes = (p && p.app_themes) || {};
   try { const { data: th } = await sb.from("themes").select("id,name_ar,sort,vars").eq("active", true).order("sort"); THEMES = th || []; } catch (e) { THEMES = []; }
   try { applyViewTheme(currentView); } catch (e) {}
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
-  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myAvatarUrl = p.avatar_url || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
+  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myAvatarUrl = p.avatar_url || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myInterests = p.interests || ""; myDnd = !!p.dnd;
   $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك";
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
@@ -245,7 +245,7 @@ async function renderFollows() {
 async function renderBlockedList() {
   const box = $("blocked-list");
   if (!box) return;
-  if (!myBlocks.size) { box.innerHTML = '<p class="sub">مفيش حد محظور.</p>'; return; }
+  if (!myBlocks.size) { box.innerHTML = '<p class="sub">لا يوجد مستخدمون محظورون.</p>'; return; }
   const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", [...myBlocks]);
   box.innerHTML = "";
   for (const pr of (profs || [])) {
@@ -265,7 +265,7 @@ async function renderReports() {
   const box = $("reports-list");
   if (!box) return;
   const { data: reps, error } = await sb.rpc("admin_get_reports2", { p_limit: 50 });
-  if (error || !reps || !reps.length) { box.innerHTML = '<p class="sub">مفيش بلاغات.</p>'; refreshAdminBadge(); return; }
+  if (error || !reps || !reps.length) { box.innerHTML = '<p class="sub">لا توجد بلاغات.</p>'; refreshAdminBadge(); return; }
   box.innerHTML = "";
   for (const r of reps) {
     const row = document.createElement("div");
@@ -334,7 +334,7 @@ async function renderAdminUsers() {
   const box = $("admin-users-list");
   const q = ($("admin-user-search").value || "").trim();
   const { data: users } = await sb.rpc("admin_list_users", { p_search: q, p_limit: 50 });
-  if (!users || !users.length) { box.innerHTML = '<p class="sub">مفيش مستخدمين.</p>'; return; }
+  if (!users || !users.length) { box.innerHTML = '<p class="sub">لا يوجد مستخدمون.</p>'; return; }
   box.innerHTML = "";
   const { data: ags } = await sb.rpc("admin_list_agencies2");
   const agencies = (ags || []).filter((a) => a.kind !== "charging");
@@ -389,7 +389,7 @@ async function renderAgencies() {
   if (myRole !== "admin") return;
   const box = $("agencies-list");
   const { data: ags } = await sb.rpc("admin_list_agencies2");
-  if (!ags || !ags.length) { box.innerHTML = '<p class="sub">مفيش وكالات لسه.</p>'; return; }
+  if (!ags || !ags.length) { box.innerHTML = '<p class="sub">لا توجد وكالات بعد.</p>'; return; }
   const asel = $("assign-agency-sel"); asel.innerHTML = "";
   for (const a of ags.filter((x) => x.kind === "hosting")) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; asel.appendChild(o); }
   box.innerHTML = "";
@@ -448,7 +448,7 @@ async function renderActiveCalls() {
   if (myRole !== "admin") return;
   const box = $("active-calls-list");
   const { data: calls } = await sb.rpc("admin_active_calls");
-  if (!calls || !calls.length) { box.innerHTML = '<p class="sub">مفيش مكالمات جارية دلوقتي.</p>'; return; }
+  if (!calls || !calls.length) { box.innerHTML = '<p class="sub">لا توجد مكالمات جارية حاليًا.</p>'; return; }
   box.innerHTML = "";
   for (const c of calls) {
     const row = document.createElement("div"); row.className = "person";
@@ -502,7 +502,7 @@ async function refreshBalance() {
   if (!data || data.credits === null || data.credits === undefined) return;
   const c = data.credits;
   myCredits = c;
-  const unit = myGender === "male" ? "كوينز" : "فاصوليا";
+  const unit = myGender === "male" ? "كوينز" : "ماسات";
   $("balance").textContent = c + " " + unit;
   $("acc-balance").textContent = c + " " + unit;
   renderAccLevels();
