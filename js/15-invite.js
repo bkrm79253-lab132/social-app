@@ -28,7 +28,8 @@
     if (msg && !msg.textContent) msg.textContent = "";
   }
   async function load() {
-    if (!me || !build()) return;
+    if (!me) return;
+    build();
     var r = await sb.rpc("my_invite"); if (r.error || !r.data) return; info = r.data; paint();
   }
   async function share() {
