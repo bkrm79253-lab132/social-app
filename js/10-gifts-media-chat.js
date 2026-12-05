@@ -163,7 +163,7 @@ async function openGift(ctx) {
 }
 $("gift-close").addEventListener("click", () => { $("gift-modal").hidden = true; });
 $("gift-send").addEventListener("click", async () => {
-  if (!giftSel) { say("gift-status", "اختر هدية أولًا"); return; }
+  if (!giftSel) { say("gift-status", "يجب اختيار هدية أولًا"); return; }
   if (!giftCtx) return;
   let scope = giftCtx.scope, recv = giftCtx.receiver || null;
   if (scope === "room") { const v = $("gift-target").value; if (v !== "room") { scope = "seat"; recv = v; } }
@@ -254,7 +254,7 @@ $("dm-rec").addEventListener("click", async () => {
     if (blob.size < 1500) { say("chat-status", "التسجيل قصير جدًا"); return; }
     say("chat-status", "بنبعت الرسالة الصوتية..."); await sendMedia("voice", blob, ext, type);
   };
-  recorder.start(); b.classList.add("rec"); setLbl(b, "أوقف التسجيل وأرسل"); say("chat-status", "نسجل... اضغط مرة أخرى للإرسال");
+  recorder.start(); b.classList.add("rec"); setLbl(b, "إيقاف التسجيل وإرسال"); say("chat-status", "جارٍ التسجيل. النقر على الزر مرة أخرى يرسل التسجيل.");
   recTimer = setTimeout(() => { if (recorder) recorder.stop(); }, 60000);
 });
 
@@ -264,7 +264,7 @@ async function renderAdminExtras() {
   const { data } = await sb.from("gift_catalog").select("*").order("sort");
   (data || []).forEach((g) => {
     const r = document.createElement("div"); r.className = "gift-adm";
-    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالكوينز" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية مفعّلة" /> شغالة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
+    r.innerHTML = giftSvg(g.icon) + '<input type="text" maxlength="30" aria-label="اسم الهدية" /><input type="number" min="1" max="10000" aria-label="سعر الهدية بالكوينز" style="max-width:6rem" /><label class="check-row"><input type="checkbox" aria-label="الهدية مفعّلة" /> مفعّلة</label><button class="secondary" aria-label="حفظ الهدية">حفظ</button>';
     const [nm, pr] = r.querySelectorAll("input[type=text],input[type=number]"); const ck = r.querySelector("input[type=checkbox]");
     nm.value = g.name_ar; pr.value = g.price; ck.checked = g.active;
     r.querySelector("button").addEventListener("click", async () => {
