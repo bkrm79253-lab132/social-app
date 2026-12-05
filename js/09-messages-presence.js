@@ -209,7 +209,8 @@ function addMessage(m) {
   }
   const div = document.createElement("div");
   div.className = "m" + (mine ? " mine" : "");
-  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم"; decorateName(who, m.sender, m.sender_name || "مستخدم");
+  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
+  if (!String(room).startsWith("dm_")) decorateName(who, m.sender, m.sender_name || "مستخدم");
   const text = document.createElement("span"); renderBody(text, m);
   const qq = msgQuoteEl(m, "dm");
   if (qq) div.appendChild(qq);
@@ -240,21 +241,20 @@ async function joinRoom(name, label) {
     if ($("chat-avatar")) $("chat-avatar").textContent = (shortName || "م").charAt(0);
     if ($("chat-sub")) $("chat-sub").textContent = "رسائل خاصة"; renderDmPresence(otherId);
     if (otherId) {
-      const { data: op } = await sb.from("profiles").select("display_name, age, region, height, weight").eq("id", otherId).maybeSingle();
-      if (op && $("chat-profile")) {
-        $("cp-name").textContent = op.display_name || shortName;
-        $("cp-avatar").textContent = (op.display_name || shortName || "م").charAt(0);
-        const chips = [];
-        if (op.age) chips.push(op.age + " سنة");
-        if (op.region) chips.push(op.region);
-        if (op.height) chips.push(op.height + " سم");
-        if (op.weight) chips.push(op.weight + " كجم");
-        $("cp-chips").innerHTML = chips.map((c) => "<span>" + c + "</span>").join("");
-        $("chat-profile").hidden = false;
+      const { data: op } = await sb.from("profiles").select("display_name, avatar, avatar_url").eq("id", otherId).maybeSingle();
+      if (op) {
+        if ($("chat-avatar")) setAvatar($("chat-avatar"), op.avatar_url, (op.display_name || shortName || "م").charAt(0));
+        if ($("chat-name")) $("chat-name").textContent = op.display_name || shortName || "محادثة";
+      }
+      const who = $("chat-who");
+      if (who && !who.dataset.bound) {
+        who.dataset.bound = "1";
+        const open = () => { if (typeof openProfile === "function") openProfile(otherId); };
+        who.addEventListener("click", open);
+        who.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
       }
     }
   } else {
-    if ($("chat-profile")) $("chat-profile").hidden = true;
     if ($("chat-name")) $("chat-name").textContent = roomLabel;
     if ($("chat-avatar")) $("chat-avatar").textContent = "ت";
     if ($("chat-sub")) $("chat-sub").textContent = "غرفة عامة";
