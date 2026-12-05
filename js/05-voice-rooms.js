@@ -18,7 +18,7 @@ async function loadRooms() {
   box.innerHTML = "";
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الغرف الآن.</p>'; return; }
   const list = rooms || [];
-  if (!list.length) { box.innerHTML = '<p class="sub">لا توجد غرف بعد. أنشئ أول غرفة!</p>'; return; }
+  if (!list.length) { box.innerHTML = '<p class="sub">لا توجد غرف حتى الآن. أنشئ أول غرفة!</p>'; return; }
   const unit = myGender === "male" ? "كوينز" : "ماسات";
   list.forEach((r, i) => {
     const card = document.createElement("div"); card.className = "post-card";
@@ -68,7 +68,7 @@ async function loadRoomMembers(roomId) {
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الأعضاء الآن.</p>'; return; }
   const list = data || [];
   box.innerHTML = "";
-  if (!list.length) { box.innerHTML = '<p class="sub">لا يوجد أعضاء بعد.</p>'; return; }
+  if (!list.length) { box.innerHTML = '<p class="sub">لا يوجد أعضاء حتى الآن.</p>'; return; }
   const head = document.createElement("p"); head.className = "sub";
   head.textContent = list.length + " " + memberWord(list.length) + " في الغرفة";
   box.appendChild(head);
