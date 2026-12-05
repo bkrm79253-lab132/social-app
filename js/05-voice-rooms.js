@@ -297,7 +297,7 @@ setInterval(async function () {
   });
   if ($("mod-lock-lvl")) $("mod-lock-lvl").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const lv = await uiAsk("أقل مستوى يقدر يقعد في مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بمستوى", ok: "احفظ", value: "1" });
+    const lv = await uiAsk("أقل مستوى يمكنه الجلوس في المقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بمستوى", ok: "احفظ", value: "1" });
     if (lv == null) return;
     const n = Math.max(0, parseInt(lv, 10) || 0);
     const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "level", p_level: n });
