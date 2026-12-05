@@ -89,7 +89,7 @@ async function openProfile(uid, hint) {
     const brp = document.createElement("button"); brp.className = "secondary"; brp.innerHTML = svgIc("flag");
     brp.setAttribute("aria-label", "إبلاغ عن " + name);
     brp.addEventListener("click", async () => {
-      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
+      const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_user", { p_target: uid, p_reason: reason });
       uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
