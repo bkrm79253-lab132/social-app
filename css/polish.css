@@ -888,3 +888,9 @@ html.light .m.mine{ background:var(--accent); color:var(--accent-ink); border-co
 #view-settings .set-entry{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; text-align:start; }
 #view-settings .set-entry::after{ content:"‹"; transform:scaleX(-1); font-size:1.15rem; line-height:1; opacity:.5; margin-inline-start:auto; }
 body.sub-full{ overflow:hidden; }
+
+/* ---------- 31. الشاشات الجانبية: خلفية موحّدة وزرار رجوع جنب الكارت ---------- */
+body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparent; }
+@media (min-width:1024px){
+  body.sub-full .hdr-back{ right: calc(50% - 17rem + .9rem); left:auto; top:1.2rem; }
+}
