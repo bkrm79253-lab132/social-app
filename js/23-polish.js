@@ -234,3 +234,50 @@
   else boot();
   window.addEventListener("load", schedule);
 })();
+
+/* قاعدة الشاشات الجانبية: سهم رجوع في الهيدر + إخفاء شريحة تواصل */
+(function () {
+  var ROOT = { home: 1, messages: 1, calls: 1, rooms: 1, account: 1 };
+  var btn = document.getElementById("hdr-back");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "hdr-back";
+    btn.type = "button";
+    btn.className = "hdr-back";
+    btn.hidden = true;
+    btn.setAttribute("aria-label", "رجوع");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>رجوع</span>';
+    document.body.appendChild(btn);
+  }
+  var prevRoot = "account", last = null, mem = {};
+  function currentView() {
+    var s = [].slice.call(document.querySelectorAll("section[id^='view-']")).filter(function (x) { return !x.hidden; });
+    return s.length ? s[s.length - 1].id.replace("view-", "") : "home";
+  }
+  function goRoot(name) {
+    var t = ROOT[name] ? name : "account";
+    if (typeof showView === "function") showView(t);
+    var y = mem[t] || 0;
+    requestAnimationFrame(function () { try { window.scrollTo(0, y); } catch (e) {} });
+  }
+  btn.addEventListener("click", function () {
+    if (history.state && history.state.instinctSide) { try { history.back(); return; } catch (e) {} }
+    goRoot(prevRoot);
+  });
+  window.addEventListener("popstate", function () {
+    if (!ROOT[currentView()]) goRoot(prevRoot);
+  });
+  function tick() {
+    var n = currentView();
+    if (n === last) return;
+    if (last && ROOT[last]) mem[last] = window.scrollY || 0;
+    last = n;
+    var side = !ROOT[n];
+    document.body.classList.toggle("sub-full", side);
+    btn.hidden = !side;
+    if (side) { try { if (!history.state || !history.state.instinctSide) history.pushState({ instinctSide: n }, ""); } catch (e) {} }
+    else { prevRoot = n; }
+  }
+  setInterval(tick, 200);
+  tick();
+})();
