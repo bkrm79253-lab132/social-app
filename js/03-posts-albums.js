@@ -43,7 +43,7 @@ async function renderPosts() {
   if (error) { box.innerHTML = '<p class="sub">حدثت مشكلة في تحميل المنشورات.</p>'; return; }
   let list = posts || [];
   if (feedMode === "following") list = list.filter((p) => p.author === me.id || myFollowing.has(p.author));
-  if (!list.length) { box.innerHTML = '<p class="sub">' + (feedMode === "following" ? "لا توجد منشورات ممن تتابعهم بعد." : "لا توجد منشورات بعد. كن أول من ينشر!") + "</p>"; return; }
+  if (!list.length) { box.innerHTML = '<p class="sub">' + (feedMode === "following" ? "لا توجد منشورات ممن تتابعهم حتى الآن." : "لا توجد منشورات حتى الآن. كن أول من ينشر!") + "</p>"; return; }
   const ids = [...new Set(list.map((p) => p.author))];
   const { data: profs } = await sb.from("profiles").select("id, display_name, avatar, avatar_url").in("id", ids);
   const pmap = new Map((profs || []).map((p) => [p.id, p]));
@@ -120,7 +120,7 @@ async function toggleComments(card, post) {
     list.innerHTML = '<p class="sub">جارٍ تحميل التعليقات...</p>';
     const { data: cs } = await sb.from("comments").select("id, author, body, created_at").eq("post_id", post.id).order("created_at", { ascending: true }).limit(100);
     list.innerHTML = "";
-    if (!cs || !cs.length) { list.innerHTML = '<p class="sub">لا توجد تعليقات بعد.</p>'; return; }
+    if (!cs || !cs.length) { list.innerHTML = '<p class="sub">لا توجد تعليقات حتى الآن.</p>'; return; }
     const cids = [...new Set(cs.map((c) => c.author))];
     const { data: cps } = await sb.from("profiles").select("id, display_name").in("id", cids);
     const cmap = new Map((cps || []).map((p) => [p.id, p.display_name]));
