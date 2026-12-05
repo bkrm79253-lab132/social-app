@@ -81,17 +81,17 @@ async function init() {
   if (!data.session) { window.location.href = "index.html"; return; }
   me = data.session.user;
   accessToken = data.session.access_token;
-  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, region, height, weight, dnd, suspended, user_code, app_themes").eq("id", me.id).maybeSingle();
+  const { data: p } = await sb.from("profiles").select("display_name, gender, avatar, avatar_url, region, height, weight, dnd, suspended, user_code, app_themes").eq("id", me.id).maybeSingle();
   myThemes = (p && p.app_themes) || {};
   try { const { data: th } = await sb.from("themes").select("id,name_ar,sort,vars").eq("active", true).order("sort"); THEMES = th || []; } catch (e) { THEMES = []; }
   try { applyViewTheme(currentView); } catch (e) {}
   if (p && p.suspended) { alert("حسابك موقوف مؤقتًا. تواصل مع إدارة التطبيق."); await sb.auth.signOut(); window.location.href = "index.html"; return; }
   if (!p || !p.gender) { showSetup(); return; }
-  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
+  myName = p.display_name || "مستخدم"; myGender = p.gender || ""; myAvatar = p.avatar || ""; myAvatarUrl = p.avatar_url || ""; myRegion = p.region || ""; myHeight = p.height; myWeight = p.weight; myDnd = !!p.dnd;
   $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك";
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
-  $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
+  setAvatar($("acc-avatar"), myAvatarUrl, myAvatar || (myName || "؟").slice(0, 1));
   $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
   await refreshBalance();
   try {
