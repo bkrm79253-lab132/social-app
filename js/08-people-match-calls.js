@@ -56,9 +56,11 @@ function renderPeople() {
   box.innerHTML = "";
   let count = 0;
   const online = [];
+  const seenIds = new Set();
   for (const key of Object.keys(state)) {
     for (const p of state[key]) {
-      if (p.id === me.id || p.busy || myBlocks.has(p.id)) continue;
+      if (p.id === me.id || p.busy || myBlocks.has(p.id) || seenIds.has(p.id)) continue;
+      seenIds.add(p.id);
       count++;
       online.push(p);
       const row = document.createElement("div");
