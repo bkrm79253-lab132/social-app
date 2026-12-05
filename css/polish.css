@@ -879,3 +879,7 @@ html.light .m.mine{ background:var(--accent); color:var(--accent-ink); border-co
     background:var(--card); display:flex; flex-direction:column;
   }
 }
+
+/* ---------- 29. مسافة سفلية للفيد عشان الكابشن ميلزقش تحت شريط التنقل ---------- */
+#view-home{ padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width:1024px){ #view-home{ padding-bottom: 2.5rem; } }
