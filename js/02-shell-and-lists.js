@@ -73,6 +73,15 @@ function showSubTab(name) {
   if (name === "follows") renderFollows();
 }
 ["msgs","calls","follows"].forEach((t) => $("stab-" + t).addEventListener("click", () => showSubTab(t)));
+function syncSubTabStrip() {
+  try {
+    var bar = document.querySelector("#view-messages .subtabs");
+    if (!bar) return;
+    var visible = bar.querySelectorAll('button[role="tab"]:not([hidden])').length;
+    bar.style.display = visible > 1 ? "" : "none";
+  } catch (e) {}
+}
+syncSubTabStrip();
 $("chat-back").addEventListener("click", () => { $("chat-box").hidden = true; $("convo-list").hidden = false; renderConvos(); });
 document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.go)));
 
