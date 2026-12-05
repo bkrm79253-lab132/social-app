@@ -22,18 +22,18 @@ async function loadRooms() {
   const unit = myGender === "male" ? "كوينز" : "ماسات";
   list.forEach((r, i) => {
     const card = document.createElement("div"); card.className = "post-card";
-    if (r.image) {
-      const im = document.createElement("img"); im.src = r.image; im.alt = ""; im.setAttribute("aria-hidden", "true");
-      im.style.cssText = "width:100%; max-height:9rem; object-fit:cover; border-radius:.8rem; margin-bottom:.4rem";
-      card.appendChild(im);
-    }
     const nm = document.createElement("b");
     nm.appendChild(iconEl("mic"));
     nm.appendChild(document.createTextNode(" " + r.name));
     if (r.has_password) nm.appendChild(iconEl("lock"));
     const meta = document.createElement("p"); meta.className = "sub"; meta.style.margin = "0 .2rem";
     meta.textContent = r.seats + " " + seatWord(r.seats) + " — " + (r.members || 0) + " " + memberWord(r.members || 0) + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + unit : "");
-    card.append(nm, meta);
+    const head = document.createElement("div");
+    head.style.cssText = "display:flex; align-items:center; gap:.6rem; margin-bottom:.35rem";
+    /* صورة الغرفة أيقونة صغيرة جنب الاسم بدل بانر كبير يغطي الكارت */
+    if (r.image) { const im = document.createElement("img"); im.src = r.image; im.alt = ""; im.setAttribute("aria-hidden", "true"); im.style.cssText = "width:44px; height:44px; object-fit:cover; border-radius:50%; flex:0 0 44px"; head.appendChild(im); }
+    head.appendChild(nm);
+    card.append(head, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
     sup.textContent = "دعم الغرفة: " + (r.support || 0) + (i === 0 && r.support > 0 ? " — الأكثر دعماً" : "");
     card.appendChild(sup);
