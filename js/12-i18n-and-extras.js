@@ -41,7 +41,7 @@
     [/^دعم الغرفة: (\d+)$/, function(i, m){ return L(i, "Room support: "+m[1], "Soutien du salon : "+m[1], "Oda desteği: "+m[1], "Apoyo de la sala: "+m[1]); }],
     [/^دعم الغرفة بـ (\d+) (.+)$/, function(i, m){ var u = xg(m[2]); return L(i, "Room support: "+m[1]+" "+u, "Soutien du salon : "+m[1]+" "+u, "Oda desteği: "+m[1]+" "+u, "Apoyo de la sala: "+m[1]+" "+u); }],
     [/^(\d+) (كوينز|ماسات)$/, function(i, m){ return m[1] + " " + xg(m[2]); }],
-    [/^مستوى (الداعم|المضيف): (?:لا يوجد بعد|(.+?) \(مستوى (\d+)\))(?: — الجاي: (.+?) \(باقي (\d+) نقطة (دعم وهدايا|استضافة)\))?$/, function(i, m){
+    [/^مستوى (الداعم|المضيف): (?:لا يوجد بعد|(.+?) \(مستوى (\d+)\))(?: — التالي: (.+?) \(باقي (\d+) نقطة (دعم وهدايا|استضافة)\))?$/, function(i, m){
       var sup = m[1] === "الداعم", pts6 = m[6] === "استضافة";
       var h = L(i, sup ? "Supporter level: " : "Host level: ", sup ? "Niveau de supporter : " : "Niveau d'hôte : ", sup ? "Destekçi seviyesi: " : "Ev sahibi seviyesi: ", sup ? "Nivel de patrocinador: " : "Nivel de anfitrión: ");
       var cur = m[2] ? m[2] + L(i, " (level "+m[3]+")", " (niveau "+m[3]+")", " (seviye "+m[3]+")", " (nivel "+m[3]+")") : L(i, "none yet", "aucun pour l'instant", "henüz yok", "ninguno todavía");
