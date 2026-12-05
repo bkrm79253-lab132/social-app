@@ -719,3 +719,9 @@ html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border
 .gg-box .sub{ margin:0 0 .3rem; }
 .gg-box button{ min-height:48px; border-radius:14px; font-weight:700; }
 .gg-msg{ min-height:1.1rem; color:var(--accent-soft); }
+
+/* profile hero alignment with photo avatar */
+#profile-box > .person:first-of-type{ align-items:flex-start; }
+#profile-box > .person:first-of-type .nm{ padding-top:.35rem; }
+#profile-box .av-edit{ margin-top:.2rem; }
+#profile-box .av-msg{ min-height:1.1rem; color:var(--accent-soft); }
