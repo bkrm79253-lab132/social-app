@@ -633,10 +633,10 @@ $("room-leave").addEventListener("click", async () => {
       '<div class="card" role="dialog" aria-modal="true" aria-labelledby="rx-title">' +
         '<h2 id="rx-title">الغرفة</h2>' +
         '<p class="sub">التصغير يُبقي الصوت شغالًا مع شريط أسفل الشاشة.</p>' +
-        '<button id="rx-min" class="full" type="button">تصغير</button>' +
-        '<button id="rx-report" class="full secondary" type="button">إبلاغ</button>' +
-        '<button id="rx-leave" class="full secondary" type="button">خروج</button>' +
-        '<button id="rx-cancel" class="full secondary" type="button">إلغاء</button>' +
+        '<button id="rx-min" class="full" type="button">' + svgIc("down") + ' تصغير</button>' +
+        '<button id="rx-leave" class="full secondary danger-soft" type="button"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg></span> خروج</button>' +
+        '<button id="rx-report" class="full secondary danger-soft" type="button">' + svgIc("flag") + ' إبلاغ</button>' +
+        '<button id="rx-cancel" class="full quiet" type="button">' + svgIc("x") + ' إلغاء</button>' +
       '</div>';
     document.body.appendChild(sheet);
     sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.style.display = "none"; });
