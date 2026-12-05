@@ -49,7 +49,7 @@
     load();
   }
 
-  var APP_URL = "https://bkrm79253-lab132.github.io/social-app/";
+  var APP_URL = (typeof APP_LINK_BASE !== "undefined" && APP_LINK_BASE) ? APP_LINK_BASE : "https://bkrm79253-lab132.github.io/social-app/";
   /* الكود هو الأصل: اللينك بيتبني منه على الـ base URL الحالي */
   function inviteLink(){ return APP_URL + (info && info.code ? "?ref=" + encodeURIComponent(info.code) : ""); }
   function shareText(){ return "جرّب تطبيق تواصل — مكالمات ورسائل مع أشخاص جدد. رابط التطبيق: " + inviteLink() + (info && info.code ? " — كود الدعوة: " + info.code : ""); }
