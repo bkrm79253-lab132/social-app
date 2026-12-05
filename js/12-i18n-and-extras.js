@@ -163,7 +163,7 @@
       h.parentNode.insertBefore(body,h.nextSibling);
       var t=h.textContent.trim(); var b=document.createElement("button"); b.type="button"; b.className="acc-t"; b.textContent=t;
       h.textContent=""; h.appendChild(b);
-      var open=(i===0); body.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false");
+      var open=false; body.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false");
       b.addEventListener("click",function(){var o=b.getAttribute("aria-expanded")==="true"; b.setAttribute("aria-expanded",o?"false":"true"); body.hidden=o;});
     });
   }
