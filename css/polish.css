@@ -883,3 +883,8 @@ html.light .m.mine{ background:var(--accent); color:var(--accent-ink); border-co
 /* ---------- 29. مسافة سفلية للفيد عشان الكابشن ميلزقش تحت شريط التنقل ---------- */
 #view-home{ padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width:1024px){ #view-home{ padding-bottom: 2.5rem; } }
+
+/* ---------- 30. صفوف الإعدادات تبدو قابلة للضغط + منع شريط التمرير المزدوج ---------- */
+#view-settings .set-entry{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; text-align:start; }
+#view-settings .set-entry::after{ content:"‹"; font-size:1.15rem; line-height:1; opacity:.5; margin-inline-start:auto; }
+body.sub-full{ overflow:hidden; }
