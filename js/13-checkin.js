@@ -17,7 +17,7 @@
   function show(s) {
     var el = document.getElementById("ci-status"); if (!el) return;
     var u = s.type === "coins" ? "كوينز" : "بطاقات الدردشة";
-    el.textContent = s.done ? "تم تسجيل حضورك اليوم. سلسلة الحضور: " + s.streak + " يوم"
+    el.textContent = s.done ? "تم تسجيل حضورك اليوم. سلسلة الحضور: " + arCount(s.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" })
       : "سلسلة الحضور: " + s.streak + " يوم. مكافأة اليوم: " + s.next_reward + " " + u;
   }
   async function load() {
@@ -31,8 +31,8 @@
       var r = await sb.rpc("daily_checkin");
       if (r.error) { el.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
       var d = r.data;
-      if (d.already) el.textContent = "تم تسجيل حضورك اليوم. سلسلة الحضور: " + d.streak + " يوم";
-      else el.textContent = "تم تسجيل الحضور: +" + d.reward + " " + (d.type === "coins" ? "كوينز" : "بطاقات الدردشة") + " — سلسلة " + d.streak + " يوم";
+      if (d.already) el.textContent = "تم تسجيل حضورك اليوم. سلسلة الحضور: " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
+      else el.textContent = "تم تسجيل الحضور: +" + d.reward + " " + (d.type === "coins" ? "كوينز" : "بطاقات الدردشة") + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
       if (d.type === "coins") { try { await refreshBalance(); } catch (e) {} }
     } catch (e) { el.textContent = "حدثت مشكلة، حاول مرة أخرى."; }
     finally { btn.disabled = false; }
