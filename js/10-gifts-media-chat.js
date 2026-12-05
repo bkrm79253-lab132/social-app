@@ -28,14 +28,14 @@ async function loadGiftCat() {
   const { data } = await sb.from("gift_catalog").select("id,name_ar,icon,price,sort").eq("active", true).order("sort");
   giftCat = data || []; return giftCat;
 }
-const MEDIA_RE = /^\[\[(img|voice):([0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|png|webp|webm|m4a|ogg|mp4))\]\]$/;
+const MEDIA_RE = /^\[?\[?(img|voice):([A-Za-z0-9_\-]+\/[0-9a-fA-F-]{36}\.(?:jpg|png|webp|webm|m4a|ogg|mp4))\]?\]?$/;
 function renderBody(el, m) {
   const body = m.body || "";
   const mm = MEDIA_RE.exec(body);
   if (mm) {
-    el.className = "msg-media"; el.textContent = mm[1] === "img" ? "بنحمّل الصورة..." : "بنحمّل الرسالة الصوتية...";
+    el.className = "msg-media"; el.textContent = mm[1] === "img" ? "جارٍ تحميل الصورة..." : "جارٍ تحميل الرسالة الصوتية...";
     sb.storage.from("dm-media").createSignedUrl(mm[2], 3600).then(({ data }) => {
-      if (!data || !data.signedUrl) { el.textContent = "الملف غير متاح"; return; }
+      if (!data || !data.signedUrl) { el.textContent = "الملف غير متاح."; return; }
       el.textContent = "";
       if (mm[1] === "img") { const i = document.createElement("img"); i.className = "media-img"; i.src = data.signedUrl; i.alt = "صورة مُرسَلة في الدردشة"; el.appendChild(i); }
       else { el.appendChild(voicePlayer(data.signedUrl)); }
