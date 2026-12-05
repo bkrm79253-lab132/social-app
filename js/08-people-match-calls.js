@@ -139,8 +139,8 @@ async function invite(p, mode) {
   if (p.dnd) { showView("calls"); say("call-status", p.name + " غير متاح الآن (وضع عدم الإزعاج)"); return; }
   partner = p; callMode = mode; iAmCaller = true;
   showView("calls");
-  /* تأكيد داخل الشاشة: المكالمة لا تبدأ إلا بضغط «ابدأ المكالمة» */
-  say("call-status", "جاهز لمكالمة " + (p.name || "الطرف الآخر") + " — اضغط «ابدأ المكالمة»");
+  /* تأكيد داخل الشاشة: المكالمة لا تبدأ إلا بضغط «بدء المكالمة» */
+  say("call-status", "جاهز لمكالمة " + (p.name || "الطرف الآخر") + " — اضغط «بدء المكالمة»");
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("call-start-now").hidden = false;
 }
