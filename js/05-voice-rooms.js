@@ -296,14 +296,14 @@ setInterval(async function () {
   const occupant = function () { const row = roomSeats.get(seatIdx()); return row ? row.user_id : null; };
   if ($("mod-lock-pw")) $("mod-lock-pw").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بكلمة سر", ok: "احفظ" });
+    const pw = await uiAsk("اكتب كلمة سر مقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بكلمة سر", ok: "حفظ" });
     if (!pw) return;
     const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "password", p_password: pw });
     msg(error ? error.message : "المقعد اتقفل بكلمة سر"); refreshRoomSeats();
   });
   if ($("mod-lock-lvl")) $("mod-lock-lvl").addEventListener("click", async function () {
     if (!currentRoom) return;
-    const lv = await uiAsk("أقل مستوى يمكنه الجلوس في المقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بمستوى", ok: "احفظ", value: "1" });
+    const lv = await uiAsk("أقل مستوى يمكنه الجلوس في المقعد رقم " + (seatIdx() + 1), { title: "قفل المقعد بمستوى", ok: "حفظ", value: "1" });
     if (lv == null) return;
     const n = Math.max(0, parseInt(lv, 10) || 0);
     const { error } = await sb.rpc("seat_lock_set", { p_room: currentRoom.id, p_seat: seatIdx(), p_kind: "level", p_level: n });
