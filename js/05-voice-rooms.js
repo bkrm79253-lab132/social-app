@@ -27,7 +27,7 @@ async function loadRooms() {
     nm.appendChild(document.createTextNode(" " + r.name));
     if (r.has_password) nm.appendChild(iconEl("lock"));
     const meta = document.createElement("p"); meta.className = "sub"; meta.style.margin = "0 .2rem";
-    meta.textContent = r.seats + " " + seatWord(r.seats) + " — " + (r.members || 0) + " " + memberWord(r.members || 0) + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + unit : "");
+    meta.textContent = seatWord(r.seats) + " — " + memberWord(r.members || 0) + (r.entry_price > 0 ? " — دخول: " + r.entry_price + " " + unit : "");
     const head = document.createElement("div");
     head.style.cssText = "display:flex; align-items:center; gap:.6rem; margin-bottom:.35rem";
     /* صورة الغرفة أيقونة صغيرة جنب الاسم بدل بانر كبير يغطي الكارت */
@@ -50,8 +50,14 @@ async function loadRooms() {
 }
 
 function arPlural(n, one, two, few, many) { n = Math.abs(Number(n) || 0); if (n === 1) return one; if (n === 2) return two; if (n >= 3 && n <= 10) return few; return many; }
-function memberWord(n) { return arPlural(n, "عضو", "عضوان", "أعضاء", "عضو"); }
-function seatWord(n) { return arPlural(n, "مقعد", "مقعدان", "مقاعد", "مقعد"); }
+function arCount(n, f) { n = Math.abs(Number(n) || 0); if (n === 0) return "لا يوجد " + (f.zero || f.few); if (n === 1) return f.one; if (n === 2) return f.two; if (n <= 10) return n + " " + f.few; return n + " " + (f.manyAcc || f.many); }
+function memberWord(n) { return arCount(n, { one: "عضو واحد", two: "عضوان", few: "أعضاء", manyAcc: "عضوًا", zero: "أعضاء" }); }
+function followerWord(n) { return arCount(n, { one: "متابع واحد", two: "متابعان", few: "متابعين", manyAcc: "متابعًا", zero: "متابعين" }); }
+function followingWord(n) { return arCount(n, { one: "متابعة واحدة", two: "متابعتان", few: "متابعات", manyAcc: "متابعةً", zero: "متابعات" }); }
+function postWord(n) { return arCount(n, { one: "منشور واحد", two: "منشوران", few: "منشورات", manyAcc: "منشورًا", zero: "منشورات" }); }
+function commentWord(n) { return arCount(n, { one: "تعليق واحد", two: "تعليقان", few: "تعليقات", manyAcc: "تعليقًا", zero: "تعليقات" }); }
+function likeWord(n) { return arCount(n, { one: "إعجاب واحد", two: "إعجابان", few: "إعجابات", manyAcc: "إعجابًا", zero: "إعجابات" }); }
+function seatWord(n) { return arCount(n, { one: "مقعد واحد", two: "مقعدان", few: "مقاعد", manyAcc: "مقعدًا", zero: "مقاعد" }); }
 function iconEl(n) {
   const s = document.createElement("span");
   s.className = "ic";
@@ -70,7 +76,7 @@ async function loadRoomMembers(roomId) {
   box.innerHTML = "";
   if (!list.length) { box.innerHTML = '<p class="sub">لا يوجد أعضاء حتى الآن.</p>'; return; }
   const head = document.createElement("p"); head.className = "sub";
-  head.textContent = list.length + " " + memberWord(list.length) + " في الغرفة";
+  head.textContent = memberWord(list.length) + " في الغرفة";
   box.appendChild(head);
   for (const m of list) {
     const row = document.createElement("div"); row.className = "person";
