@@ -10,7 +10,7 @@
     if (box) return true;
     var lv = document.getElementById("fv-slot") || document.getElementById("acc-levels"); if (!lv) return false;
     box = document.createElement("div"); box.id = "fv-box";
-    box.innerHTML = '<h3 class="set-h">المتابعين والزوار</h3>' +
+    box.innerHTML = '<h3 class="set-h">المتابعون والزوار</h3>' +
       '<button id="fv-fol" class="full secondary" aria-expanded="false" aria-controls="fv-fol-list" style="margin:.3rem 0">المتابعون (0)</button><div id="fv-fol-list" hidden></div>' +
       '<button id="fv-vis" class="full secondary" aria-expanded="false" aria-controls="fv-vis-list" style="margin:.3rem 0">زوار الملف الشخصي (0)</button><div id="fv-vis-list" hidden></div>';
     lv.appendChild(box);
