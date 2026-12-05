@@ -915,3 +915,13 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 #room-create-box .set-lbl{ white-space:nowrap; }
 #room-create-box .set-row select{ width:100%; }
 #room-create-box .set-row input[type="number"]{ width:100%; max-width:9rem; justify-self:start; }
+
+/* ---------- 24. mobile fixes: rooms list spacing + messages tabs ---------- */
+/* rooms: space above the first card, and inside photo-less cards */
+#rooms-list{ margin-top:.9rem; }
+#rooms-list .post-card > div:first-child{ margin-top:.85rem; }
+#rooms-list .post-card > p.sub{ text-wrap:balance; }
+/* messages: one clean tab, and the lobby row matches the card width */
+#view-messages .subtabs{ background:transparent; border:0; padding:0; }
+#view-messages .subtabs button{ box-shadow:none; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+#view-messages #convo-list > button.person:first-child{ margin-inline:0; width:100%; }
