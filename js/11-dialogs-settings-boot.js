@@ -37,7 +37,7 @@ function dlgFinish(ok) {
 }
 window.uiConfirm = (text, o) => uiDialog(Object.assign({ text }, o || {})).then((r) => !!(r && r.ok));
 window.uiAsk = (text, o) => uiDialog(Object.assign({ text, input: true }, o || {})).then((r) => (r ? r.value : null));
-window.uiSay = (text, o) => uiDialog(Object.assign({ title: "تنبيه", text, ok: "تمام", notice: true }, o || {})).then(() => {});
+window.uiSay = (text, o) => uiDialog(Object.assign({ title: "تنبيه", text, ok: "حسنًا", notice: true }, o || {})).then(() => {});
 $("dlg-ok").addEventListener("click", () => dlgFinish(true));
 $("dlg-cancel").addEventListener("click", () => dlgFinish(false));
 $("dlg-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dlgFinish(true); } });
@@ -77,6 +77,7 @@ function renderAvatarChoices() {
 $("edit-profile-open").addEventListener("click", () => {
   $("ep-name").value = myName; epAvatar = myAvatar; renderAvatarChoices();
   $("ep-height").value = myHeight || ""; $("ep-weight").value = myWeight || ""; $("ep-region").value = myRegion || "";
+  if ($("ep-interests")) $("ep-interests").value = myInterests || "";
   $("ep-msg").textContent = "";
   showView("edit-profile");
 });
@@ -86,7 +87,8 @@ $("ep-save").addEventListener("click", async () => {
   const h = parseInt($("ep-height").value, 10), w = parseInt($("ep-weight").value, 10), rg = $("ep-region").value.trim();
   const ag = parseInt($("ep-age") ? $("ep-age").value : "", 10);
   const bio = ($("ep-bio") ? $("ep-bio").value : "").trim().slice(0, 160);
-  if ($("ep-age") && $("ep-age").value.trim() && (!Number.isFinite(ag) || ag < 13 || ag > 99)) { $("ep-msg").textContent = "العمر لازم يكون بين 13 و 99"; return; }
+  const itr = ($("ep-interests") ? $("ep-interests").value : "").trim().slice(0, 120);
+  if ($("ep-age") && $("ep-age").value.trim() && (!Number.isFinite(ag) || ag < 13 || ag > 99)) { $("ep-msg").textContent = "يجب أن يكون العمر بين 13 و 99"; return; }
   const { error } = await sb.from("profiles").update({
     display_name: nm, avatar: epAvatar || null,
     height: Number.isFinite(h) && h > 0 ? h : null,
@@ -94,12 +96,13 @@ $("ep-save").addEventListener("click", async () => {
     region: rg || null,
     age: Number.isFinite(ag) && ag >= 13 && ag <= 99 ? ag : null,
     bio: bio || null,
+    interests: itr || null,
   }).eq("id", me.id);
-  if (error) { $("ep-msg").textContent = "حصل خطأ في الحفظ: " + error.message; return; }
-  myName = nm; myAvatar = epAvatar || ""; myRegion = rg;
+  if (error) { $("ep-msg").textContent = "تعذّر الحفظ: " + error.message; return; }
+  myName = nm; myAvatar = epAvatar || ""; myRegion = rg; myInterests = itr;
   $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك"; $("acc-name").textContent = myName;
-  $("acc-avatar").textContent = myAvatar || (myName || "؟").slice(0, 1);
-  $("ep-msg").textContent = "اتحفظ";
+  if (window.setAvatar) setAvatar($("acc-avatar"), myAvatarUrl || "", (myName || "؟").slice(0, 1));
+  $("ep-msg").textContent = "تم الحفظ";
   if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
   showView("account");
 });
