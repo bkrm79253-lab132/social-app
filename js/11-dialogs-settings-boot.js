@@ -49,8 +49,8 @@ $("toast-open").addEventListener("click", async () => {
 });
 $("toast-close").addEventListener("click", () => ($("toast-modal").hidden = true));
 
-$("logout").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
-$("logout2").addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+var _l1 = $("logout"); if (_l1) _l1.addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
+var _l2 = $("logout2"); if (_l2) _l2.addEventListener("click", async () => { await sb.auth.signOut(); window.location.href = "index.html"; });
 $("delete-account").addEventListener("click", async () => {
   if (!(await uiConfirm("هل أنت متأكد أنك تريد حذف حسابك نهائيًا؟ لا رجوع.", { ok: "حذف حسابي", danger: true }))) return;
   if (!(await uiConfirm("تأكيد أخير: سيُحذف حسابك وبياناتك ورصيدك بالكامل.", { ok: "نعم، احذف", danger: true }))) return;
