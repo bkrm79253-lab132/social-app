@@ -1013,4 +1013,5 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 
 /* 40. admin screen: stop scrolled content from bleeding through the fixed header */
 body:has(#view-admin:not([hidden])) header.bar{ background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
+body:has(#view-admin:not([hidden])) #view-admin{ z-index:4; }
 
