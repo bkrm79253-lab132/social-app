@@ -754,3 +754,17 @@ html.light .m.mine{
   color:#FFF7F1;
 }
 html.light .m.mine small{ color:#FFF7F1; opacity:.8; }
+
+/* --- المحادثة شاشة كاملة: شريط التبويبات يختفي والشات ياخد الشاشة --- */
+body.chat-full nav.tabs{ display:none !important; }
+body.chat-full main{ padding:0 !important; max-width:none !important; }
+body.chat-full #chat-box{
+  position:fixed; inset:0; z-index:60; margin:0;
+  border-radius:0; border:0; height:100dvh; max-height:100dvh;
+  display:flex; flex-direction:column; background:var(--card);
+  padding:0; overflow:hidden;
+}
+body.chat-full #chat-box #list{ max-height:none; flex:1; overflow-y:auto; padding-inline:.9rem; }
+body.chat-full #chat-box #chat-top{ position:sticky; top:0; z-index:2; background:var(--card); padding:.55rem .9rem; }
+body.chat-full #chat-box .composer, body.chat-full #chat-box .dm-actions-bar, body.chat-full #chat-box .greet-row{ padding-inline:.9rem; }
+body.chat-full #chat-box #chat-status{ padding-inline:.9rem; }
