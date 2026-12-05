@@ -100,7 +100,7 @@ $("ep-save").addEventListener("click", async () => {
   }).eq("id", me.id);
   if (error) { $("ep-msg").textContent = "تعذّر الحفظ: " + error.message; return; }
   myName = nm; myAvatar = epAvatar || ""; myRegion = rg; myInterests = itr;
-  $("home-name").textContent = myName; $("home-bik").textContent = myGender === "female" ? "بك" : "بك"; $("acc-name").textContent = myName;
+  $("home-name").textContent = myName; var _ya=document.getElementById("home-ya"); if(_ya) _ya.hidden = !myName;; $("home-bik").textContent = myGender === "female" ? "بك" : "بك"; $("acc-name").textContent = myName;
   if (window.setAvatar) setAvatar($("acc-avatar"), myAvatarUrl || "", (myName || "؟").slice(0, 1));
   $("ep-msg").textContent = "تم الحفظ";
   if (presence) { try { await presence.track({ id: me.id, name: myName, gender: myGender, avatar: myAvatar, region: myRegion, dnd: myDnd, busy: !!client }); } catch (e) {} }
