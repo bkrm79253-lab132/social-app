@@ -626,7 +626,8 @@ $("room-leave").addEventListener("click", async () => {
     sheet = document.createElement("div");
     sheet.id = "room-exit-sheet";
     sheet.className = "modal";
-    sheet.hidden = true;
+    sheet.style.cssText = "position:fixed; inset:0; z-index:80; align-items:center; justify-content:center; padding:1rem; display:none";
+    sheet.style.display = "none";
     sheet.innerHTML =
       '<div class="card" role="dialog" aria-modal="true" aria-labelledby="rx-title">' +
         '<h2 id="rx-title">الغرفة</h2>' +
@@ -637,15 +638,15 @@ $("room-leave").addEventListener("click", async () => {
         '<button id="rx-cancel" class="full secondary" type="button">إلغاء</button>' +
       '</div>';
     document.body.appendChild(sheet);
-    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.hidden = true; });
-    sheet.querySelector("#rx-cancel").addEventListener("click", function () { sheet.hidden = true; });
-    sheet.querySelector("#rx-min").addEventListener("click", function () { sheet.hidden = true; minimizeRoom(); });
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.style.display = "none"; });
+    sheet.querySelector("#rx-cancel").addEventListener("click", function () { sheet.style.display = "none"; });
+    sheet.querySelector("#rx-min").addEventListener("click", function () { sheet.style.display = "none"; minimizeRoom(); });
     sheet.querySelector("#rx-leave").addEventListener("click", function () {
-      sheet.hidden = true;
+      sheet.style.display = "none";
       var b = document.getElementById("room-leave"); if (b) b.click();
     });
     sheet.querySelector("#rx-report").addEventListener("click", async function () {
-      sheet.hidden = true;
+      sheet.style.display = "none";
       if (!currentRoom) return;
       var reason = (await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ عن غرفة", ok: "إرسال" })) || "";
       var full = "بلاغ عن غرفة: " + (currentRoom.name || "") + (reason ? " — " + reason : "");
@@ -659,8 +660,7 @@ $("room-leave").addEventListener("click", async () => {
     if (mini) return mini;
     mini = document.createElement("div");
     mini.id = "room-mini";
-    mini.hidden = true;
-    mini.style.cssText = "position:fixed; inset-inline:10px; bottom:94px; z-index:60; display:flex; gap:.4rem; align-items:center; background:linear-gradient(180deg,#CE6037,#A8431F); color:#FFF7F1; border-radius:16px; padding:.45rem .5rem; box-shadow:0 10px 24px rgba(0,0,0,.28)";
+    mini.style.cssText = "position:fixed; inset-inline:10px; bottom:94px; z-index:60; display:none; gap:.4rem; align-items:center; background:linear-gradient(180deg,#CE6037,#A8431F); color:#FFF7F1; border-radius:16px; padding:.45rem .5rem; box-shadow:0 10px 24px rgba(0,0,0,.28)";
     mini.innerHTML =
       '<button id="room-mini-open" type="button" style="all:unset; flex:1; display:flex; align-items:center; gap:.5rem; cursor:pointer; padding:.35rem .4rem; font-weight:700">' +
         '<span id="room-mini-name">الغرفة</span>' +
@@ -680,7 +680,7 @@ $("room-leave").addEventListener("click", async () => {
     buildMini();
     document.getElementById("room-mini-name").textContent = (currentRoom && currentRoom.name) || "الغرفة";
     v.hidden = true;
-    mini.hidden = false;
+    mini.style.display = "flex";
     try { if (typeof showView === "function") showView("rooms"); } catch (e) {}
   }
 
@@ -688,13 +688,13 @@ $("room-leave").addEventListener("click", async () => {
     var v = document.getElementById("view-room");
     if (!v) return;
     buildMini();
-    mini.hidden = true;
+    mini.style.display = "none";
     v.hidden = false;
     try { if (typeof applyViewTheme === "function") applyViewTheme("room"); } catch (e) {}
     window.scrollTo(0, 0);
   }
 
-  window.openRoomExitSheet = function () { buildSheet().hidden = false; };
+  window.openRoomExitSheet = function () { var s2 = buildSheet(); s2.style.display = "flex"; };
 
   /* زر «رجوع» داخل الغرفة يفتح القائمة، ويُمنع الخروج المباشر */
   document.addEventListener("click", function (e) {
@@ -709,5 +709,5 @@ $("room-leave").addEventListener("click", async () => {
   }, true);
 
   var leaveBtn = document.getElementById("room-leave");
-  if (leaveBtn) leaveBtn.addEventListener("click", function () { if (mini) mini.hidden = true; });
+  if (leaveBtn) leaveBtn.addEventListener("click", function () { if (mini) mini.style.display = "none"; });
 })();
