@@ -634,3 +634,66 @@ html.light #profile-box > .person:first-of-type{
 #view-home #rnd-choice{ flex:1 1 100%; margin-top:.5rem; }
 #view-home #rnd-choice button{ width:100% !important; margin-top:.4rem; }
 #home-announce{ flex:1 1 100%; margin:.4rem 0 0; }
+
+/* ============================================================
+   23. visual-first v6 — content first, images lead, cards breathe
+   Reference feel only (Higo/Hiyo class of apps). No copied assets.
+   ============================================================ */
+
+/* 23.1 home: feed first, invitation + leaderboard below */
+#view-home > .card:has(#posts-list){ order:1; }
+#view-home > .card:has(#people-mini){ order:2; }
+#view-home > .card:has(#lb-open){ order:3; }
+#view-home > .card:has(#rnd-open){ order:4; }
+#view-home > .card:has(#rnd-open) h1{ font-size:1rem; }
+#view-home > .card:has(#rnd-open){ padding:1rem; }
+
+/* 23.2 posts: photo first, edge to edge */
+.post-card{ display:flex; flex-direction:column; }
+.post-card:has(> img){ padding:0 !important; overflow:hidden; }
+.post-card > img{ order:-1; width:100% !important; margin:0 !important; border-radius:0 !important;
+  aspect-ratio:4 / 5; object-fit:cover; display:block; background:var(--surface-2); }
+.post-card:has(> img) > .person:first-child{ margin:0 1rem; padding-top:.85rem; }
+.post-card:has(> img) > p{ margin:.45rem 1rem .2rem; }
+.post-card:has(> img) > .person:last-child{ margin:.55rem 1rem .9rem; padding-top:0; border-top:0; }
+.post-card > .person:first-child .avatar{ width:42px; height:42px; flex:0 0 42px; border-radius:14px; font-size:1.15rem; }
+.post-card > .person:first-child .nm{ font-size:.92rem; font-weight:600; }
+
+/* 23.3 rooms: cover-led cards, quiet CTA */
+#rooms-list{ display:flex; flex-direction:column; gap:.9rem; }
+#rooms-list .post-card{ border-radius:var(--r-xl); background:var(--surface); }
+#rooms-list .post-card > img{ aspect-ratio:16 / 9; border-radius:0; }
+#rooms-list .post-card > b{ display:flex; align-items:center; gap:.45rem; font-size:1.05rem; font-weight:700; margin:.85rem 1rem .1rem; }
+#rooms-list .post-card > p.sub{ margin:.05rem 1rem; color:var(--muted); font-size:.82rem; }
+#rooms-list .post-card > button{
+  width:auto !important; align-self:flex-end; margin:.6rem 1rem 1rem !important;
+  padding:.5rem 1.15rem; border-radius:999px; font-size:.85rem; font-weight:600; min-height:38px;
+}
+#rooms-list .post-card:not(:has(img)){
+  background:linear-gradient(140deg, #2A2019, #362619 55%, #2A2019);
+  border:1px solid var(--line);
+}
+html.light #rooms-list .post-card:not(:has(img)){
+  background:linear-gradient(140deg, #FDF6EE, #F6E7D6 55%, #FDF6EE);
+}
+
+/* 23.4 profile: hero row that reads as a card, avatar left, stats under the name */
+#profile-box > .person:first-of-type{
+  display:flex !important; align-items:center; gap:1rem;
+  padding:1.1rem 1rem; margin:0 0 .35rem; border-radius:var(--r-xl);
+  background:linear-gradient(140deg, #33241A, #4A2E1D 60%, #2A1D15);
+  border:1px solid var(--line); overflow:visible;
+}
+html.light #profile-box > .person:first-of-type{
+  background:linear-gradient(140deg, #FFF3E6, #FBE3CC 60%, #FFF6EC);
+}
+#profile-box > .person:first-of-type .avatar{
+  width:92px; height:92px; flex:0 0 92px; font-size:2.3rem; border-radius:30px;
+  border:2px solid rgba(255,255,255,.16); background:rgba(0,0,0,.22);
+}
+html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border-color:rgba(26,22,17,.08); }
+#profile-box > .person:first-of-type .nm{
+  font-size:1.22rem; font-weight:700; line-height:1.45; text-align:start; flex:1 1 auto;
+}
+#profile-box > p.sub{ margin:.1rem .2rem; font-size:.84rem; }
+#profile-box > h2{ margin-top:1rem; }
