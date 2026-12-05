@@ -11,6 +11,9 @@
       var h = document.getElementById("lv-title"); if (h) h.focus();
     });
     back.addEventListener("click", function () { showView("account"); open.focus(); });
+    /* LVHIDE: إخفاء شاشة المستوى عند أي تنقل (مثل 18/14) */
+    var prevSV = window.showView;
+    window.showView = function (n) { view.hidden = true; return prevSV.apply(this, arguments); };
     var cOpen = document.getElementById("composer-open"), comp = document.getElementById("post-composer");
     if (cOpen && comp) {
       cOpen.addEventListener("click", function () {
