@@ -28,9 +28,9 @@ button { display:block; width:100%; padding:1rem; border:0; border-radius:.75rem
 <body>
   <div class="center-page">
     <div class="card">
-      <h1 class="logo">🏮 تواصل</h1>
-      <p class="sub">اضغط الزر للدخول إلى حسابك مباشرة</p>
-      <button id="enter" aria-label="ادخل التطبيق">ادخل</button>
+      <h1 class="logo">تواصل</h1>
+      <p class="sub">الدخول إلى الحساب مباشرة</p>
+      <button id="enter" aria-label="دخول التطبيق">دخول</button>
       <p id="status" class="status" role="status"></p>
     </div>
   </div>
@@ -44,19 +44,19 @@ const frag = new URLSearchParams((location.hash || "").replace(/^#/, ""));
 const legacyCred = !!(frag.get("u") || frag.get("p"));
 const status = (t, err) => { const s = document.getElementById("status"); s.textContent = t; s.className = "status" + (err ? " err" : ""); };
 const mode = tokenHash ? "otp" : null;
-if (!mode) status(legacyCred ? "هذا الرابط من نوع قديم وغير مدعوم. اطلب رابطًا جديدًا." : "هذا الرابط غير مكتمل. اطلب رابطًا جديدًا.", true);
+if (!mode) status(legacyCred ? "هذا الرابط من نوع قديم وغير مدعوم. يلزم طلب رابط جديد." : "هذا الرابط غير مكتمل. يلزم طلب رابط جديد.", true);
 document.getElementById("enter").addEventListener("click", async () => {
   if (!mode) return;
-  status("بنفتح حسابك...");
+  status("جارٍ فتح الحساب...");
   try {
     let error = null;
     if (mode === "otp") {
       ({ error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }));
-      if (error) { status("انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب رابطًا جديدًا.", true); return; }
+      if (error) { status("انتهت صلاحية هذا الرابط أو استُخدم من قبل. يلزم طلب رابط جديد.", true); return; }
     }
     window.location.href = "app.html";
   } catch (e) {
-    status("حصل خطأ في الاتصال. جرب تاني.", true);
+    status("تعذّر الاتصال. يمكن إعادة المحاولة.", true);
   }
 });
 </script>
