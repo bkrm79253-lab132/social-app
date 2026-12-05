@@ -85,15 +85,15 @@ hr{border:none; border-top:1px solid var(--line); margin:1rem 0}
     <p class="sub gender-note">النوع بيحدد اسم عملتك: كوينز للذكر، ماسات للأنثى. لا يمكن تغيير النوع بعد التسجيل.</p>
     <label class="check-row">
       <input id="adult" type="checkbox" aria-label="تأكيد أن عمرك 18 سنة أو أكثر" />
-      <span>أؤكد إن عمري 18 سنة أو أكتر</span>
+      <span>أقر بأن عمري 18 عامًا أو أكثر</span>
     </label>
     <input id="invite-code" type="text" maxlength="12" autocapitalize="characters" placeholder="رمز الدعوة (اختياري)" aria-label="رمز الدعوة (اختياري)" />
-    <p class="sub" style="margin:.6rem 0 0">بتسجيلك إنت موافق على <a href="terms.html">شروط الخدمة</a> و<a href="privacy.html">سياسة الخصوصية</a>.</p>
+    <p class="sub" style="margin:.6rem 0 0">بتسجيلك فإنك توافق على <a href="terms.html">شروط الخدمة</a> و<a href="privacy.html">سياسة الخصوصية</a>.</p>
     <button id="login" class="full">دخول</button>
     <button id="signup" class="full secondary">إنشاء حساب جديد</button>
     <hr style="width:100%; border-color:var(--card-border); margin:1rem 0;" />
     <h2 style="font-size:1rem; margin:0;">دخول من غير كلمة سر</h2>
-    <p class="sub">اكتب إيميلك وهنبعتلك لينك. افتح الإيميل واضغط على اللينك وهيدخلك على طول.</p>
+    <p class="sub">أدخل بريدك الإلكتروني وسنرسل إليك رابطًا. افتح البريد واضغط على الرابط للدخول مباشرة.</p>
     <input id="ml-email" type="email" placeholder="الإيميل" aria-label="الإيميل للدخول برابط" />
     <button id="magic" class="full secondary">ابعتلي لينك الدخول</button>
     <button id="share-wa" class="full secondary" aria-label="شارك لينك التطبيق على واتساب">شارك التطبيق على واتساب</button>
@@ -186,6 +186,19 @@ document.getElementById("signup").addEventListener("click", async () => {
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   });
 })();
+</script>
+<script>
+  /* ref-prefill: كود الدعوة اللي جاي في لينك المشاركة (?ref=CODE) يتلزق أوتوماتيك في مربع الكود */
+  (function () {
+    try {
+      var m = /[?&]ref=([A-Za-z0-9]{4,12})/.exec(location.search || "");
+      var box = document.getElementById("invite-code");
+      if (m && box && !box.value) {
+        box.value = m[1].toUpperCase();
+        box.setAttribute("data-from-link", "1");
+      }
+    } catch (e) {}
+  })();
 </script>
 </body>
 </html>
