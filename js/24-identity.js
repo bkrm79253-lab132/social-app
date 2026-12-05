@@ -72,7 +72,7 @@
   /* ---------- 3. gender prompt for accounts without one ---------- */
   async function askGenderIfMissing() {
     if (typeof me === "undefined" || !me || !me.id) return;
-    if (myGender === "male" || myGender === "female") return;
+    if (myGender === "male" || myGender === "female") { var stale = document.getElementById("gender-gate"); if (stale) stale.remove(); return; }
     if (document.getElementById("gender-gate")) return;
     const d = document.createElement("div");
     d.id = "gender-gate";
@@ -82,7 +82,7 @@
     d.innerHTML =
       '<div class="gg-box">' +
       '<h2>اختر نوعك</h2>' +
-      '<p class="sub">النوع بيحدد اسم العملة في حسابك. لا يمكن تغييره بعد الاختيار، والتغيير الوحيد عن طريق الإدارة.</p>' +
+      '<p class="sub">النوع يحدد اسم العملة في حسابك. لا يمكن تغييره بعد الاختيار، والتغيير الوحيد عن طريق الإدارة.</p>' +
       '<button type="button" class="gg-male">ذكر</button>' +
       '<button type="button" class="gg-female">أنثى</button>' +
       '<p class="gg-msg sub" role="status"></p>' +
@@ -90,7 +90,7 @@
     document.body.appendChild(d);
     const msg = d.querySelector(".gg-msg");
     const save = async (g) => {
-      msg.textContent = "بنحفظ...";
+      msg.textContent = "جارٍ الحفظ...";
       try {
         const { error } = await sb.from("profiles").update({ gender: g }).eq("id", me.id);
         if (error) throw error;
@@ -242,7 +242,12 @@
       }, 350);
     });
     mo.observe(document.body, { childList: true, subtree: true });
-    setTimeout(() => { paintAvatars(); mountAvatarTools(); mountAccountAvatar(); askGenderIfMissing(); }, 1500);
+    var gateTries = 0;
+    (function waitForProfile() {
+      if (typeof me !== "undefined" && me && (myGender === "male" || myGender === "female")) { askGenderIfMissing(); return; }
+      if (gateTries++ < 12) { setTimeout(waitForProfile, 700); return; }
+      askGenderIfMissing();
+    })();
     setTimeout(() => { paintAvatars(); mountAvatarTools(); mountAccountAvatar(); }, 4000);
     setInterval(paintAvatars, 2500);
   }
