@@ -909,3 +909,9 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 #view-rooms .post-card > div:first-child{ grid-column:1 / -1; }
 #view-rooms .post-card > button{ grid-column:1; grid-row:2 / span 4; align-self:center; margin:0; }
 #view-rooms .post-card > p{ grid-column:2; margin:0 .2rem; }
+
+/* ---------- 35. شاشة إنشاء غرفة: محاذاة خانة المقاعد و«من يمكنه الدخول» ---------- */
+#room-create-box .set-row{ display:grid; grid-template-columns:10.5rem minmax(0,1fr); align-items:center; column-gap:.7rem; }
+#room-create-box .set-lbl{ white-space:nowrap; }
+#room-create-box .set-row select{ width:100%; }
+#room-create-box .set-row input[type="number"]{ width:100%; max-width:9rem; justify-self:start; }
