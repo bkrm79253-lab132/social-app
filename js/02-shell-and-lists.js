@@ -222,7 +222,7 @@ async function renderFollows() {
   const { data: frows } = await sb.from("follows").select("follower").eq("followed", me.id);
   const ids = (frows || []).map((f) => f.follower);
   if (ids.length === 0) {
-    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا يتابعك أحد حتى الآن. شارك التطبيق مع أصدقائك!";
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا يتابعك أحد حتى الآن. يمكن مشاركة التطبيق مع الأصدقاء.";
     box.appendChild(p); return;
   }
   const { data: profs } = await sb.from("profiles").select("id, display_name, gender").in("id", ids);
@@ -491,7 +491,7 @@ async function loadAnnouncement() {
 }
 $("agency-create").addEventListener("click", async () => {
   const nm = ($("agency-name").value || "").trim();
-  if (nm.length < 2) { alert("اكتب اسم الوكالة"); return; }
+  if (nm.length < 2) { alert("اسم الوكالة"); return; }
   const { error } = await sb.rpc("admin_create_agency_kind", { p_name: nm, p_kind: $("agency-kind").value, p_details: ($("agency-details").value || "").trim() });
   if (error) { alert("مشكلة: " + error.message); return; }
   $("agency-name").value = ""; $("agency-details").value = "";
