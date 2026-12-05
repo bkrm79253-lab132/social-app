@@ -104,7 +104,7 @@ async function openProfile(uid, hint) {
   }
   const { data: posts } = await sb.from("posts").select("id, author, body, image_path, created_at").eq("author", uid).order("created_at", { ascending: false }).limit(50);
   if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "مفيش منشورات لسه."; box.appendChild(pn); return; }
-  const prLite = { display_name: name, avatar };
+  const prLite = { display_name: name, avatar, avatar_url: (pr && pr.avatar_url) || "" };
   for (const post of posts) box.appendChild(postCard(post, prLite));
 }
 $("profile-back").addEventListener("click", () => showView(profileBack));
