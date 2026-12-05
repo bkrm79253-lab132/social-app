@@ -49,7 +49,7 @@ async function refreshNotifBadge() {
     const b = $("notif-badge");
     if (count && count > 0) {
       b.textContent = count > 99 ? "99+" : String(count); b.hidden = false;
-      $("notif-bell").setAttribute("aria-label", "الإشعارات — عندك " + count + " إشعار جديد");
+      $("notif-bell").setAttribute("aria-label", "الإشعارات — لديك " + count + " إشعار جديد");
     } else {
       b.hidden = true;
       $("notif-bell").setAttribute("aria-label", "الإشعارات");
