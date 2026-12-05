@@ -3,7 +3,7 @@
    Weekly leaderboards (last 7 days): top supporters, top hosts, top rooms. Server side: weekly_board(kind).
    ============================================================ */
 (function () {
-  var KINDS = [["senders", "الداعمون"], ["hosts", "المضيفين"], ["rooms", "الغرف"]];
+  var KINDS = [["senders", "الداعمون"], ["hosts", "المضيفون"], ["rooms", "الغرف"]];
   var cur = "senders", view = null;
   function quick() {
     var c = document.getElementById("home-quick"); if (c) return c;
