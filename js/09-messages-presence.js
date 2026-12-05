@@ -78,7 +78,7 @@ async function renderHomeOnline() {
   const want = myGender === "male" ? "female" : myGender === "female" ? "male" : null;
   const people = (profs || []).filter((p) => !want || p.gender === want);
   if (!people.length) { st.textContent = "لا يوجد أحد متصل من الجنس الآخر الآن."; return; }
-  st.textContent = people.length === 1 ? "شخص واحد متصل الآن" : people.length + " " + memberWord(people.length) + " متصلون الآن";
+  st.textContent = arCount(people.length, { one: "شخص واحد متصل الآن", two: "شخصان متصلان الآن", few: "أشخاص متصلون الآن", manyAcc: "شخصًا متصلًا الآن", zero: "أحد غير متصل الآن" });
   await loadGreetCards();
   people.forEach((p) => {
     const row = document.createElement("div"); row.className = "online-row";
