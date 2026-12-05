@@ -639,7 +639,7 @@ async function renderAccLevels() {
     if (sec) {
       b.hidden = false;
       b.classList.toggle("solo", !backControl(sec));
-      if (!sec._hist) { sec._hist = true; histDepth++; try { history.pushState({ instinctSide: sec.id }, ""); } catch (e) {} }
+      if (!sec._hist) { sec._hist = true;  try { history.pushState({ instinctSide: sec.id }, ""); } catch (e) {} }
     } else {
       b.hidden = true;
       secs.forEach(function (s) { s._hist = false; });
