@@ -130,7 +130,7 @@ document.getElementById("magic").addEventListener("click", async () => {
     email,
     options: { shouldCreateUser: true, emailRedirectTo: new URL("app.html", window.location.href).href },
   });
-  if (error) return say("تعذّر إرسال الرابط. يمكن إعادة المحاولة.);
+  if (error) return say("تعذّر إرسال الرابط. يمكن إعادة المحاولة.");
   say("تم إرسال الرابط إلى البريد الإلكتروني. الدخول يتم بفتح الرسالة والضغط على الرابط.");
 });
 
