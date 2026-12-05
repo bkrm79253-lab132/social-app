@@ -164,7 +164,7 @@ async function renderConvos() {
   const mb = $("msgs-badge");
   if (mb) { if (totalUnread > 0) { mb.hidden = false; mb.textContent = totalUnread; mb.setAttribute("aria-label", totalUnread + " رسالة جديدة"); } else { mb.hidden = true; mb.removeAttribute("aria-label"); } }
   if (seen.size === 0) {
-    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا توجد محادثات خاصة بعد.";
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا توجد محادثات خاصة حتى الآن.";
     box.appendChild(p); return;
   }
   const otherIds = [...seen.keys()].map((r) => r.slice(3).split("_").find((x) => x !== me.id)).filter(Boolean);
@@ -198,7 +198,7 @@ async function renderCallHistory() {
   const box = $("call-history-list"); box.innerHTML = "";
   const { data: calls } = await sb.from("calls").select("caller, callee, mode, started_at, seconds, charged").order("started_at", { ascending: false }).limit(50);
   if (!calls || calls.length === 0) {
-    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا توجد مكالمات بعد.";
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا توجد مكالمات حتى الآن.";
     box.appendChild(p); return;
   }
   const ids = [...new Set(calls.flatMap((c) => [c.caller, c.callee]).filter((x) => x && x !== me.id))];
@@ -222,7 +222,7 @@ async function renderFollows() {
   const { data: frows } = await sb.from("follows").select("follower").eq("followed", me.id);
   const ids = (frows || []).map((f) => f.follower);
   if (ids.length === 0) {
-    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا يتابعك أحد بعد. شارك التطبيق مع أصدقائك!";
+    const p = document.createElement("p"); p.className = "sub"; p.textContent = "لا يتابعك أحد حتى الآن. شارك التطبيق مع أصدقائك!";
     box.appendChild(p); return;
   }
   const { data: profs } = await sb.from("profiles").select("id, display_name, gender").in("id", ids);
@@ -395,7 +395,7 @@ async function renderAgencies() {
   if (myRole !== "admin") return;
   const box = $("agencies-list");
   const { data: ags } = await sb.rpc("admin_list_agencies2");
-  if (!ags || !ags.length) { box.innerHTML = '<p class="sub">لا توجد وكالات بعد.</p>'; return; }
+  if (!ags || !ags.length) { box.innerHTML = '<p class="sub">لا توجد وكالات حتى الآن.</p>'; return; }
   const asel = $("assign-agency-sel"); asel.innerHTML = "";
   for (const a of ags.filter((x) => x.kind === "hosting")) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; asel.appendChild(o); }
   box.innerHTML = "";
