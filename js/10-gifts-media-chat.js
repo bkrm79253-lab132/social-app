@@ -307,7 +307,7 @@ $("body").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg();
 async function sendMsg() {
   const body = $("body").value.trim();
   if (!body) return;
-  if (room.startsWith("dm_") && myGender === "male" && myCredits < 1) {
+  if (room.startsWith("dm_") && myGender === "male" && myCredits < dmCostNow()) {
     say("chat-status", "رصيدك غير كافٍ لإرسال رسالة.");
     return;
   }
