@@ -699,3 +699,23 @@ html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border
 }
 #profile-box > p.sub{ margin:.1rem .2rem; font-size:.84rem; }
 #profile-box > h2{ margin-top:1rem; }
+
+/* ---------- 24. identity: photo avatars, credit unit, gender gate ---------- */
+.avatar.has-photo, .chat-avatar.has-photo, .seat-avatar.has-photo{
+  overflow:hidden; padding:0 !important; background:var(--surface-2);
+  display:flex; align-items:center; justify-content:center;
+}
+.avatar .av-img, .chat-avatar .av-img{
+  width:100%; height:100%; object-fit:cover; object-position:center; display:block; border-radius:inherit;
+}
+.credit-unit{ display:inline-flex; align-items:center; gap:.28rem; }
+.credit-ic{ display:inline-flex; align-items:center; }
+.credit-ic svg{ width:1.05em; height:1.05em; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.14em; opacity:.9; }
+.credit-lb{ font-weight:600; }
+
+.gender-gate{ position:fixed; inset:0; background:rgba(0,0,0,.66); display:flex; align-items:center; justify-content:center; padding:1.2rem; z-index:9999; }
+.gg-box{ background:var(--surface); border:1px solid var(--line-2); border-radius:var(--r-xl); padding:1.25rem; width:100%; max-width:420px; display:flex; flex-direction:column; gap:.6rem; box-shadow:var(--shadow-2); }
+.gg-box h2{ margin:0; font-size:1.15rem; }
+.gg-box .sub{ margin:0 0 .3rem; }
+.gg-box button{ min-height:48px; border-radius:14px; font-weight:700; }
+.gg-msg{ min-height:1.1rem; color:var(--accent-soft); }
