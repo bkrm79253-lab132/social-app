@@ -38,7 +38,7 @@
   function unitFor(gender) { return gender === "female" ? UNITS.female : UNITS.male; }
   window.creditUnit = function () { return unitFor(typeof myGender === "undefined" ? "" : myGender); };
 
-  const CREDIT_RE = /^(\s*)([0-9٠-٩][0-9٠-٩,.\u066B\u066C]*)(\s*)(كوينز|فاصوليا|ماسات)(\s*)$/;
+  const CREDIT_RE = /^(\s*)([0-9٠-٩][0-9٠-٩,.\u066B\u066C]*)(\s*)(كوينز|ماسات|ماسات)(\s*)$/;
   function relabelCredits(root) {
     const u = unitFor(typeof myGender === "undefined" ? "" : myGender);
     const walk = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
@@ -99,7 +99,7 @@
         relabelCredits(document.body);
         if (typeof window.loadMe === "function") { try { await window.loadMe(); } catch (e) {} }
       } catch (e) {
-        msg.textContent = "مقدرناش نحفظ. جرّب تاني.";
+        msg.textContent = "تعذّر الحفظ. جرّب مرة أخرى.";
       }
     };
     d.querySelector(".gg-male").addEventListener("click", () => save("male"));
@@ -148,16 +148,16 @@
     if (!file) return;
     if (OK_TYPES.indexOf(file.type) < 0) { say("الصورة لازم تكون JPG أو PNG أو WEBP."); return; }
     if (file.size > MAX_BYTES) { say("أقصى حجم للصورة 2 ميجا."); return; }
-    say("بنجهّز الصورة...");
+    say("جارٍ تجهيز الصورة...");
     let blob;
-    try { blob = await squareJpeg(file); } catch (e) { say("مقدرناش نقرأ الصورة. جرّب صورة تانية."); return; }
+    try { blob = await squareJpeg(file); } catch (e) { say("تعذّر قراءة الصورة. جرّب صورة أخرى."); return; }
     const path = me.id + "/avatar-" + Date.now() + ".jpg";
-    say("بنرفع...");
+    say("جارٍ الرفع...");
     const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true, cacheControl: "3600" });
     if (up.error) { say("الرفع فشل: " + (up.error.message || "جرّب تاني")); return; }
     const { data: pub } = sb.storage.from("avatars").getPublicUrl(path);
     const url = pub && pub.publicUrl;
-    if (!url) { say("مقدرناش نجيب رابط الصورة."); return; }
+    if (!url) { say("تعذّر الحصول على رابط الصورة."); return; }
     const upd = await sb.from("profiles").update({ avatar_url: url }).eq("id", me.id);
     if (upd.error) { say("الحفظ فشل: " + (upd.error.message || "جرّب تاني")); return; }
     try { myAvatarUrl = url; } catch (e) { window.myAvatarUrl = url; }
