@@ -73,6 +73,11 @@ async function loadRoomMembers(roomId) {
   const { data, error } = await sb.rpc("room_members_list", { p_room: roomId });
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الأعضاء الآن.</p>'; return; }
   const list = data || [];
+  const missAv = list.map((m) => m.user_id).filter((id) => id && !roomProfiles.has(id));
+  if (missAv.length) {
+    const { data: profsAv } = await sb.from("profiles").select("id, display_name, avatar, avatar_url").in("id", missAv);
+    for (const p of (profsAv || [])) roomProfiles.set(p.id, p);
+  }
   box.innerHTML = "";
   if (!list.length) { box.innerHTML = '<p class="sub">لا يوجد أعضاء حتى الآن.</p>'; return; }
   const head = document.createElement("p"); head.className = "sub";
@@ -80,7 +85,8 @@ async function loadRoomMembers(roomId) {
   box.appendChild(head);
   for (const m of list) {
     const row = document.createElement("div"); row.className = "person";
-    const av = document.createElement("div"); av.className = "avatar"; av.textContent = m.avatar || (m.name || "؟").slice(0, 1);
+    const profM = roomProfiles.get(m.user_id) || {};
+    const av = document.createElement("div"); av.className = "avatar"; setAvatar(av, profM.avatar_url || m.avatar_url || "", m.avatar || (m.name || "؟").slice(0, 1));
     const nm = document.createElement("span"); nm.className = "nm";
     nm.textContent = (m.name || "مستخدم") + (m.is_owner ? " — صاحب الغرفة" : m.is_mod ? " — مشرف" : "") + (m.seat !== null && m.seat !== undefined ? " — على المقعد " + (m.seat + 1) : "");
     row.append(av, nm);
@@ -241,7 +247,7 @@ async function enterRoom(r) {
       alert("لا توجد مقاعد فارغة الآن");
     })
     .subscribe(async (st) => {
-      if (st === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar });
+      if (st === "SUBSCRIBED") await roomChan2.track({ id: me.id, name: myName, avatar: myAvatar, avatar_url: myAvatarUrl });
     });
   await refreshRoomMods(); await refreshRoomBans(); await refreshRoomSeats();
   loadRoomChat(r.id);
@@ -284,7 +290,7 @@ async function refreshRoomSeats() {
   for (const row of (data || [])) { roomSeats.set(row.seat, row); ids.push(row.user_id); }
   const missing = ids.filter((id) => !roomProfiles.has(id));
   if (missing.length) {
-    const { data: profs } = await sb.from("profiles").select("id, display_name, avatar").in("id", missing);
+    const { data: profs } = await sb.from("profiles").select("id, display_name, avatar, avatar_url").in("id", missing);
     for (const p of (profs || [])) roomProfiles.set(p.id, p);
   }
   await loadLevels(ids);
@@ -398,7 +404,7 @@ function renderSeats() {
     if (row) {
       const prof = roomProfiles.get(row.user_id) || {};
       const nm0 = prof.display_name || "مستخدم";
-      const av = document.createElement("div"); av.className = "avatar"; av.textContent = prof.avatar || nm0.slice(0, 1);
+      const av = document.createElement("div"); av.className = "avatar"; setAvatar(av, prof.avatar_url, prof.avatar || nm0.slice(0, 1));
       const perks = lvlPerks(row.user_id);
       if (perks.hl) seat.classList.add("hl");
       if (perks.frame) { av.classList.add("frame"); av.style.setProperty("--lvlc", perks.frame.color); }
