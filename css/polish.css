@@ -915,6 +915,19 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 /* ---------- 36. صورة أول منشور في الرئيسية: ارتفاع أقصر ---------- */
 #view-home .post-card > img{ max-height:38vh; }
 
+/* ---------- 37. كروت الغرف من غير صورة: أيقونة افتراضية في نفس مكان الصورة ---------- */
+#view-rooms .post-card:not(:has(img))::before{
+  content:"";
+  flex:0 0 auto;
+  width:40px; height:40px; border-radius:50%;
+  border:1px solid var(--card-border);
+  background:var(--surface2);
+  -webkit-mask:none;
+  display:block;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v9H9l-5 4z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:center; background-size:22px 22px;
+}
+
 /* ---------- 34. كروت الغرف في صف واحد: الزر جنب النص مش تحته ---------- */
 #view-rooms .post-card{ display:grid; grid-template-columns:auto 1fr; column-gap:.85rem; align-items:center; margin-bottom:.7rem; }
 #view-rooms .post-card > div:first-child{ grid-column:1 / -1; }
