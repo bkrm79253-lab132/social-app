@@ -43,7 +43,7 @@
     var box = document.getElementById("lb-list"); box.textContent = "ثواني...";
     var r = await sb.rpc("weekly_board", { p_kind: cur });
     box.textContent = "";
-    if (r.error) { box.textContent = "تعذر تحميل الترتيب، حاول مرة أخرى."; return; }
+    if (r.error) { box.textContent = "تعذر تحميل الترتيب. يُرجى إعادة المحاولة."; return; }
     if (!r.data || !r.data.length) { box.textContent = "لا يوجد نشاط هذا الأسبوع."; return; }
     var ol = document.createElement("ol"); ol.style.cssText = "list-style:none;padding:0;margin:.4rem 0";
     r.data.forEach(function (x) {
