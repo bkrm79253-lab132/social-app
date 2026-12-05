@@ -11,7 +11,7 @@ let profileBack = "people";
 async function openProfile(uid, hint) {
   showView("profile");
   const box = $("profile-box");
-  box.innerHTML = '<p class="sub">بنحمّل الملف...</p>';
+  box.innerHTML = '<p class="sub">جارٍ تحميل الملف...</p>';
   const { data: pr } = await sb.from("profiles").select("id, display_name, gender, avatar, avatar_url, region, created_at, user_code, age, bio").eq("id", uid).maybeSingle();
   let online = null;
   if (presence) {
@@ -52,7 +52,7 @@ async function openProfile(uid, hint) {
     const { data: fc } = await sb.rpc("follow_counts", { p_user: uid });
     if (fc && fc.length) { followers = fc[0].followers; following = fc[0].following; }
   } catch (e) {}
-  cnt.textContent = "المتابعين: " + followers + " — بيتابع: " + following;
+  cnt.textContent = "المتابعون: " + followers + " — يتابع: " + following;
   box.appendChild(cnt);
   // actions
   const actions = document.createElement("div"); actions.className = "person";
@@ -168,7 +168,7 @@ async function renderAdminLevels() {
   const box = $("levels-list"); box.innerHTML = "";
   const mname = LVL_METRIC_AR; let lastKind = null;
   for (const l of adminLevels) {
-    if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمون (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
+    if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمين (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
     nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " — من " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
