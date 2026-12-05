@@ -31,12 +31,12 @@ function rewardText(n, type) { return type === "coins" ? n + " كوينز" : car
     btn.disabled = true;
     try {
       var r = await sb.rpc("daily_checkin");
-      if (r.error) { el.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
+      if (r.error) { el.textContent = r.error.message || "حدثت مشكلة. يُرجى إعادة المحاولة."; return; }
       var d = r.data;
       if (d.already) el.textContent = "تم تسجيل حضورك اليوم. سلسلة الحضور: " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
       else el.textContent = "تم تسجيل الحضور: " + rewardText(d.reward, d.type) + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" });
       if (d.type === "coins") { try { await refreshBalance(); } catch (e) {} }
-    } catch (e) { el.textContent = "حدثت مشكلة، حاول مرة أخرى."; }
+    } catch (e) { el.textContent = "حدثت مشكلة. يُرجى إعادة المحاولة."; }
     finally { btn.disabled = false; }
   }
   var prev = window.showView;
