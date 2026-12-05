@@ -55,7 +55,7 @@ function renderBody(el, m) {
   el.textContent = body;
 }
 function setLbl(b, t) { b.setAttribute("aria-label", t); b.dataset.i18narialabel = t; }
-function levelMsg(feature) { const need = gates[feature] || 0; return "الميزة دي بتتفتح من مستوى " + need + ". مستواك الآن " + myRank + "."; }
+function levelMsg(feature) { const need = gates[feature] || 0; return "تُفتح هذه الميزة من المستوى " + need + ". مستواك الآن " + myRank + "."; }
 async function loadGates() {
   const [{ data: st }, { data: rk }] = await Promise.all([sb.from("app_settings").select("key,value").like("key", "gate_%"), sb.rpc("my_level_rank")]);
   gates = {}; (st || []).forEach((r) => { gates[r.key.replace("gate_", "")] = parseInt(r.value, 10) || 0; });
@@ -122,8 +122,8 @@ $("gift-send").addEventListener("click", async () => {
   $("gift-send").disabled = true; say("gift-status", "بنبعت...");
   const { error } = await sb.rpc("send_gift", { p_gift: giftSel, p_scope: scope, p_room: giftCtx.room || null, p_receiver: recv });
   $("gift-send").disabled = false;
-  if (error) { say("gift-status", "الهدية ماتبعتتش: " + error.message); return; }
-  say("gift-status", "الهدية اتبعتت"); refreshBalance();
+  if (error) { say("gift-status", "لم تُرسل الهدية: " + error.message); return; }
+  say("gift-status", "تم إرسال الهدية"); refreshBalance();
 });
 $("dm-gift").addEventListener("click", () => { const o = otherOfDm(); if (o) openGift({ scope: "dm", receiver: o, name: $("chat-name").textContent }); });
 $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift({ scope: "room", room: currentRoom.id }); });
@@ -146,8 +146,8 @@ $("room-gift-open").addEventListener("click", () => { if (currentRoom) openGift(
       b.addEventListener("click", async () => {
         b.disabled = true;
         const { data: res, error: e2 } = await sb.rpc("room_invite", { p_room: currentRoom.id, p_target: p.id });
-        if (e2) { say("room-invite-msg", "مش عارف أبعت الدعوة"); b.disabled = false; return; }
-        say("room-invite-msg", res === "ok" ? "الدعوة اتبعتت لـ " + (p.display_name || "المستخدم") : (res || "مش عارف أبعت الدعوة"));
+        if (e2) { say("room-invite-msg", "تعذّر إرسال الدعوة"); b.disabled = false; return; }
+        say("room-invite-msg", res === "ok" ? "الدعوة اتبعتت لـ " + (p.display_name || "المستخدم") : (res || "تعذّر إرسال الدعوة"));
         if (res === "ok") b.textContent = "اتبعتت ✓";
       });
       list.appendChild(b);
@@ -191,7 +191,7 @@ $("dm-rec").addEventListener("click", async () => {
   const b = $("dm-rec");
   if (recorder) { clearTimeout(recTimer); recorder.stop(); return; }
   if (gated("voice_msg")) return;
-  if (!window.MediaRecorder || !navigator.mediaDevices) { say("chat-status", "المتصفح ده مش بيدعم التسجيل"); return; }
+  if (!window.MediaRecorder || !navigator.mediaDevices) { say("chat-status", "هذا المتصفح لا يدعم التسجيل"); return; }
   if (!(await ensureMedia(["mic"]))) return;
   let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { say("chat-status", "الميكروفون غير متاح"); return; }
   recChunks = []; recorder = new MediaRecorder(st);
