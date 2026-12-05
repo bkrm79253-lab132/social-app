@@ -105,7 +105,7 @@ async function openProfile(uid, hint) {
     box.appendChild(pn); return;
   }
   const { data: posts } = await sb.from("posts").select("id, author, body, image_path, created_at").eq("author", uid).order("created_at", { ascending: false }).limit(50);
-  if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "مفيش منشورات لسه."; box.appendChild(pn); return; }
+  if (!posts || !posts.length) { const pn = document.createElement("p"); pn.className = "sub"; pn.textContent = "لا توجد منشورات بعد."; box.appendChild(pn); return; }
   const prLite = { display_name: name, avatar, avatar_url: (pr && pr.avatar_url) || "" };
   for (const post of posts) box.appendChild(postCard(post, prLite));
 }
@@ -171,7 +171,7 @@ async function renderAdminLevels() {
     if (l.kind !== lastKind) { lastKind = l.kind; const hh = document.createElement("h4"); hh.className = "set-h"; hh.textContent = l.kind === "host" ? "مستويات المضيفين (حسب الدعم المستلم والنشاط)" : "مستويات الداعمين (حسب الدعم والهدايا المُعطاة)"; box.appendChild(hh); }
     const row = document.createElement("div"); row.className = "person";
     const nm = document.createElement("span"); nm.className = "nm"; nm.style.flex = "1";
-    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " — من " + l.threshold : "بالإدارة بس") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
+    nm.textContent = l.badge + " " + l.name + " — " + (l.kind === "host" ? "مضيف" : "داعم") + " — مستوى رقم " + l.rank + " — " + (l.metric ? mname[l.metric] + " — من " + l.threshold : "بالإدارة فقط") + (l.perk_frame ? " — إطار" : "") + (l.perk_highlight ? " — تمييز" : "");
     const be = document.createElement("button"); be.className = "secondary"; be.textContent = "تعديل";
     be.setAttribute("aria-label", "تعديل مستوى " + l.name);
     be.addEventListener("click", () => {
