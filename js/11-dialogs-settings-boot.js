@@ -174,7 +174,7 @@ $("s-save").addEventListener("click", async () => {
   const g = $("s-gender").value;
   if (!nm) return say("s-msg", "اكتب اسمك");
   if (!g) return say("s-msg", "اختار النوع");
-  if (!$("s-adult").checked) return say("s-msg", "لازم تؤكد إن عمرك 18 سنة أو أكتر");
+  if (!$("s-adult").checked) return say("s-msg", "يجب تأكيد أن عمرك 18 سنة أو أكثر");
   say("s-msg", "...");
   const { error } = await sb.from("profiles").insert({ id: me.id, display_name: nm, gender: g, is_adult_confirmed: true });
   if (error) return say("s-msg", "مشكلة في الحفظ: " + error.message);
