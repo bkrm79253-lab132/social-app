@@ -524,3 +524,100 @@ async function renderAccLevels() {
     }
   } catch (e) {}
 }
+
+/* ============================================================
+   قاعدة الشاشات الجانبية (INSTINCT_SIDE_VIEWS)
+   الشاشات الخمس الرئيسية بس فيها شريط تبويبات. أي شاشة جانبية
+   تاخد الشاشة كلها، والتبويبات تختفي، والرجوع مضمون (سهم + رجوع الأندرويد)
+   والرجوع لشاشة سابقة يفتكر موضع السكرول.
+   ============================================================ */
+(function () {
+  var ROOT = { "view-home": 1, "view-messages": 1, "view-calls": 1, "view-rooms": 1, "view-account": 1 };
+  var secs = [].slice.call(document.querySelectorAll("main > section[id^='view-']"));
+  if (!secs.length) return;
+  var mem = {}, prev = {}, histDepth = 0;
+
+  secs.forEach(function (s) { s.classList.toggle("root-view", !!ROOT[s.id]); prev[s.id] = !s.hidden; });
+
+  function sideVisible() {
+    for (var i = secs.length - 1; i >= 0; i--) if (!secs[i].hidden && !ROOT[secs[i].id]) return secs[i];
+    return null;
+  }
+  function rootVisible() {
+    for (var i = secs.length - 1; i >= 0; i--) if (!secs[i].hidden && ROOT[secs[i].id]) return secs[i];
+    return null;
+  }
+  function snapshot() { var o = {}; secs.forEach(function (s) { o[s.id] = !s.hidden; }); return o; }
+
+  function remember() {
+    var cur = snapshot();
+    secs.forEach(function (s) {
+      if (prev[s.id] && !cur[s.id]) mem[s.id] = { y: window.scrollY || 0, t: s.scrollTop || 0 };
+      if (!prev[s.id] && cur[s.id]) {
+        var m = mem[s.id] || { y: 0, t: 0 };
+        requestAnimationFrame(function () { try { window.scrollTo(0, m.y); s.scrollTop = m.t; } catch (e) {} });
+      }
+    });
+    prev = cur;
+  }
+
+  var backBtn = null;
+  function ensureBackBtn() {
+    if (backBtn) return backBtn;
+    backBtn = document.createElement("button");
+    backBtn.id = "side-back";
+    backBtn.type = "button";
+    backBtn.className = "side-back";
+    backBtn.setAttribute("aria-label", "رجوع");
+    backBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>رجوع</span>';
+    backBtn.addEventListener("click", closeSide);
+    document.body.appendChild(backBtn);
+    return backBtn;
+  }
+
+  function backControl(sec) {
+    var cands = [].slice.call(sec.querySelectorAll("#room-leave, [id$='-back'], [data-go]"));
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      if (c.offsetParent !== null && !c.hidden) return c;
+    }
+    return null;
+  }
+
+  function closeSide() {
+    var sec = sideVisible();
+    if (!sec) return;
+    var c = backControl(sec);
+    if (c) { c.click(); }
+    else {
+      sec.hidden = true;
+      var r = rootVisible();
+      if (!r) { var home = document.getElementById("view-home"); if (home) home.hidden = false; }
+    }
+    setTimeout(sync, 30);
+  }
+
+  function sync() {
+    remember();
+    var sec = sideVisible();
+    document.body.classList.toggle("sub-full", !!sec);
+    var b = ensureBackBtn();
+    if (sec) {
+      b.hidden = false;
+      b.classList.toggle("solo", !backControl(sec));
+      if (!sec._hist) { sec._hist = true; histDepth++; try { history.pushState({ instinctSide: sec.id }, ""); } catch (e) {} }
+    } else {
+      b.hidden = true;
+      secs.forEach(function (s) { s._hist = false; });
+    }
+  }
+
+  var mo = new MutationObserver(sync);
+  secs.forEach(function (s) { mo.observe(s, { attributes: true, attributeFilter: ["hidden"] }); });
+
+  window.addEventListener("popstate", function () {
+    if (sideVisible()) { closeSide(); return; }
+  });
+
+  sync();
+})();
