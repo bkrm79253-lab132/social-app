@@ -261,10 +261,13 @@
     requestAnimationFrame(function () { try { window.scrollTo(0, y); } catch (e) {} });
   }
   btn.addEventListener("click", function () {
+    var sbk = document.getElementById("set-back");
+    if (sbk && !sbk.hidden && sbk.offsetParent !== null) { sbk.click(); return; }
     if (history.state && history.state.instinctSide) { try { history.back(); return; } catch (e) {} }
     goRoot(prevRoot);
   });
   window.addEventListener("popstate", function () {
+    if (currentView() === "settings") { try { history.pushState({ instinctSide: "settings" }, ""); } catch (e) {} return; }
     if (!ROOT[currentView()]) goRoot(prevRoot);
   });
   function tick() {
