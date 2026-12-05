@@ -18,7 +18,7 @@ $("feed-online").addEventListener("click", () => { showHomeOnline(); }); $("post
 $("post-send").addEventListener("click", async () => {
   const txt = ($("post-text").value || "").trim();
   const file = $("post-image").files[0];
-  if (!txt && !file) { say("post-status", "اكتب نصًا أو اختر صورة"); return; }
+  if (!txt && !file) { say("post-status", "نص أو صورة"); return; }
   $("post-send").disabled = true; say("post-status", "بننشر...");
   try {
     let imagePath = null;
@@ -102,7 +102,7 @@ function postCard(post, pr) {
     const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag") + " إبلاغ";
     br.setAttribute("aria-label", "الإبلاغ عن المنشور");
     br.addEventListener("click", async () => {
-      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
+      const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_content", { p_target: post.author, p_type: "post", p_content_id: post.id, p_reason: reason });
       uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
@@ -128,7 +128,7 @@ async function toggleComments(card, post) {
   box = document.createElement("div"); box.className = "comments-box";
   const list = document.createElement("div"); list.setAttribute("aria-live", "polite");
   const comp = document.createElement("div"); comp.className = "composer";
-  const inp = document.createElement("input"); inp.placeholder = "اكتب تعليق..."; inp.setAttribute("aria-label", "اكتب تعليق");
+  const inp = document.createElement("input"); inp.placeholder = "تعليق جديد..."; inp.setAttribute("aria-label", "تعليق جديد");
   const bs = document.createElement("button"); bs.textContent = "إرسال";
   async function load() {
     list.innerHTML = '<p class="sub">جارٍ تحميل التعليقات...</p>';
@@ -148,7 +148,7 @@ async function toggleComments(card, post) {
         const br = document.createElement("button"); br.className = "secondary"; br.innerHTML = svgIc("flag");
         br.setAttribute("aria-label", "إبلاغ عن التعليق");
         br.addEventListener("click", async () => {
-          const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
+          const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
           if (reason === null) return;
           await sb.rpc("report_content", { p_target: c.author, p_type: "comment", p_content_id: c.id, p_reason: reason });
           uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
@@ -235,7 +235,7 @@ async function openAlbum(pid, pname) {
     br.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     br.setAttribute("aria-label", "إبلاغ عن الصورة");
     br.addEventListener("click", async () => {
-      const reason = await uiAsk("اكتب سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
+      const reason = await uiAsk("سبب البلاغ (اختياري):", { title: "إبلاغ", ok: "إرسال البلاغ" });
       if (reason === null) return;
       await sb.rpc("report_content", { p_target: ph.owner, p_type: "photo", p_content_id: ph.id, p_reason: reason });
       uiSay("وصل البلاغ إلى الإدارة. شكرًا.");
