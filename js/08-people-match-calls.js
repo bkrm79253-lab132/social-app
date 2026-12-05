@@ -76,7 +76,7 @@ function renderPeople() {
       const bblk = document.createElement("button"); bblk.className = "secondary"; bblk.innerHTML = svgIc("ban");
       bblk.setAttribute("aria-label", "حظر " + (p.name || "مستخدم"));
       bblk.addEventListener("click", async () => {
-        if (!(await uiConfirm("تحظر " + (p.name || "المستخدم ده") + "؟ لن يستطيع محادثتك أو رؤيتك.", { ok: "حظر", danger: true }))) return;
+        if (!(await uiConfirm("تحظر " + (p.name || "هذا المستخدم") + "؟ لن يستطيع محادثتك أو رؤيتك.", { ok: "حظر", danger: true }))) return;
         await sb.rpc("block_user", { p_target: p.id });
         await refreshBlocks(); renderPeople();
       });
@@ -265,7 +265,7 @@ async function getJoinArgs(chan) {
 
 async function startCall(chan) {
   showView("calls");
-  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "أُغلقت المكالمة لأن الصلاحية غير متاحة"); if (inRandomCall) say("rnd-status", "المكالمة محتاجة إذن المايك" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
+  if (!(await ensureMedia(callMode === "video" ? ["mic", "cam"] : ["mic"]))) { say("call-status", "أُغلقت المكالمة لأن الصلاحية غير متاحة"); if (inRandomCall) say("rnd-status", "المكالمة تحتاج إذن الميكروفون" + (callMode === "video" ? " والكاميرا" : "") + ". اسمح بالصلاحية وجرب تاني."); await endCall(true); return; }
   $("call-idle").hidden = true; $("call-active").hidden = false;
   $("rnd-next").hidden = !inRandomCall;
   $("videos").hidden = callMode !== "video";
@@ -316,7 +316,7 @@ async function startCall(chan) {
   localTracks = callMode === "video" ? await AgoraRTC.createMicrophoneAndCameraTracks() : [await AgoraRTC.createMicrophoneAudioTrack()];
   if (callMode === "video") localTracks[1].play($("local"));
   await client.publish(localTracks);
-  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. بيتم خصم كوينز كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
+  say("call-status", callMode === "video" && myGender === "male" && partner && partner.gender === "female" ? "متصل. يتم خصم كوينز كل دقيقة (صوت ٥٠ / فيديو ١٠٠)." : "متصل. مستني الطرف التاني...");
   if (callId) {
     if (hbTimer) clearInterval(hbTimer);
     hbTimer = setInterval(async () => {
@@ -367,7 +367,7 @@ function resetCallUi() {
 $("end").addEventListener("click", async () => {
   const wasRnd = inRandomCall;
   await endCall(true);
-  if (wasRnd) say("rnd-status", "المكالمة خلصت. تقدر تبدأ بحث جديد.");
+  if (wasRnd) say("rnd-status", "انتهت المكالمة. يمكنك بدء بحث جديد.");
 });
 $("block-btn").addEventListener("click", async () => {
   if (!partner) return say("call-status", "لا يوجد طرف للحظر");
