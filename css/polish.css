@@ -929,3 +929,6 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 /* ---------- 25. hide the page scrollbar on phones (RTL draws it on the left edge) + tidy admin stats ---------- */
 @media (max-width:900px){ html{ scrollbar-width:none; } html::-webkit-scrollbar{ width:0; height:0; } }
 #admin-stats{ text-wrap:balance; line-height:1.9; }
+
+/* ---------- 26. hide the page scrollbar indicator on phones (RTL draws it on the left edge) ---------- */
+@media (max-width:900px){ html{ scrollbar-color:transparent transparent; } }
