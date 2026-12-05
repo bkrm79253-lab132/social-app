@@ -979,11 +979,19 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 /* ---------- 37b. إلغاء أيقونة الغرف الافتراضية (رجوع) ---------- */
 #view-rooms .post-card:not(:has(img))::before{ content:none !important; display:none !important; background:none !important; border:0 !important; width:0 !important; height:0 !important; }
 
+/* ---------- 38. أيقونة الغرفة الافتراضية: نفس مقاس صورة الغرفة ومكانها ---------- */
+.room-ph{ width:44px; height:44px; flex:0 0 44px; border-radius:50%; border:1px solid var(--card-border); background:var(--surface2); display:inline-flex; align-items:center; justify-content:center; color:inherit; opacity:.6; }
+.room-ph svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; }
+
 /* 29. إخفاء أزرار الرجوع المكررة داخل البطاقات: يبقى الزر العائم */
 #view-album #album-back, #view-agency #agency-back, #view-host #host-back{ position:absolute !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; border:0 !important; }
 
 /* ---------- 37b. إلغاء أيقونة الغرف الافتراضية (رجوع) ---------- */
 #view-rooms .post-card:not(:has(img))::before{ content:none !important; display:none !important; background:none !important; border:0 !important; width:0 !important; height:0 !important; }
+
+/* ---------- 38. أيقونة الغرفة الافتراضية: نفس مقاس صورة الغرفة ومكانها ---------- */
+.room-ph{ width:44px; height:44px; flex:0 0 44px; border-radius:50%; border:1px solid var(--card-border); background:var(--surface2); display:inline-flex; align-items:center; justify-content:center; color:inherit; opacity:.6; }
+.room-ph svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; }
 #view-edit-profile button[data-go="account"]{ display:none !important; }
 
 /* 30. إخفاء أزرار الرجوع المكررة 2 داخل البطاقات: يبقى الزر العائم */
@@ -992,10 +1000,18 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 /* ---------- 37b. إلغاء أيقونة الغرف الافتراضية (رجوع) ---------- */
 #view-rooms .post-card:not(:has(img))::before{ content:none !important; display:none !important; background:none !important; border:0 !important; width:0 !important; height:0 !important; }
 
+/* ---------- 38. أيقونة الغرفة الافتراضية: نفس مقاس صورة الغرفة ومكانها ---------- */
+.room-ph{ width:44px; height:44px; flex:0 0 44px; border-radius:50%; border:1px solid var(--card-border); background:var(--surface2); display:inline-flex; align-items:center; justify-content:center; color:inherit; opacity:.6; }
+.room-ph svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; }
+
 
 /* 31. إخفاء أزرار الرجوع المكررة 3 داخل البطاقات: يبقى الزر العائم */
 #view-album #album-back, #view-agency #agency-back, #view-host #host-back, #view-edit-profile #ep-back, #view-settings #set-back:not([hidden]){ display:block !important; position:absolute !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; border:0 !important; }
 
 /* ---------- 37b. إلغاء أيقونة الغرف الافتراضية (رجوع) ---------- */
 #view-rooms .post-card:not(:has(img))::before{ content:none !important; display:none !important; background:none !important; border:0 !important; width:0 !important; height:0 !important; }
+
+/* ---------- 38. أيقونة الغرفة الافتراضية: نفس مقاس صورة الغرفة ومكانها ---------- */
+.room-ph{ width:44px; height:44px; flex:0 0 44px; border-radius:50%; border:1px solid var(--card-border); background:var(--surface2); display:inline-flex; align-items:center; justify-content:center; color:inherit; opacity:.6; }
+.room-ph svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; }
 
