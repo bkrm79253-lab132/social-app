@@ -31,7 +31,7 @@ $("post-send").addEventListener("click", async () => {
     }
     const { error } = await sb.from("posts").insert({ author: me.id, body: txt, image_path: imagePath });
     if (error) { say("post-status", "مشكلة: " + error.message); return; }
-    $("post-text").value = ""; $("post-image").value = ""; $("post-image-name").textContent = ""; say("post-status", "اتنشر");
+    $("post-text").value = ""; $("post-image").value = ""; $("post-image-name").textContent = ""; say("post-status", "تم النشر");
     renderPosts();
   } finally { $("post-send").disabled = false; }
 });
