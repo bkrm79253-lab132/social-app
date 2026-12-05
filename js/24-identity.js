@@ -81,7 +81,7 @@
     d.setAttribute("aria-modal", "true");
     d.innerHTML =
       '<div class="gg-box">' +
-      '<h2>اختر نوعك</h2>' +
+      '<h2>تحديد النوع</h2>' +
       '<p class="sub">النوع يحدد اسم العملة في حسابك. لا يمكن تغييره بعد الاختيار، والتغيير الوحيد عن طريق الإدارة.</p>' +
       '<button type="button" class="gg-male">ذكر</button>' +
       '<button type="button" class="gg-female">أنثى</button>' +
