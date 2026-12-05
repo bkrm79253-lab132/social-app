@@ -18,7 +18,7 @@ $("feed-online").addEventListener("click", () => { showHomeOnline(); }); $("post
 $("post-send").addEventListener("click", async () => {
   const txt = ($("post-text").value || "").trim();
   const file = $("post-image").files[0];
-  if (!txt && !file) { say("post-status", "اكتب حاجة أو اختار صورة"); return; }
+  if (!txt && !file) { say("post-status", "اكتب نصًا أو اختر صورة"); return; }
   $("post-send").disabled = true; say("post-status", "بننشر...");
   try {
     let imagePath = null;
@@ -170,7 +170,7 @@ $("album-image").addEventListener("change", async () => {
   const file = $("album-image").files[0];
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) { say("album-msg", "الصورة أكبر من 5 ميجا"); return; }
-  say("album-msg", "بنرفع الصورة...");
+  say("album-msg", "جارٍ رفع الصورة...");
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = me.id + "/" + Date.now() + "." + ext;
   const { error: upErr } = await sb.storage.from("album-photos").upload(path, file, { contentType: file.type });
@@ -194,7 +194,7 @@ async function renderMyAlbum() {
     bd.style.cssText = "position:absolute;top:.2rem;inset-inline-end:.2rem;padding:.2rem .4rem !important";
     bd.setAttribute("aria-label", "حذف الصورة من الألبوم");
     bd.addEventListener("click", async () => {
-      if (!(await uiConfirm("تمسح الصورة دي؟", { ok: "حذف", danger: true }))) return;
+      if (!(await uiConfirm("هل تريد حذف هذه الصورة؟", { ok: "حذف", danger: true }))) return;
       await sb.from("album_photos").delete().eq("id", ph.id);
       try { await sb.storage.from("album-photos").remove([ph.path]); } catch (e) {}
       renderMyAlbum();
