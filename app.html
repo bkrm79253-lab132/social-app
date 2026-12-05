@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#14110D" />
   
   <title>تواصل</title>
-  <link rel="stylesheet" href="css/app.css?v=10" />
-  <link rel="stylesheet" href="css/polish.css?v=10" />
+  <link rel="stylesheet" href="css/app.css?v=11" />
+  <link rel="stylesheet" href="css/polish.css?v=11" />
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light");}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
@@ -287,10 +287,6 @@
         <div id="admin-reports-card" hidden>
           <button class="full secondary" data-go="admin" style="margin:.4rem 0" aria-label="لوحة الإدارة"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span> لوحة الإدارة <span id="admin-badge" class="badge" hidden></span></button>
         </div>
-        <h3 class="set-h">ألبوم صوري</h3>
-        <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="أضف صورة إلى ألبومك، بحد أقصى 5 ميجابايت" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة للألبوم</label></div>
-        <div id="album-msg" class="status" role="status"></div>
-        <div id="my-album" class="album-grid"></div>
         <div id="join-agency-box" hidden>
           <h3 class="set-h">الانضمام لوكالة</h3>
           <div class="composer">
@@ -299,8 +295,15 @@
           </div>
           <div id="join-agency-msg" class="status" role="status"></div>
         </div>
-        <h3 class="set-h">المحظورين</h3>
-        <div id="blocked-list"><p class="sub">لا يوجد أحد محظور.</p></div>
+        <h3 class="set-h">المحظورون</h3>
+        <div id="blocked-list"><p class="sub">لا يوجد مستخدمون محظورون.</p></div>
+        <button id="acc-share" class="full secondary" aria-label="مشاركة التطبيق"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> مشاركة التطبيق</button>
+        <div id="share-msg" class="status" role="status"></div>
+        <div id="share-fallback" hidden>
+          <p class="sub">انسخ الرابط والكود وشاركهما يدويًا:</p>
+          <input id="share-text" readonly aria-label="نص المشاركة" />
+          <button id="share-copy" class="full secondary">نسخ النص</button>
+        </div>
         <button id="logout" class="danger full">تسجيل خروج</button>
       </div>
     </section>
@@ -460,20 +463,34 @@
     <section id="view-edit-profile" hidden>
       <div class="card">
         <h2>تعديل الملف الشخصي</h2>
+
+        <h3 class="set-h">البيانات الأساسية</h3>
         <p class="sub">الاسم المعروض</p>
         <input id="ep-name" aria-label="الاسم المعروض" />
         <p class="sub">الصورة الرمزية</p>
         <div class="filter-row" id="ep-avatars" role="radiogroup" aria-label="اختيار الصورة الرمزية"></div>
-        <p class="sub">الطول بالسنتيمتر (اختياري)</p>
-        <input id="ep-height" inputmode="numeric" aria-label="الطول، اختياري" />
-        <p class="sub">الوزن بالكيلو (اختياري)</p>
-        <input id="ep-weight" inputmode="numeric" aria-label="الوزن، اختياري" />
         <p class="sub">المنطقة (اختياري)</p>
         <input id="ep-region" aria-label="المنطقة، اختياري" placeholder="مثال: القاهرة" />
         <p class="sub">العمر (اختياري)</p>
         <input id="ep-age" inputmode="numeric" maxlength="2" aria-label="العمر، اختياري" />
-        <p class="sub">نبذة عنك (اختياري، 160 حرف)</p>
-        <textarea id="ep-bio" rows="3" maxlength="160" aria-label="نبذة عنك، اختياري، 160 حرف"></textarea>
+        <p class="sub">نبذة عنك (اختياري، 160 حرفًا)</p>
+        <textarea id="ep-bio" rows="3" maxlength="160" aria-label="نبذة عنك، اختياري، 160 حرفًا"></textarea>
+
+        <h3 class="set-h">الطول والوزن</h3>
+        <p class="sub">الطول بالسنتيمتر (اختياري)</p>
+        <input id="ep-height" inputmode="numeric" aria-label="الطول، اختياري" />
+        <p class="sub">الوزن بالكيلوغرام (اختياري)</p>
+        <input id="ep-weight" inputmode="numeric" aria-label="الوزن، اختياري" />
+
+        <h3 class="set-h">الاهتمامات</h3>
+        <p class="sub">اكتب اهتماماتك مفصولة بفاصلة (اختياري، 120 حرفًا)</p>
+        <input id="ep-interests" maxlength="120" aria-label="الاهتمامات، اختياري" placeholder="مثال: الموسيقى، السفر، القراءة" />
+
+        <h3 class="set-h">الألبوم</h3>
+        <div class="file-row"><input type="file" id="album-image" class="file-input" accept="image/jpeg,image/png,image/webp" aria-label="إضافة صورة إلى الألبوم، بحد أقصى 5 ميجابايت" /><label for="album-image" class="file-btn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-5 5"/></svg></span> إضافة صورة إلى الألبوم</label></div>
+        <div id="album-msg" class="status" role="status"></div>
+        <div id="my-album" class="album-grid"></div>
+
         <p id="ep-msg" class="sub" role="status"></p>
         <button id="ep-save" class="full">حفظ</button>
         <button class="full secondary" data-go="account">رجوع</button>
@@ -502,7 +519,6 @@
           <button class="full secondary set-entry" data-setg="setg-notif">الإشعارات والمكالمات</button>
           <button class="full secondary set-entry" data-setg="setg-perf">الأداء</button>
           <button class="full secondary set-entry" data-setg="setg-perm">الصلاحيات</button>
-          <button class="full secondary set-entry" data-setg="setg-share">المشاركة</button>
           <button class="full secondary set-entry" data-setg="setg-legal">قانوني</button>
           <button class="full secondary set-entry" data-setg="setg-account">الحساب</button>
         </div>
@@ -558,11 +574,6 @@
           <h3 class="set-h" id="setg-perm-h" tabindex="-1">الصلاحيات</h3>
           <p id="perm-status" class="sub" role="status"></p>
           <button id="perm-check" class="full secondary">الميكروفون والكاميرا</button>
-        </div>
-
-        <div class="set-group" id="setg-share" hidden>
-          <h3 class="set-h" id="setg-share-h" tabindex="-1">المشاركة</h3>
-          <button id="share-wa" class="full secondary" aria-label="مشاركة رابط التطبيق عبر واتساب"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.7 7.2M8.2 13.2l7.5 3.6"/></svg></span> مشاركة التطبيق عبر واتساب</button>
         </div>
 
         <div class="set-group" id="setg-legal" hidden>
@@ -669,17 +680,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4"></script>
   <script src="config.js"></script>
-  <script src="js/01-core.js?v=10"></script>
-  <script src="js/02-shell-and-lists.js?v=10"></script>
-  <script src="js/03-posts-albums.js?v=10"></script>
-  <script src="js/04-likes-search-notifications.js?v=10"></script>
-  <script src="js/05-voice-rooms.js?v=10"></script>
-  <script src="js/06-profile-levels.js?v=10"></script>
-  <script src="js/07-permissions-agencies-admin.js?v=10"></script>
-  <script src="js/08-people-match-calls.js?v=10"></script>
-  <script src="js/09-messages-presence.js?v=10"></script>
-  <script src="js/10-gifts-media-chat.js?v=10"></script>
-  <script src="js/11-dialogs-settings-boot.js?v=10"></script>
+  <script src="js/01-core.js?v=11"></script>
+  <script src="js/02-shell-and-lists.js?v=11"></script>
+  <script src="js/03-posts-albums.js?v=11"></script>
+  <script src="js/04-likes-search-notifications.js?v=11"></script>
+  <script src="js/05-voice-rooms.js?v=11"></script>
+  <script src="js/06-profile-levels.js?v=11"></script>
+  <script src="js/07-permissions-agencies-admin.js?v=11"></script>
+  <script src="js/08-people-match-calls.js?v=11"></script>
+  <script src="js/09-messages-presence.js?v=11"></script>
+  <script src="js/10-gifts-media-chat.js?v=11"></script>
+  <script src="js/11-dialogs-settings-boot.js?v=11"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script>
 (function(){
@@ -690,32 +701,21 @@
   sync();
 })();
 </script>
-<script>
-(function(){
-  const b=document.getElementById("share-wa");
-  if(!b) return;
-  b.addEventListener("click", async () => {
-    const url = "https://bkrm79253-lab132.github.io/social-app/";
-    const text = "جرّب تطبيق تواصل — مكالمات ورسائل مع ناس جديدة: " + url;
-    if (navigator.share) { try { await navigator.share({ text }); return; } catch(e) { if (e && e.name === "AbortError") return; } }
-    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
-  });
-})();
-</script>
 
-<script src="js/13-checkin.js?v=10"></script>
-<script src="js/14-leaderboard.js?v=10"></script>
-<script src="js/15-invite.js?v=10"></script>
-<script src="js/16-followers-visitors.js?v=10"></script>
-<script src="js/18-daily-tasks.js?v=10"></script>
-<script src="js/19-admin-rewards.js?v=10"></script>
-<script src="js/20-profile-tidy.js?v=10"></script>
-    <script src="js/21-settings-tidy.js?v=10"></script>
-    <script src="js/22-checkin-dialog.js?v=10"></script>
-<script src="js/17-a11y-nav.js?v=10"></script>
-<script src="js/23-polish.js?v=10"></script>
-<script src="js/24-identity.js?v=10"></script>
-<script src="js/12-i18n-and-extras.js?v=10"></script>
+
+<script src="js/13-checkin.js?v=11"></script>
+<script src="js/14-leaderboard.js?v=11"></script>
+<script src="js/15-invite.js?v=11"></script>
+<script src="js/16-followers-visitors.js?v=11"></script>
+<script src="js/18-daily-tasks.js?v=11"></script>
+<script src="js/19-admin-rewards.js?v=11"></script>
+<script src="js/20-profile-tidy.js?v=11"></script>
+    <script src="js/21-settings-tidy.js?v=11"></script>
+    <script src="js/22-checkin-dialog.js?v=11"></script>
+<script src="js/17-a11y-nav.js?v=11"></script>
+<script src="js/23-polish.js?v=11"></script>
+<script src="js/24-identity.js?v=11"></script>
+<script src="js/12-i18n-and-extras.js?v=11"></script>
 </body>
 </html>
 
