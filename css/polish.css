@@ -941,3 +941,7 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 
 /* 28. زر رجوع مكرر داخل صفحة العضو: يبقى الزر العائم فقط */
 #view-profile .card > button#profile-back{ position:absolute !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; border:0 !important; }
+
+/* 29. إخفاء أزرار الرجوع المكررة داخل البطاقات: يبقى الزر العائم */
+#view-album #album-back, #view-agency #agency-back, #view-host #host-back{ position:absolute !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; border:0 !important; }
+#view-edit-profile button[data-go="account"]{ display:none !important; }
