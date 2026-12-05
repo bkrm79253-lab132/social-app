@@ -35,7 +35,7 @@ async function loadRooms() {
     head.appendChild(nm);
     card.append(head, meta);
     const sup = document.createElement("p"); sup.className = "sub"; sup.style.margin = "0 .2rem";
-    sup.textContent = "دعم الغرفة: " + (r.support || 0) + (i === 0 && r.support > 0 ? " — الأكثر دعمًا" : "");
+    sup.textContent = "دعم الغرفة: " + (r.support || 0) + " " + (myGender === "male" ? "كوينز" : "ماسات") + (i === 0 && r.support > 0 ? " — الأكثر دعمًا" : "");
     card.appendChild(sup);
     if (r.info) { const inf = document.createElement("p"); inf.className = "room-info"; inf.textContent = r.info; card.appendChild(inf); }
     const bj = document.createElement("button");
@@ -110,7 +110,7 @@ document.querySelectorAll("[data-support]").forEach((b) => b.addEventListener("c
   if (error) { say("room-support-msg", error.message); return; }
   const unit = myGender === "male" ? "كوينز" : "ماسات";
   say("room-support-msg", "شكراً! دعمت الغرفة بـ " + amt + " " + unit + ". إجمالي الدعم: " + data);
-  $("room-support").textContent = "دعم الغرفة: " + data;
+  $("room-support").textContent = "دعم الغرفة: " + data + " " + (myGender === "male" ? "كوينز" : "ماسات");
   refreshBalance();
   try {
     await sb.from("messages").insert({ room: "rm_" + currentRoom.id, sender: me.id, sender_name: myName, body: "دعم الغرفة بـ " + amt + " " + unit });
@@ -218,7 +218,7 @@ async function enterRoom(r) {
   roomSeats = new Map(); roomMods = new Set(); roomBans = new Set(); roomProfiles = new Map();
   $("room-title").innerHTML = svgIc("mic") + " " + r.name;
   $("room-info").textContent = r.info || "";
-  $("room-support").textContent = "دعم الغرفة: " + (r.support || 0);
+  $("room-support").textContent = "دعم الغرفة: " + (r.support || 0) + " " + (myGender === "male" ? "كوينز" : "ماسات");
   say("room-support-msg", "");
   loadRoomMembers(r.id);
   $("seat-leave").hidden = true;
