@@ -932,3 +932,9 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 
 /* ---------- 26. hide the page scrollbar indicator on phones (RTL draws it on the left edge) ---------- */
 @media (max-width:900px){ html{ scrollbar-color:transparent transparent; } }
+
+/* 27. شريط التمرير على الموبايل: إخفاء الشريط الجانبي */
+@media (max-width:900px){
+  html, html.light, html.dark { scrollbar-color: transparent transparent; scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { width:0; height:0; }
+}
