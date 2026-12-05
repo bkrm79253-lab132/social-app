@@ -31,7 +31,8 @@ async function runUserSearch() {
     const row = document.createElement("div"); row.className = "person";
     const av = document.createElement("div"); av.className = "avatar"; av.textContent = p.avatar || (p.display_name || "؟").slice(0, 1);
     const nm = document.createElement("span"); nm.className = "nm";
-    nm.textContent = (p.display_name || "مستخدم") + (p.gender ? " (" + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "-") + ")" : "") + (p.region ? " - " + p.region : "");
+    nm.textContent = (p.display_name || "مستخدم") + (p.region ? " - " + p.region : "");
+  if (p.gender && window.genderIcon) { const gi = document.createElement("span"); gi.className = "gender-wrap"; gi.innerHTML = window.genderIcon(p.gender); nm.appendChild(gi); }
     const bp = document.createElement("button"); bp.className = "secondary"; bp.textContent = "الملف";
     bp.setAttribute("aria-label", "الملف الشخصي لـ " + (p.display_name || "مستخدم"));
     bp.addEventListener("click", () => { profileBack = "people"; openProfile(p.id, p); });
