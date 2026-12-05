@@ -42,7 +42,7 @@
       hint: "ستظهر هنا أول رسالة للجميع.", compact: true },
     { sel: "#call-history-list", icon: "phone", title: "لا مكالمات حتى الآن",
       hint: "ستظهر هنا أول مكالمة صوت أو فيديو.",
-      act: { label: "ابدأ مكالمة", target: '[data-go="calls"]' } },
+      act: { label: "بدء مكالمة", target: '[data-go="calls"]' } },
     { sel: "#follows-list", icon: "users", title: "لا متابعات حتى الآن",
       hint: "المتابعين والزوار هيظهروا هنا أول ما حد يتفاعل معاك." },
     { sel: "#notif-list", icon: "bell", title: "لا توجد إشعارات",
