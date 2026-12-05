@@ -1010,3 +1010,7 @@ body.sub-full main > section[id^="view-"]:not(.root-view){ background:transparen
 
 /* 39. level badge inside the account levels box */
 #acc-levels .lvl-badge-inline{ width:15px; height:15px; vertical-align:-3px; margin-inline-end:3px; }
+
+/* 40. admin screen: stop scrolled content from bleeding through the fixed header */
+body:has(#view-admin:not([hidden])) header.bar{ background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
+
