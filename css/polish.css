@@ -731,3 +731,18 @@ html.light #profile-box > .person:first-of-type .avatar{ background:#fff; border
 .av-actions{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.55rem; }
 .av-actions > button{ flex:1 1 auto; width:auto; }
 .chat-names b{ white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25; }
+
+/* 26. level badges as icons, gender icon, voice player */
+.lvl-badges{ display:inline-flex; gap:3px; vertical-align:-2px; }
+.lvl-badge{ display:inline-flex; width:14px; height:14px; color:var(--gold,#c9a227); }
+.lvl-badge svg{ width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
+.gender-wrap{ display:inline-flex; margin-inline-start:4px; vertical-align:-2px; opacity:.85; }
+.gender-ic{ display:inline-flex; width:14px; height:14px; }
+.gender-ic svg{ width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
+.voice-msg{ display:flex; align-items:center; gap:.5rem; min-width:190px; }
+.voice-btn{ width:34px; height:34px; min-width:34px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--accent); color:#fff; border:0; }
+.voice-btn svg{ width:16px; height:16px; fill:currentColor; }
+.voice-btn.playing svg{ fill:currentColor; }
+.voice-bar{ flex:1; height:5px; border-radius:999px; background:rgba(255,255,255,.25); overflow:hidden; min-width:80px; }
+.voice-fill{ display:block; height:100%; width:0%; background:currentColor; opacity:.85; }
+.voice-time{ font-size:.72rem; opacity:.8; font-variant-numeric:tabular-nums; min-width:34px; text-align:end; }
