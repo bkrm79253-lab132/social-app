@@ -13,7 +13,7 @@ let speakingUsers = new Set(), speakingTick = null;
 
 async function loadRooms() {
   const box = $("rooms-list");
-  box.innerHTML = '<p class="sub">بنحمّل الغرف...</p>';
+  box.innerHTML = '<p class="sub">جارٍ تحميل الغرف...</p>';
   const { data: rooms, error } = await sb.rpc("rooms_list");
   box.innerHTML = "";
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الغرف الآن.</p>'; return; }
@@ -63,7 +63,7 @@ function iconEl(n) {
 async function loadRoomMembers(roomId) {
   const box = $("room-members");
   if (!box) return;
-  box.innerHTML = '<p class="sub">بنحمّل الأعضاء...</p>';
+  box.innerHTML = '<p class="sub">جارٍ تحميل الأعضاء...</p>';
   const { data, error } = await sb.rpc("room_members_list", { p_room: roomId });
   if (error) { box.innerHTML = '<p class="sub">تعذر تحميل الأعضاء الآن.</p>'; return; }
   const list = data || [];
