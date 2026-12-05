@@ -42,7 +42,7 @@ async function ensureMedia(kinds) {
     st.getTracks().forEach((t) => t.stop());
     return true;
   } catch (e) {
-    await permDialog("الصلاحية متوافقش عليها", "من غير " + labels + " لن نتمكن من المتابعة. يمكنك تفعيلها من إعدادات المتصفح.", "حسنًا", "");
+    await permDialog("لم تُمنح الصلاحية", "بدون " + labels + " لن نتمكن من المتابعة. يمكنك تفعيلها من إعدادات المتصفح.", "حسنًا", "");
     return false;
   }
 }
