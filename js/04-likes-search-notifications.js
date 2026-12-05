@@ -12,7 +12,7 @@ async function refreshLike(btn, postId) {
     const { data } = await sb.rpc("like_counts", { p_posts: [postId] });
     const row = data && data[0];
     if (!row) return;
-    btn.innerHTML = svgIc("heart") + (row.likes > 0 ? " " + row.likes : "");
+    btn.innerHTML = svgIc("heart") + " إعجاب" + (row.likes > 0 ? " " + row.likes : "");
     btn.style.color = row.mine ? "var(--danger)" : "";
     btn.setAttribute("aria-label", (row.mine ? "شيل الإعجاب" : "إعجاب") + " بالمنشور — " + row.likes + " إعجاب");
   } catch (e) {}
