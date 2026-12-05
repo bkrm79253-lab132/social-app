@@ -559,3 +559,78 @@ html.light .person .avatar, html.light .online-row .avatar, html.light .chat-ava
   .empty{ padding:1.3rem .8rem; }
   .empty-hint{ font-size:.8rem; }
 }
+
+/* ---------- 22. visual-first pass: photos, covers, slim home ---------- */
+/* posts: full-width photo, portrait crop, no more thumbnails */
+.post-card > img{
+  display:block; width:100%; height:auto;
+  aspect-ratio:4 / 5;
+  object-fit:cover;
+  border-radius:18px;
+  margin:.6rem 0 .55rem;
+  background:var(--surface-3);
+}
+@media (min-width:600px){ .post-card > img{ aspect-ratio:4 / 3; } }
+.post-card > p{ font-size:.95rem; line-height:1.7; margin:.35rem 0 .5rem; }
+
+/* rooms: cover art at the top of the card */
+#rooms-list .post-card{ padding:0; overflow:hidden; }
+#rooms-list .post-card > img{
+  max-height:none !important;
+  width:100%; height:auto; aspect-ratio:16 / 9;
+  object-fit:cover; border-radius:0; margin:0;
+  display:block;
+}
+#rooms-list .post-card > *:not(img){ margin-inline:1rem; }
+#rooms-list .post-card > b{ display:block; margin-top:.85rem; font-size:1.05rem; }
+#rooms-list .post-card > button{ width:calc(100% - 2rem) !important; margin:.5rem 1rem 1rem; }
+#rooms-list .post-card > p:last-of-type{ margin-bottom:.2rem; }
+
+/* profile: hero header with a big avatar */
+#view-profile .card{ padding:0; overflow:hidden; }
+#view-profile .card > button#profile-back{ margin:1rem 1rem 0; width:auto; }
+#profile-box{ padding:0 1.1rem 1.2rem; }
+#profile-box > .person:first-of-type{
+  position:relative; margin:0 -1.1rem 1rem; padding:2.6rem 1.1rem 1rem;
+  background:
+    radial-gradient(120% 130% at 80% -20%, rgba(194,86,47,.55), transparent 62%),
+    radial-gradient(100% 120% at 0% 120%, rgba(201,162,39,.30), transparent 60%),
+    linear-gradient(160deg, #2A1B12, #1B1510);
+  border-bottom:1px solid var(--line);
+  gap:.85rem; align-items:flex-end;
+}
+html.light #profile-box > .person:first-of-type{
+  background:
+    radial-gradient(120% 130% at 80% -20%, rgba(194,86,47,.30), transparent 62%),
+    radial-gradient(100% 120% at 0% 120%, rgba(201,162,39,.22), transparent 60%),
+    linear-gradient(160deg, #F6E9DC, #F1E7DA);
+}
+#profile-box > .person:first-of-type .avatar{
+  width:84px; height:84px; flex:0 0 84px; font-size:2rem;
+  border-radius:26px; border:2px solid rgba(255,255,255,.14);
+  box-shadow:0 10px 26px rgba(0,0,0,.35);
+}
+#profile-box > .person:first-of-type .nm{ font-size:1.15rem; font-weight:700; }
+#profile-box > p.sub{ margin:.15rem 0; }
+
+/* account header: bigger identity block */
+#edit-profile-open{ padding:1rem !important; }
+#edit-profile-open .avatar{ width:58px; height:58px; flex:0 0 58px; font-size:1.4rem; border-radius:18px; }
+
+/* home: compact greeting bar, content first */
+#view-home{ display:flex; flex-direction:column; gap:.9rem; }
+#view-home > .card{ margin-bottom:0; }
+#view-home > .card:has(#rnd-open){ order:1; padding:.85rem 1rem; display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+#view-home > .card:has(#posts-list){ order:2; }
+#view-home > .card:has(#people-mini){ order:3; }
+#view-home > .card:not(:has(#rnd-open)):not(:has(#posts-list)):not(:has(#people-mini)){ order:4; }
+#view-home > .card:has(#rnd-open) h1{ font-size:1.02rem; font-weight:600; margin:0; flex:1 1 55%; line-height:1.5; }
+#view-home > .card:has(#rnd-open) h1 span{ color:var(--text); }
+#view-home #rnd-open{
+  width:auto !important; margin:0; min-height:40px; padding:.45rem .95rem;
+  border-radius:999px; font-size:.85rem; font-weight:600; box-shadow:none;
+  background:linear-gradient(180deg, #CE6037, #AE4622);
+}
+#view-home #rnd-choice{ flex:1 1 100%; margin-top:.5rem; }
+#view-home #rnd-choice button{ width:100% !important; margin-top:.4rem; }
+#home-announce{ flex:1 1 100%; margin:.4rem 0 0; }
