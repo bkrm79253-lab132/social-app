@@ -92,7 +92,13 @@ async function init() {
   $("acc-name").textContent = myName;
   $("acc-id").textContent = (p.user_code || "-");
   setAvatar($("acc-avatar"), myAvatarUrl, myAvatar || (myName || "؟").slice(0, 1));
-  $("acc-gender").textContent = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "-";
+  $("var _gEl = $("acc-gender");
+if (_gEl) {
+  var _gWord = myGender === "male" ? "ذكر" : myGender === "female" ? "أنثى" : "";
+  /* النوع يظهر أيقونة، والكلمة للحاسبات الصوتية بس */
+  if (_gWord && typeof window.genderIcon === "function") { _gEl.innerHTML = window.genderIcon(myGender); _gEl.setAttribute("aria-label", _gWord); _gEl.title = _gWord; }
+  else { _gEl.textContent = _gWord || "-"; }
+}
   await refreshBalance();
   try {
     const { data: roleData } = await sb.rpc("get_my_role");
