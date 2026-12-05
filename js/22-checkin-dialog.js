@@ -33,7 +33,7 @@
       var cls = d < cur ? "ci-claimed" : (d === cur ? "ci-current" : "ci-next");
       var mark = d < cur ? "✓ " : "";
       var lbl = d < cur ? "تم الاستلام" : (d === cur ? "اليوم الحالي" : "قادم");
-      html += '<td class="' + cls + '" aria-label="اليوم ' + d + ": " + v + " " + unit(s.type) + " — " + lbl + '">' + mark + v + "</td>";
+      html += '<td class="' + cls + '" aria-label="اليوم ' + d + ": " + (s.type === "coins" ? v + " " + unit(s.type) : cardsText(v)) + " — " + lbl + '">' + mark + v + "</td>";
     }
     html += "</tr></tbody></table>";
     wrap.innerHTML = html;
@@ -71,7 +71,7 @@
     ensureDialog();
     fillTable(s);
     dlg.querySelector("#ci-dlg-claim").hidden = !!s.done;
-    dlg.querySelector("#ci-dlg-sub").textContent = s.done ? "" : ("مكافأة اليوم: " + s.next_reward + " " + unit(s.type));
+    dlg.querySelector("#ci-dlg-sub").textContent = s.done ? "" : ("مكافأة اليوم: " + (s.type === "coins" ? s.next_reward + " " + unit(s.type) : cardsText(s.next_reward)));
     lastFocus = document.activeElement;
     dlg.hidden = false;
     dlg.querySelector("#ci-dlg-title").focus();
@@ -89,7 +89,7 @@
       if (r.error) { sub.textContent = r.error.message || "حدثت مشكلة، حاول مرة أخرى."; return; }
       var d = r.data;
       sub.textContent = d.already ? ("تم تسجيل حضورك اليوم. سلسلة الحضور: " + d.streak + " يوم")
-        : ("تم تسجيل الحضور: +" + d.reward + " " + unit(d.type) + " — سلسلة " + d.streak + " يوم");
+        : ("تم تسجيل الحضور: " + (d.type === "coins" ? d.reward + " " + unit(d.type) : cardsText(d.reward)) + " — سلسلة " + arCount(d.streak, { one: "يوم واحد", two: "يومان", few: "أيام", manyAcc: "يومًا", zero: "أيام" }));
       btn.hidden = true;
       var cs = await sb.rpc("checkin_status");
       if (cs.data) fillTable(cs.data);
