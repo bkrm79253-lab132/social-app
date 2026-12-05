@@ -246,7 +246,7 @@
     btn.className = "hdr-back";
     btn.hidden = true;
     btn.setAttribute("aria-label", "رجوع");
-    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>رجوع</span>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span>';
     document.body.appendChild(btn);
   }
   var prevRoot = "account", last = null, mem = {};
@@ -281,3 +281,7 @@
   setInterval(tick, 200);
   tick();
 })();
+
+
+/* NUMLATN: توحيد الأرقام لاتينية في التواريخ والأوقات */
+(function(){["toLocaleDateString","toLocaleTimeString","toLocaleString"].forEach(function(k){var o=Date.prototype[k];Date.prototype[k]=function(l,p){if(l==="ar-EG")l="ar-EG-u-nu-latn";return o.call(this,l,p);};});})();
