@@ -209,8 +209,7 @@ function addMessage(m) {
   }
   const div = document.createElement("div");
   div.className = "m" + (mine ? " mine" : "");
-  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم";
-  if (!String(room).startsWith("dm_")) decorateName(who, m.sender, m.sender_name || "مستخدم");
+  const who = document.createElement("small"); who.textContent = m.sender_name || "مستخدم"; decorateName(who, m.sender, m.sender_name || "مستخدم");
   const text = document.createElement("span"); renderBody(text, m);
   const qq = msgQuoteEl(m, "dm");
   if (qq) div.appendChild(qq);
