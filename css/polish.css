@@ -834,3 +834,20 @@ body.sub-full .side-back{ display:none !important; }
 body.sub-full main > section[id^='view-']:not(.root-view){ padding-top:4.4rem; }
 /* HDRBACK-RIGHT */
 body.sub-full .hdr-back{ right:.6rem; left:auto; }
+
+/* ---------- 25. سطح المكتب: شريط تنقل جانبي وعمود أوسع (1280+) ---------- */
+@media (min-width:1024px){
+  nav.tabs{
+    position:fixed; top:0; bottom:0; left:auto; right:0; width:15rem;
+    display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+    gap:.25rem; padding:1.1rem .7rem; border-radius:0; border:0;
+    border-inline-start:1px solid var(--line); box-shadow:none; overflow:visible;
+    background:var(--card);
+  }
+  nav.tabs button{ flex:0 0 auto; flex-direction:row; justify-content:flex-start; gap:.65rem;
+    min-height:48px; font-size:.95rem; border-radius:12px; padding-inline:.85rem; }
+  nav.tabs button .ico{ margin:0; width:1.25rem; height:1.25rem; }
+  header.bar{ padding-inline-start:16rem; }
+  main{ max-width:none; margin:0; padding:1.2rem 2rem 2.5rem; padding-inline-start:17.6rem; }
+  main > section[id^='view-']{ max-width:46rem; margin-inline:auto; }
+}
