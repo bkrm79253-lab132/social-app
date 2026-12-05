@@ -9,7 +9,7 @@
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CHANNEL = "test-room";
-let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myDnd = false;
+let me = null, myName = "", myGender = "", myAvatar = "", myRegion = "", myHeight = null, myWeight = null, myInterests = "", myDnd = false;
 let room = "lobby", roomLabel = "الغرفة العامة", roomChan = null, presence = null, dmChan = null;
 let client = null, localTracks = [], muted = false, callId = null, partner = null, callMode = null, iAmCaller = false, callTimer = null;
 let rndMode = null, rndSearching = false, rndTimer = null, rndElapsed = 0, inRandomCall = false;
