@@ -97,7 +97,7 @@
     return ps[0];
   }
 
-  function makeEmpty(spec, titleEl, standalone) {
+  function makeEmpty(spec, standalone) {
     var wrap = document.createElement("div");
     wrap.className = "empty" + (spec.compact ? " compact" : "");
     wrap.setAttribute("role", "note");
@@ -107,19 +107,14 @@
     ico.className = "empty-ico";
     ico.setAttribute("aria-hidden", "true");
     ico.innerHTML = svg(spec.icon);
-
-    var title;
-    if (titleEl) {
-      title = titleEl;                       /* keep the app's own sentence, live-updatable */
-      title.className = "empty-title";
-    } else {
-      title = document.createElement("p");
-      title.className = "empty-title";
-      title.textContent = spec.title || "";
-    }
-
     wrap.appendChild(ico);
-    wrap.appendChild(title);
+
+    if (spec.title) {
+      var t = document.createElement("p");
+      t.className = "empty-title";
+      t.textContent = spec.title;
+      wrap.appendChild(t);
+    }
 
     if (spec.hint) {
       var hint = document.createElement("p");
@@ -135,8 +130,8 @@
       btn.textContent = spec.act.label;
       var target = spec.act.target;
       btn.addEventListener("click", function () {
-        var t = target ? document.querySelector(target) : null;
-        if (t && typeof t.click === "function") t.click();
+        var t2 = target ? document.querySelector(target) : null;
+        if (t2 && typeof t2.click === "function") t2.click();
       });
       wrap.appendChild(btn);
     }
@@ -150,7 +145,12 @@
 
     if (p && p.parentElement === el) {          /* the app's own empty sentence */
       if (existing) existing.remove();
-      el.replaceChild(makeEmpty(spec, p, false), p);
+      var wrap = makeEmpty(spec, false);
+      var gen = wrap.querySelector(".empty-title");
+      if (gen) gen.remove();                   /* the app's sentence wins */
+      el.insertBefore(wrap, p);                 /* wrap goes in first, then p moves inside */
+      p.className = "empty-title";
+      wrap.insertBefore(p, wrap.children[1] || null);
       return;
     }
 
@@ -162,7 +162,7 @@
       if (existing.getAttribute("data-pl") === "1" && others > 0) existing.remove();
       return;
     }
-    if (others === 0 && !el.textContent.trim()) el.appendChild(makeEmpty(spec, null, true));
+    if (others === 0 && !el.textContent.trim()) el.appendChild(makeEmpty(spec, true));
   }
 
   function scan() {
